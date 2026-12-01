@@ -67,13 +67,13 @@ Administrators with credential permissions can issue least-privilege keys, inspe
 
 Production logs are JSON. Use `LOG_LEVEL=info` normally; use `debug` while diagnosing a problem, then change it back. `RUST_LOG` takes priority if set. See [Troubleshooting](/wiki/operations/queue-start-objectives/) for commands to read logs. Remove credentials before sharing logs or configuration.
 
-Logs go to standard output only. A configuration that sets `logger.file_appender` is rejected at startup. Timestamps follow the [time zone](#time-zone) setting.
+Logs go to standard output only. A configuration that sets `logger.file_appender` is rejected at startup. Log timestamps use UTC.
 
 ## Time zone
 
 Set `YORISHIRO_TIMEZONE=Asia/Tokyo` in the production environment, or change `settings.timezone` in your configuration. The default is `UTC`; use an IANA time zone name. Restart all services with the same setting.
 
-This changes displayed timestamps, not when recorded events occurred. An invalid name prevents startup.
+This changes the timestamps displayed in API responses that use the configured zone, such as workspace responses. It does not change stored instants, deadlines, or cron schedules. Internal cron schedules use UTC. The host's time zone and the process's `TZ` setting do not control these behaviors. An invalid name prevents startup.
 
 ## Limits and timeouts
 
