@@ -18,13 +18,13 @@ sidebar:
 
 ## MCPの接続先選択とセッション切れ
 
-テナント用キーでは、RESTと同じく、アクセスを許可されたワークスペースのUUIDを毎回のMCPリクエストの`X-Workspace-Id`に設定します。UUIDが分からなければ管理者に確認してください。対象が一致しない場合や別テナントを指定した場合は、RESTでは`403 scope_insufficient`、MCPではツールの権限エラーになります。ヘッダーの値がUUIDでなければ、RESTでは`422 validation_failed`、MCPではJSON-RPCのinvalid-parametersエラーです。広い権限を求めるのではなく、ヘッダーの値を直してください。
+接続先を指定するには、アクセスを許可されたワークスペースのUUIDを`X-Workspace-Id`に設定します。値がUUIDでなければ、RESTでは`422 validation_failed`、MCPではJSON-RPCのパラメーターエラーになります。
 
 接続済みのMCPセッションで`Session not found (HTTP 404)`が返り、自動復旧しない場合は、クライアントのMCP接続を再接続または再起動してください。クライアントが新しいセッションを初期化する必要があります。ワークスペースの作り直しや、権限の広いキーの発行は不要です。
 
 ## 認証や権限のエラー
 
-`401`では、キーが欠けていないか、失効していないか、Bearerヘッダーが正しいかを確認してください。`403`やツールの権限エラーでは、その操作が許可されているか管理者に確認します。スキーマ作成とインポートには`schema`、読み取りには`read`権限が必要です。
+`401`では、キーが欠けていないか、失効していないか、Bearerヘッダーが正しいかを確認してください。`403`やツールの権限エラーでは、その操作が許可されているか管理者に確認します。実行する操作と対象がIAMポリシーで許可されているか確認してください。
 
 キーの問題を直すために環境を作り直さないでください。新しいキーを受け取り、MCPクライアントの設定を更新します。
 
@@ -67,7 +67,7 @@ sudo systemctl status yorishiro-jobs yorishiro-scheduler
 sudo journalctl -u yorishiro-jobs -u yorishiro-scheduler -n 100 --no-pager
 ```
 
-`start --worker=job-target:shared`が動き、すべてのサービスでデータベースとキューがそろっているか確認します。インポートは繰り返し投入せず、返された`job_id`で`import_job_status`を呼び出してください。
+`start --worker=job-target:shared`が動き、すべてのサービスでデータベースとキューがそろっているか確認します。インポートは繰り返し投入せず、返された`import_job_id`で`get_import_job`を呼び出してください。
 
 Enterpriseの専用プールでは、[対象の宣言とワーカーの起動](/wiki/ja/configuration/workers-and-queues/#ワーカーの対象)を両方確認します。宣言があってもワーカーが動いているとは限りません。制限が有効なら、実行中の処理が終わるまで待機する場合があります。
 
@@ -88,8 +88,4 @@ sudo systemctl start yorishiro-worker
 
 ## サインインできない
 
-サインインでキーが返されるのは、認証情報が正しく、アカウントがちょうど1つのテナントに所属している場合だけです。そうでなければ、サーバー運用者かテナントの管理者にメンバー資格の確認を依頼してください。rootユーザーは`POST /auth/root/login`、テナントユーザーは`x-tenant-id`ヘッダー、`user_name`、`password`を`POST /auth/tenant/login`に送ります。認証情報が不正な場合、アカウントの情報は表示されません。[アクセス管理](/wiki/ja/guides/access-management/#サインインする)を参照してください。
-
-サーバー運用者がワークスペースを用意する場合のコマンドは`cargo loco task create_workspace tenant_id:<tenant_id> name:<workspace_name>`です。先にテナントの上限、ライセンス、保存先の制限を確認してください。
-
-アシスタントの操作に失敗した場合は、HTTP 200でもツールの処理が失敗していないか確認します。詳細表示のJSON-RPCエラーと`isError`が手がかりです。キーの期限や役割は[APIキー](/wiki/ja/guides/api-keys/)を参照してください。capabilitiesのフラグだけでは、操作が許可されているとは判断できません。
+アカウントの種類に応じて[サインイン先](/wiki/ja/guides/access-management/#サインインする)を確認してください。テナントユーザーはリクエスト本文の`tenant_id`も確認します。
