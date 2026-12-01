@@ -5,7 +5,7 @@ sidebar:
   order: 2
 ---
 
-Choose a template that matches what you want to save. Ask your assistant to list the built-in templates with `list_templates`, then create a schema with `create_schema` and its `template_id`. Creating the schema needs `schema` access. See [Use Yorishiro with your AI assistant](/wiki/guides/using-yorishiro/) for a first example.
+Choose a template that matches what you want to save. Ask your assistant to list the built-in templates with `list_builtin_templates`, then create a schema with `create_schema` and its `template_id`. Creating the schema needs `schema` access. See [Use Yorishiro with your AI assistant](/wiki/guides/using-yorishiro/) for a first example.
 
 | Template                  | For                                                                                                            | Entity types                                                                |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
@@ -20,7 +20,7 @@ Choose a template that matches what you want to save. Ask your assistant to list
 
 Each template also defines relation types between its entities.
 
-For a template saved in your tenant's own library, use `list_template_library` to find its UUID and pass that as `template_id`. Inspect the schema before saving items so the assistant uses its actual field names and relation types.
+For a template saved in your tenant's own library, use `list_template_library_items` to find its UUID and pass that as `template_id`. Inspect the schema before saving items so the assistant uses its actual field names and relation types.
 
 ## Deprecated template
 
@@ -32,13 +32,13 @@ Before changing the fields you save, inspect the current definition.
 
 > Show this schema's current fields and version history. Let me review any changes before creating a new version.
 
-The assistant checks `get_active_schema`, `get_schema_by_id`, and `list_schemas`, then uses `create_schema` for a new schema or its next version. Earlier version definitions are not rewritten.
+The assistant checks `get_active_schema`, `get_schema`, and `list_schemas`, then uses `create_schema` for a new schema or its next version. Earlier version definitions are not rewritten.
 
 With `schema` access, use `archive_schema` for a version you no longer need. Archiving does not delete entities, historical definitions, bindings, or fork references. It does not automatically activate an earlier version. Creating the same name again advances the version number. Do not treat this as data deletion.
 
 ## Delete an unused schema version
 
-Prefer archival when you want to stop using a definition but keep its history. Permanent deletion uses `delete_schema` with `schema_id`, or `DELETE /api/schemas/{schema_id}`, and requires `schema` scope. REST returns `204 No Content` on success.
+Prefer archival when you want to stop using a definition but keep its history. Permanent deletion uses `delete_schema` with `schema_id`, or `DELETE /api/schemas/{schema_id}`, and requires IAM permission for schema operations. REST returns `204 No Content` on success.
 
 The version must be `archived` with no references. An active version returns a conflict (REST `409`); archive it first. A referenced archived version is also refused, with every blocking category listed: `entities`, `entity snapshots`, `inference proposals`, `workspaces`, `schema forks`, or `schema fork heads`. References are not deleted automatically. Review the blockers rather than deleting retained history just to make the request succeed.
 
@@ -46,7 +46,7 @@ The workspace's `schema_id` remains bound to its first activated schema version;
 
 ## Tenant template library
 
-Use your tenant's template library to reuse a format across your organization. Ask a tenant administrator with template-library permissions to create, edit, delete, or copy a shared definition. Each tool's scope requirement also applies.
+Use your tenant's template library to reuse a format across your organization. Ask a tenant administrator with template-library permissions to create, edit, delete, or copy a shared definition.
 
 The tools are `create_template_library_item`, `update_template_library_item`, `delete_template_library_item`, and `fork_template_library_item`. Editing or deleting a library definition leaves existing workspace copies and their versions separate.
 

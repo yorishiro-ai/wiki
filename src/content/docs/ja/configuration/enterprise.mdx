@@ -30,7 +30,7 @@ productionでは`YORISHIRO_LICENSE_KEY`を指定するか、設定ファイル�
 
 ## ワークスペースごとの埋め込みプロバイダー
 
-`PUT /api/workspace/embedding-key`でワークスペース専用のサービスを指定できます。`base_url`、`model`、`api_key`、モデルの`dimensions`を設定し、`send_dimensions_param`はプロバイダーが必要とする場合だけ使います。設定を読み取ってもAPIキーは返りません。
+`PUT /api/workspace/embedding-provider`でワークスペース専用のサービスを指定できます。`base_url`、`model`、`api_key`、モデルの`dimensions`を設定し、`send_dimensions_param`はプロバイダーが必要とする場合だけ使います。設定を読み取ってもAPIキーは返りません。
 
 モデルを変えると検索データの作り直しが必要です。[埋め込み](/wiki/ja/configuration/embedding/#埋め込みモデルを変更する)に従い、埋め込みワーカーを起動しておいてください。
 
@@ -44,19 +44,19 @@ productionでは`YORISHIRO_LICENSE_KEY`を指定するか、設定ファイル�
 
 infer-fillはLLMで不足する値を提案し、確認するまで適用しません。スキーマの固定のデフォルト値ではなく、確認付きの提案が必要な場合に使います。
 
-1. `PUT /api/workspace/llm-key`でLLMの認証情報を設定します。
-2. `POST /api/schemas/active/{name}/infer-fill`で開始し、返された`job_id`を保存します。
-3. `GET /api/inference-jobs/{job_id}`で`completed`か`failed`になるまで確認します。
-4. `GET /api/inference-jobs/{job_id}/proposals`で提案を読み、内容を確認します。
-5. `POST /api/inference-jobs/{job_id}/confirm`で承認するか、対応するエンドポイントでrejectまたはdiscardします。
+1. `PUT /api/workspace/llm-provider`でLLMの認証情報を設定します。
+2. `POST /api/schemas/active/{name}/infer-fill`で開始し、返された`inference_job_id`を保存します。
+3. `GET /api/inference-jobs/{inference_job_id}`で`completed`か`failed`になるまで確認します。
+4. `GET /api/inference-jobs/{inference_job_id}/proposals`で提案を読み、内容を確認します。
+5. `POST /api/inference-jobs/{inference_job_id}/confirm`で承認するか、`POST /api/inference-jobs/{inference_job_id}/discard`で破棄します。
 
-承認も非同期で、新しい`job_id`が返ります。適用済みと判断する前に`GET /api/inference-jobs/confirmations/{job_id}`を確認してください。推論と承認には`job-target:shared`が必要です。一覧には`read`、確認操作と承認の状態取得には`schema`権限が必要です。
+承認も非同期で、`confirmation_job_id`が返ります。適用済みと判断する前に`GET /api/inference-jobs/confirmations/{confirmation_job_id}`を確認してください。推論と承認には`job-target:shared`が必要です。各操作にはIAMの許可が必要です。
 
 すべて適用されたと決めつけず、失敗や古くなった提案を確認してください。待機中というだけで再投入せず、[トラブルシューティング](/wiki/ja/operations/queue-start-objectives/)を確認します。
 
 ## テンプレートの更新とスキーマのフォーク
 
-テンプレートに連携するスキーマでは、アシスタントに`list_upstream_changes`、続けて`merge_preview`を依頼します。特にローカルの項目を変更している場合は、`merge_apply`の前に内容を確認してください。競合があると更新は保留のままです。[組み込みテンプレート](/wiki/ja/guides/templates/)を参照してください。
+テンプレートに連携するスキーマでは、アシスタントに`list_schema_upstream_changes`、続けて`preview_schema_merge`を依頼します。特にローカルの項目を変更している場合は、`apply_schema_merge`の前に内容を確認してください。競合があると更新は保留のままです。[組み込みテンプレート](/wiki/ja/guides/templates/)を参照してください。
 
 `POST /api/schema-forks`では、同じテナントの別ワークスペースから有効なスキーマをコピーします。コピーは独立した履歴を持ちます。`PUT /api/schema-forks/{fork_id}`で元に追従し直すとローカルの変更が失われる場合があり、その場合は`force=true`が必要です。先に差分を確認してください。
 
@@ -65,8 +65,6 @@ infer-fillはLLMで不足する値を提案し、確認するまで適用しま�
 プラン別のサービスを運用しなければ`YORISHIRO_PLAN_POLICY_ENABLED=false`のままで構いません。有効にするとワークスペース、エンティティ、同時処理数のプラン制限が適用されます。
 
 プラン別の制限にはEEと現在有効で認証済みのライセンス、`YORISHIRO_PLAN_POLICY_ENABLED=true`が必要です。利用するプランは認識できる有効なサーバーのライセンスプラン、テナントの課金プラン、Freeの順に選ばれます。手動の上限も設定されている場合は、プランの上限と比べて厳しい方が適用されます。Stripeとの連携で手動上限が上書きされることはありません。プランの制限を無効にしても、認証や明示的な運用上限は引き続き必要です。
-
-`get_tenant_overview`は課金情報、使用量、保存された手動上限に加え、`active_plan` / `effective_max_workspaces`を別に返します。ワークスペースの詳細は`effective_max_entities`を別に返します。overviewにはテナントの参照権限とユーザー一覧の権限、テナント用キーが必要で、課金状態は変更しません。
 
 | productionの環境変数                          | 既定値   | 制限                                                 |
 | --------------------------------------------- | -------- | ---------------------------------------------------- |
@@ -80,20 +78,4 @@ Stripeと連携する場合は`YORISHIRO_STRIPE_WEBHOOK_SECRET`、`YORISHIRO_STR
 
 ## MCPによる管理
 
-接続済みのアシスタントに、表示する列やワークスペースのAIサービスの変更を依頼できます。変更前に接続先と現在の設定を確認してください。RESTでもMCPでも権限とライセンスの条件は同じです。サービス用のキーもスコープで許可されたワークスペース設定は変更できますが、本人のテナント管理者としては操作できません。
-
-> このワークスペースのAIサービスとワーカーの設定を確認してください。秘密値は表示せず、まだ変更しないでください。
-
-| 設定               | ツール                                                                                                   | コンテンツのスコープ                                                                    |
-| ------------------ | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| エンティティ表の列 | `list_entity_columns`, `set_entity_columns`, `reset_entity_columns`                                      | 一覧は`read`、変更は`write`。共有の表示設定でありスキーマ変更ではない                   |
-| ワーカーの割り当て | `get_worker_class`, `set_worker_class`, `reset_worker_class`                                             | 取得は`read`、変更は`schema`。接続先の設定が必要                                        |
-| 埋め込みprovider   | `get_embedding_provider`, `set_embedding_provider`, `reset_embedding_provider`                           | 秘密値を含まない取得は`read`、変更は`schema`。全体のreindexを同一トランザクションで投入 |
-| 推論provider       | `get_llm_provider`, `set_llm_provider`, `reset_llm_provider`                                             | 秘密値を含まない取得は`read`、変更は`schema`。推論は実行しない                          |
-| スキーマfork       | `create_schema_fork`, `list_schema_forks`, `get_schema_fork`, `update_schema_fork`, `delete_schema_fork` | 取得は`read`、変更は`schema`。選択中のワークスペースが所有するものだけ                  |
-
-登録済みのproviderの秘密値は取得できません。ワーカーの割り当てをリセットするとsharedに戻りますが、待機中のジョブは元の経路のまま処理されます。接続先が設定されていても、ワーカーが動いているとは限りません。
-
-forkを更新するときは、変更元の最新状態と履歴、循環が確認されます。ローカルの編集を破棄して元に追従する場合は`force`が必要なので、先に差分を確認してください。forkを削除しても元のスキーマは残り、エンティティから参照されている場合は削除が保護されます。
-
-providerの設定は推論を実行せず、ライセンスの制限も解除しません。Marketplace公開、推論ジョブ、OAuth/Stripe、デプロイ保守は管理MCPとの対応範囲外です。情報の書き出しはRESTとMCPの両方で使えます。[エクスポートとインポート](/wiki/ja/guides/import-export/)と[管理操作の境界](/wiki/ja/guides/access-management/#管理操作の境界)を参照してください。
+設定や推論に使えるツールは[接続先の一覧](/wiki/ja/reference/mcp-tools/)で確認してください。ツールを実行するには、操作に対応するIAM権限と、機能に応じたライセンスが必要です。

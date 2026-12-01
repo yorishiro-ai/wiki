@@ -137,13 +137,7 @@ settings:
 
 プロバイダー、モデル、文書の接頭辞を変更する前にバックアップを取ってください。新しい設定で再起動し、埋め込みワーカーとスケジューラーを動かしておきます。既存の埋め込みに使ったモデルや文書の接頭辞が現在の設定と異なる場合、Yorishiroは再インデックスを予約します。`YORISHIRO_EMBEDDING_QUERY_INSTRUCTION`だけを変更した場合は、保存済みの埋め込みを作り直す必要はありません。
 
-手動で全件を再インデックスするには、次を実行します。
-
-```sh
-yorishiro task reindex_embeddings workspace_id:<uuid>
-```
-
-導入環境と同じ設定で実行します。Composeでは`docker compose exec app yorishiro task reindex_embeddings workspace_id:<uuid>`です。
+手動で全件を再インデックスする場合は、対象のワークスペースを確認してからアシスタントに`reindex_workspace`を依頼してください。
 
 再インデックス中のワークスペースでは検索が`503`を返し、正常に完了すると使えるようになります。インポート後やプロバイダーの障害後に埋め込みが不足する場合は、原因を直してから`yorishiro task resync_embeddings workspace_id:<uuid>`を実行してください。
 

@@ -5,13 +5,15 @@ sidebar:
   order: 3
 ---
 
+import ProductFile from "../../../../components/ProductFile.astro";
+
 自分でYorishiroを動かす場合は、このページの構成を使えます。すでにURLとAPIキーがあれば、インストールせず[AIアシスタントを接続](/wiki/ja/installation/first-run/#4-mcpクライアントを接続する)してください。
 
-構成を1つ選び、`compose.yml`に保存してください。`<VERSION>`を選んだ[リリースタグ](https://github.com/yorishiro-ai/yorishiro/releases)に置き換えます。例はCommunity向けです。Enterpriseではイメージ名の末尾を`-ce`から`-ee`に変えてください。
+ローカルファイルを使うSQLite、またはPostgreSQLとValkeyの構成を選んでください。
 
 ## SQLite
 
-外部データベースを用意せず、個人で使う場合の構成です。
+外部データベースを使わない個人向けの構成です。例を`compose.yml`として保存し、`<VERSION>`にリリースタグを指定してください。Enterpriseではイメージ名の末尾を`-ee`に変えます。
 
 ```yaml
 x-yorishiro: &yorishiro
@@ -62,103 +64,14 @@ volumes:
 
 ## PostgreSQLとValkey
 
-複数のテナントや別マシンのワーカーにはPostgreSQLを使います。キューはRedis互換のValkeyです。起動前に、データベースのパスワード2か所の`change-me`を変更してください。
+製品のComposeファイルを使います。`vector`と`pg_trgm`を有効にしたPostgreSQLを用意し、`DATABASE_URL`を設定してください。ComposeはValkeyとYorishiroの4サービスを起動します。`TAG`には利用するリリースタグを、`EDITION`には`ce`または`ee`を指定します。ホスト側の待受アドレスは既定で`127.0.0.1`です。外部から接続する場合は`LISTEN_ADDRESS`と`HOST`を設定してください。
 
-`compose.yml`と同じ場所に`init-extensions.sql`を作成します。
-
-```sql
-CREATE EXTENSION IF NOT EXISTS vector;
-CREATE EXTENSION IF NOT EXISTS pg_trgm;
+```sh
+export TAG=20261130-1 EDITION=ce
+curl -fL "https://raw.githubusercontent.com/yorishiro-ai/yorishiro/${TAG}/docker-compose.yaml" -o compose.yml
 ```
 
-PostgreSQLがこのファイルを実行するのは、データ用ボリュームが空のときだけです。既存のデータベースでは先に管理者に拡張の有効化を依頼してください。
-
-```yaml
-x-yorishiro: &yorishiro
-  image: ghcr.io/yorishiro-ai/yorishiro:<VERSION>-ce
-  restart: unless-stopped
-  environment:
-    BINDING: 0.0.0.0
-    HOST: http://localhost:5150
-    DATABASE_URL: postgres://yorishiro:change-me@db:5432/yorishiro
-    YORISHIRO_QUEUE_KIND: Redis
-    QUEUE_URL: redis://valkey:6379
-    YORISHIRO_EMBEDDING_PROVIDER: ${YORISHIRO_EMBEDDING_PROVIDER:-local}
-  volumes:
-    - models:/app/models
-
-services:
-  db:
-    image: pgvector/pgvector:pg18
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: yorishiro
-      POSTGRES_PASSWORD: change-me
-      POSTGRES_DB: yorishiro
-    volumes:
-      - pg-data:/var/lib/postgresql
-      - ./init-extensions.sql:/docker-entrypoint-initdb.d/init-extensions.sql:ro
-    healthcheck:
-      test: ["CMD", "pg_isready", "-U", "yorishiro"]
-      interval: 5s
-      timeout: 3s
-      retries: 5
-  valkey:
-    image: valkey/valkey:9.1.3
-    restart: unless-stopped
-    command: ["valkey-server", "--appendonly", "yes"]
-    volumes:
-      - valkey-data:/data
-    healthcheck:
-      test: ["CMD", "valkey-cli", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 5
-  app:
-    <<: *yorishiro
-    ports:
-      - "5150:5150"
-    depends_on:
-      db:
-        condition: service_healthy
-      valkey:
-        condition: service_healthy
-  worker:
-    <<: *yorishiro
-    command: ["start", "--worker=worker-target:shared"]
-    healthcheck:
-      disable: true
-    depends_on:
-      app:
-        condition: service_healthy
-      valkey:
-        condition: service_healthy
-  jobs:
-    <<: *yorishiro
-    command: ["start", "--worker=job-target:shared"]
-    healthcheck:
-      disable: true
-    depends_on:
-      app:
-        condition: service_healthy
-      valkey:
-        condition: service_healthy
-  scheduler:
-    <<: *yorishiro
-    command: ["scheduler"]
-    healthcheck:
-      disable: true
-    depends_on:
-      app:
-        condition: service_healthy
-
-volumes:
-  pg-data:
-  valkey-data:
-  models:
-```
-
-キューにもPostgreSQLを使う場合は、`YORISHIRO_QUEUE_KIND`、`QUEUE_URL`、`valkey`サービス、そのボリューム、`depends_on`内のValkeyへの依存を削除します。キューも`DATABASE_URL`を使うようになります。
+<ProductFile path="docker-compose.yaml" />
 
 ## 起動して接続する
 
@@ -187,6 +100,6 @@ models/multilingual-e5-base/model.safetensors
 models/multilingual-e5-base/tokenizer.json
 ```
 
-既存の`x-yorishiro.volumes`リスト内で、`models:/app/models`を`./models:/app/models:ro`に置き換えます。SQLiteの`data:/var/lib/yorishiro`など、ほかの項目は残してください。`docker compose up -d worker`でワーカーを作り直します。
+SQLiteの例では`x-yorishiro.volumes`の`models:/app/models`、製品のComposeファイルでは`worker.volumes`の`modeldata:/app/models`を`./models:/app/models:ro`に置き換えます。他のボリュームはそのままにし、`docker compose up -d worker`を実行してください。
 
 コンテナのユーザーが両方のファイルを読める必要があります。片方だけだと埋め込みワーカーが起動しません。プロバイダーの選択は[埋め込み](/wiki/ja/configuration/embedding/)を参照してください。

@@ -33,20 +33,22 @@ curl -X POST http://localhost:5150/setup \
   -d '{"email":"you@example.com","password":"choose-a-password","display_name":"You"}'
 ```
 
-返された`api_key`をパスワードマネージャーなどに保存してください。表示されるのはこのときだけです。レスポンスにはユーザー、テナント、ワークスペースのIDも含まれます。このキーはテナントに紐付くため、ワークスペースの操作には返された`workspace_id`を`X-Workspace-Id`に指定します（手順4を参照）。
+返された`access_key`を保存してください。表示されるのはこのときだけです。セットアップでテナントとrootユーザーが作成されます。
 
 `409`が返る場合は、すでにテナントがあります。管理者にアクセスを依頼してください。`YORISHIRO_MAX_TENANTS=0`の場合はセットアップを利用できません。
 
-## 3. APIキーを使う
+## 3. ワークスペースを作成する
 
-保存したキーでリクエストします。
+保存したキーで、情報の保存先を作成します。必要に応じて名前を変えてください。
 
 ```sh
-curl http://localhost:5150/api/api-keys \
-  -H 'Authorization: Bearer <api-key>'
+curl --fail-with-body -X POST http://localhost:5150/api/workspaces \
+  -H 'Authorization: Bearer <access-key>' \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Notes"}'
 ```
 
-`<api-key>`を保存したキーに置き換えます。山括弧は含めません。キーを持つ人はその権限を使えるため、公開しないでください。
+返された`workspace_id`を控えてください。
 
 ## 4. MCPクライアントを接続する
 
@@ -56,11 +58,11 @@ curl http://localhost:5150/api/api-keys \
 | ------------ | --------------------------- |
 | サーバーURL  | `http://localhost:5150/mcp` |
 | ヘッダー名   | `Authorization`             |
-| ヘッダーの値 | `Bearer <api-key>`          |
+| ヘッダーの値 | `Bearer <access-key>`       |
 
 クライアントが別のマシンで動く場合は、`localhost`をサーバーのアドレスに置き換えてください。提供された環境を利用する場合は、管理者から受け取ったHTTPSのURLを使います。設定画面はクライアントごとに異なりますが、`/mcp`のURLとBearerヘッダーは共通です。
 
-テナント用キーを使う場合は、利用を許可されたワークスペースのUUIDを`X-Workspace-Id`ヘッダーに設定してください。詳しくは[APIキー](/wiki/ja/guides/api-keys/#権限と履歴を確認する)を参照してください。
+接続先を指定する場合は、ワークスペースのUUIDを`X-Workspace-Id`に設定します。テナント内に1つだけあれば自動で選ばれます。
 
 再接続し、AIアシスタントにスキーマの一覧を尋ねてください。`list_schemas`を呼び出せれば接続できています。新しいワークスペースなら一覧が空でも正常です。
 
@@ -72,6 +74,6 @@ curl http://localhost:5150/api/api-keys \
 
 > 接続中のテナントとワークスペースを確認してください。メモを保存できるかも教えてください。まだ変更はしないでください。
 
-アシスタントに`whoami`で接続先、`capabilities`でキーの権限情報を確認するよう依頼してください。名前ではなくUUIDでワークスペースを区別してください。詳しくは[APIキー](/wiki/ja/guides/api-keys/#権限と履歴を確認する)を参照してください。
+`get_caller_identity`で接続先を確認できます。使える操作は[IAMポリシー](/wiki/ja/guides/access-management/)で決まります。
 
 共同利用を始めるときは[アクセス管理](/wiki/ja/guides/access-management/)、ログインできないときは[トラブルシューティング](/wiki/ja/operations/queue-start-objectives/#サインインできない)へ進んでください。

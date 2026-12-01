@@ -15,7 +15,7 @@ sidebar:
 
 > Yorishiroのスキーマ一覧を見せてください。general-notesがなければ、同名の組み込みテンプレートから作成してください。既存のスキーマを変更する前には確認してください。
 
-`list_schemas`、`list_templates`、`create_schema`を使う操作です。スキーマの作成には`schema`権限が必要です。権限がない場合は、ワークスペースの管理者にスキーマの準備を依頼してください。
+`list_schemas`、`list_builtin_templates`、`create_schema`を使う操作です。スキーマの作成にはIAMで操作を許可されている必要があります。権限がない場合は、ワークスペースの管理者にスキーマの準備を依頼してください。
 
 ## 最初のメモを保存する
 
@@ -49,7 +49,7 @@ sidebar:
 
 > この2つのメモをreferencesでつないでください。そのあと、最初のメモに関連する情報を見せてください。
 
-`general-notes`には`references`というリレーションが含まれます。操作には`create_relation`と`recall_context`を使います。テンプレートごとに名前が異なるため、ほかのテンプレートでは先にスキーマを確認してください。
+`general-notes`には`references`というリレーションが含まれます。操作には`create_relation`と`recall_entity_context`を使います。テンプレートごとに名前が異なるため、ほかのテンプレートでは先にスキーマを確認してください。
 
 ## 削除と書き出し
 

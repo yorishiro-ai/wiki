@@ -5,13 +5,15 @@ sidebar:
   order: 3
 ---
 
+import ProductFile from "../../../components/ProductFile.astro";
+
 Use a configuration on this page to run your own Yorishiro server. If you already have a URL and API key, skip installation and [connect your assistant](/wiki/installation/first-run/#4-connect-an-mcp-client).
 
-Choose one setup below and save it as `compose.yml`. Replace `<VERSION>` with your chosen [release tag](https://github.com/yorishiro-ai/yorishiro/releases). These examples use Community; change the image suffix from `-ce` to `-ee` for Enterprise.
+Choose SQLite for local files or PostgreSQL with Valkey.
 
 ## SQLite
 
-Use this for a personal installation without an external database.
+For a personal installation without an external database, save this example as `compose.yml`. Set `<VERSION>` to your release tag and use the `-ee` image suffix for Enterprise.
 
 ```yaml
 x-yorishiro: &yorishiro
@@ -62,103 +64,14 @@ volumes:
 
 ## PostgreSQL and Valkey
 
-Use PostgreSQL for several tenants or workers on different machines. Valkey provides the Redis-compatible queue. Change `change-me` in both database password settings before starting.
+Use the product’s Compose file. Prepare PostgreSQL with `vector` and `pg_trgm` enabled and set `DATABASE_URL`. Compose starts Valkey and the four Yorishiro services. Set `TAG` to your release tag and `EDITION` to `ce` or `ee`. The host listens on `127.0.0.1` by default; set `LISTEN_ADDRESS` and `HOST` if clients connect from another machine.
 
-Create `init-extensions.sql` beside `compose.yml`:
-
-```sql
-CREATE EXTENSION IF NOT EXISTS vector;
-CREATE EXTENSION IF NOT EXISTS pg_trgm;
+```sh
+export TAG=20261130-1 EDITION=ce
+curl -fL "https://raw.githubusercontent.com/yorishiro-ai/yorishiro/${TAG}/docker-compose.yaml" -o compose.yml
 ```
 
-PostgreSQL runs this file only when its data volume is empty. For an existing database, have its administrator enable those extensions before starting Yorishiro.
-
-```yaml
-x-yorishiro: &yorishiro
-  image: ghcr.io/yorishiro-ai/yorishiro:<VERSION>-ce
-  restart: unless-stopped
-  environment:
-    BINDING: 0.0.0.0
-    HOST: http://localhost:5150
-    DATABASE_URL: postgres://yorishiro:change-me@db:5432/yorishiro
-    YORISHIRO_QUEUE_KIND: Redis
-    QUEUE_URL: redis://valkey:6379
-    YORISHIRO_EMBEDDING_PROVIDER: ${YORISHIRO_EMBEDDING_PROVIDER:-local}
-  volumes:
-    - models:/app/models
-
-services:
-  db:
-    image: pgvector/pgvector:pg18
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: yorishiro
-      POSTGRES_PASSWORD: change-me
-      POSTGRES_DB: yorishiro
-    volumes:
-      - pg-data:/var/lib/postgresql
-      - ./init-extensions.sql:/docker-entrypoint-initdb.d/init-extensions.sql:ro
-    healthcheck:
-      test: ["CMD", "pg_isready", "-U", "yorishiro"]
-      interval: 5s
-      timeout: 3s
-      retries: 5
-  valkey:
-    image: valkey/valkey:9.1.3
-    restart: unless-stopped
-    command: ["valkey-server", "--appendonly", "yes"]
-    volumes:
-      - valkey-data:/data
-    healthcheck:
-      test: ["CMD", "valkey-cli", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 5
-  app:
-    <<: *yorishiro
-    ports:
-      - "5150:5150"
-    depends_on:
-      db:
-        condition: service_healthy
-      valkey:
-        condition: service_healthy
-  worker:
-    <<: *yorishiro
-    command: ["start", "--worker=worker-target:shared"]
-    healthcheck:
-      disable: true
-    depends_on:
-      app:
-        condition: service_healthy
-      valkey:
-        condition: service_healthy
-  jobs:
-    <<: *yorishiro
-    command: ["start", "--worker=job-target:shared"]
-    healthcheck:
-      disable: true
-    depends_on:
-      app:
-        condition: service_healthy
-      valkey:
-        condition: service_healthy
-  scheduler:
-    <<: *yorishiro
-    command: ["scheduler"]
-    healthcheck:
-      disable: true
-    depends_on:
-      app:
-        condition: service_healthy
-
-volumes:
-  pg-data:
-  valkey-data:
-  models:
-```
-
-To use PostgreSQL for the queue too, remove `YORISHIRO_QUEUE_KIND`, `QUEUE_URL`, the `valkey` service, its volume, and its entries under `depends_on`. The queue then uses `DATABASE_URL`.
+<ProductFile path="docker-compose.yaml" />
 
 ## Start and connect
 
@@ -187,6 +100,6 @@ models/multilingual-e5-base/model.safetensors
 models/multilingual-e5-base/tokenizer.json
 ```
 
-In the existing `x-yorishiro.volumes` list, replace `models:/app/models` with `./models:/app/models:ro`. Keep any other entries, including `data:/var/lib/yorishiro` in the SQLite example. Recreate the worker with `docker compose up -d worker`.
+Replace `models:/app/models` under `x-yorishiro.volumes` in the SQLite example, or `modeldata:/app/models` under `worker.volumes` in the product file, with `./models:/app/models:ro`. Keep the other volumes and run `docker compose up -d worker`.
 
 The container user must be able to read both files. Providing only one prevents the embedding worker from starting. See [Embedding](/wiki/configuration/embedding/) for provider options.

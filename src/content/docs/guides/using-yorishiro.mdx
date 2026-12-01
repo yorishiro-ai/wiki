@@ -15,7 +15,7 @@ Ask your assistant:
 
 > List the schemas in Yorishiro. If there is no general-notes schema, create one from the general-notes built-in template. Ask me before changing an existing schema.
 
-The assistant can use `list_schemas`, `list_templates`, and `create_schema`. Creating a schema requires `schema` scope. If your key cannot do this, ask the workspace administrator to prepare a schema for you.
+The assistant can use `list_schemas`, `list_builtin_templates`, and `create_schema`. Creating a schema requires IAM permission for schema operations. If your key cannot do this, ask the workspace administrator to prepare a schema for you.
 
 ## Save your first note
 
@@ -49,7 +49,7 @@ Create another note, then ask:
 
 > Connect these two notes with the references relation. Then show the information related to the first note.
 
-The `general-notes` template includes `references`. The assistant can use `create_relation` and `recall_context`. Other templates have different relation names; ask for the schema before creating a relation.
+The `general-notes` template includes `references`. The assistant can use `create_relation` and `recall_entity_context`. Other templates have different relation names; ask for the schema before creating a relation.
 
 ## Delete and export
 

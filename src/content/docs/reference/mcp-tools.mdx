@@ -3,10 +3,6 @@ title: MCP Tools
 description: Tools that Yorishiro exposes to MCP clients.
 ---
 
-import McpTools from "../../../components/McpTools.astro";
+After [connecting your MCP client](/wiki/installation/first-run/#4-connect-an-mcp-client), open its tool list for Yorishiro. If your client exposes MCP requests directly, use `tools/list` to see the tool names, descriptions, and input schemas advertised by the connected server.
 
-Use this list to check tool names, inputs, and permissions. For examples of what to ask your assistant, see [Use Yorishiro with your AI assistant](/wiki/guides/using-yorishiro/).
-
-The scope column shows the credential requirement; the description lists additional requirements such as IAM permission, an audit grant, or a licence. See [API keys](/wiki/guides/api-keys/) for choosing and configuring a key.
-
-<McpTools locale="en" />
+Seeing a tool in the list does not grant permission to run it. See [Access management](/wiki/guides/access-management/) for permissions and [Use Yorishiro with your AI assistant](/wiki/guides/using-yorishiro/) for example requests.

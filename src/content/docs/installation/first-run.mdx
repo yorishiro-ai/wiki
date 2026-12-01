@@ -33,20 +33,22 @@ curl -X POST http://localhost:5150/setup \
   -d '{"email":"you@example.com","password":"choose-a-password","display_name":"You"}'
 ```
 
-Save the returned `api_key` in your password manager. It is shown only once. The response also includes your user, tenant, and workspace IDs. The key is tenant-scoped: for workspace operations, send `X-Workspace-Id` with the returned `workspace_id` (see step 4).
+Save the returned `access_key`; it is shown only once. Setup creates a tenant and its root user.
 
 If setup returns `409`, the installation already has a tenant. Ask its administrator for access. Setup is disabled when `YORISHIRO_MAX_TENANTS=0`.
 
-## 3. Use the API key
+## 3. Create a workspace
 
-Verify the key with a request:
+Use the saved key to create a place to store your information. Change the name as needed.
 
 ```sh
-curl http://localhost:5150/api/api-keys \
-  -H 'Authorization: Bearer <api-key>'
+curl --fail-with-body -X POST http://localhost:5150/api/workspaces \
+  -H 'Authorization: Bearer <access-key>' \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Notes"}'
 ```
 
-Replace `<api-key>` with the saved key. Do not include the angle brackets. Keep it private; anyone holding it can use the access it grants.
+Keep the returned `workspace_id`.
 
 ## 4. Connect an MCP client
 
@@ -56,11 +58,11 @@ In an MCP client that supports remote HTTP servers and custom headers, add:
 | ------------ | --------------------------- |
 | Server URL   | `http://localhost:5150/mcp` |
 | Header name  | `Authorization`             |
-| Header value | `Bearer <api-key>`          |
+| Header value | `Bearer <access-key>`       |
 
 Use your server's address instead of `localhost` if the client runs on another machine. For a hosted instance, use the HTTPS URL supplied by its administrator. Client configuration screens differ; the `/mcp` URL and bearer header remain the same.
 
-If you use a tenant-scoped key, also configure `X-Workspace-Id` with the UUID of an allowed workspace. See [API keys](/wiki/guides/api-keys/#inspect-grants-and-history).
+To select a workspace, set `X-Workspace-Id` to its UUID. A tenant with one workspace selects it automatically.
 
 Reconnect the client and ask it to list the available schemas. If it can call `list_schemas`, the connection works. An empty list is normal for a new workspace.
 
@@ -72,6 +74,6 @@ Once connected, ask your assistant:
 
 > Check which tenant and workspace I am connected to, and whether I can save notes. Do not change anything yet.
 
-Ask your assistant to use `whoami` for the connected context and `capabilities` for key permissions. Use UUIDs, not names, to tell workspaces apart. For details on workspace candidates and selection, see [API keys](/wiki/guides/api-keys/#inspect-grants-and-history).
+Use `get_caller_identity` to check the connected context. [IAM policies](/wiki/guides/access-management/) determine which operations you can perform.
 
 For collaboration, continue to [Access management](/wiki/guides/access-management/). If you cannot sign in, see [Troubleshooting](/wiki/operations/queue-start-objectives/#sign-in-problems).

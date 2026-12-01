@@ -7,7 +7,7 @@ export const site = "https://yorishiro-ai.github.io";
 export const base = "/wiki";
 export const repo = "https://github.com/yorishiro-ai/wiki";
 export const productRepo = "https://github.com/yorishiro-ai/yorishiro";
-export const productVersion = "20261120-1";
+export const productVersion = "20261130-1";
 export const docsDir = "src/content/docs";
 
 // The root locale is served without a URL prefix. Every other locale lives under `/<code>/`.

@@ -2,7 +2,7 @@
 
 User documentation for [Yorishiro](https://github.com/yorishiro-ai/yorishiro) (依り代): installation, configuration, guides, operations, and reference. Available in English and Japanese.
 
-Published at <https://yorishiro-ai.github.io/wiki/>. This wiki covers using and operating Yorishiro; it follows product release `20261120-1` (set as `productVersion` in `wiki.config.mjs`). Contributor information lives in the [Yorishiro contributing guide](https://github.com/yorishiro-ai/yorishiro/blob/develop/CONTRIBUTING.md).
+Published at <https://yorishiro-ai.github.io/wiki/>. This wiki covers using and operating Yorishiro; it follows product release `20261130-1` (set as `productVersion` in `wiki.config.mjs`). Contributor information lives in the [Yorishiro contributing guide](https://github.com/yorishiro-ai/yorishiro/blob/develop/CONTRIBUTING.md).
 
 Built with [Astro Starlight](https://starlight.astro.build/), [pnpm](https://pnpm.io/), and [Oxc](https://oxc.rs/) (`oxlint`, `oxfmt`).
 
@@ -16,7 +16,7 @@ In VS Code, install the recommended extensions (Astro and Oxc). Format on save u
 pnpm install
 pnpm dev           # http://localhost:4321/wiki/
 pnpm format        # oxfmt
-pnpm check         # lint, format check, tests, and types
+pnpm check         # lint, format check, and types
 pnpm build         # outputs to dist/
 pnpm verify        # check and build (including link validation), as CI does
 pnpm preview
@@ -34,9 +34,9 @@ Add one entry to `groups` in `wiki.config.mjs` (folder name, English label, Japa
 
 ## MCP tool reference
 
-`reference/mcp-tools` renders `src/components/McpTools.astro`, which fetches the tool inventory (`tests/fixtures/mcp-inventory.md`) from the `productVersion` tag at build time. Nothing is generated or committed; change `productVersion` in `wiki.config.mjs` to update it.
+`reference/mcp-tools` explains how to inspect the current tool list from a connected Yorishiro server using `tools/list`.
 
-`<ProductFile path="…" />` (`src/components/ProductFile.astro`) shows a file from the `productVersion` tag, fetched at build time. It is used for `config/production.yaml` and the systemd units, so those pages follow the product without manual copying.
+`<ProductFile path="…" />` (`src/components/ProductFile.astro`) shows a file from the `productVersion` tag, fetched at build time. It is used for `config/production.yaml` the PostgreSQL Compose file, and the systemd units, so those pages follow the product without manual copying.
 
 ## Deployment
 

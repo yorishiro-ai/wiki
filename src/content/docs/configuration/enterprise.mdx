@@ -30,7 +30,7 @@ Sign in through the browser authorization flow, not MCP tools. If you have sever
 
 ## Per-workspace embedding provider
 
-Use `PUT /api/workspace/embedding-key` to give a workspace its own service. Supply `base_url`, `model`, `api_key`, and the model's `dimensions`; use `send_dimensions_param` only if the provider expects it. Reading the settings does not return the API key.
+Use `PUT /api/workspace/embedding-provider` to give a workspace its own service. Supply `base_url`, `model`, `api_key`, and the model's `dimensions`; use `send_dimensions_param` only if the provider expects it. Reading the settings does not return the API key.
 
 Changing the model requires rebuilding search data. Follow [Embedding](/wiki/configuration/embedding/#change-the-embedding-model) and keep the embedding worker running.
 
@@ -44,19 +44,19 @@ Before choosing another class, start both kinds of worker for its target and dec
 
 Infer-fill proposes missing field values with an LLM. It does not apply suggestions until you confirm them. Use this when you want reviewed suggestions rather than fixed schema defaults.
 
-1. Set the workspace LLM credentials through `PUT /api/workspace/llm-key`.
-2. Start inference with `POST /api/schemas/active/{name}/infer-fill` and save the returned `job_id`.
-3. Poll `GET /api/inference-jobs/{job_id}` until `completed` or `failed`.
-4. Read `GET /api/inference-jobs/{job_id}/proposals` and review the suggestions.
-5. Confirm with `POST /api/inference-jobs/{job_id}/confirm`, or reject or discard with the corresponding endpoint.
+1. Set the workspace LLM credentials through `PUT /api/workspace/llm-provider`.
+2. Start inference with `POST /api/schemas/active/{name}/infer-fill` and save the returned `inference_job_id`.
+3. Poll `GET /api/inference-jobs/{inference_job_id}` until `completed` or `failed`.
+4. Read `GET /api/inference-jobs/{inference_job_id}/proposals` and review the suggestions.
+5. Confirm with `POST /api/inference-jobs/{inference_job_id}/confirm`, or discard with `POST /api/inference-jobs/{inference_job_id}/discard`.
 
-Confirmation is also asynchronous: it returns a new `job_id`. Poll `GET /api/inference-jobs/confirmations/{job_id}` before treating changes as applied. Keep `job-target:shared` running for inference and confirmation. Listing needs `read` access; reviewing actions and confirmation status need `schema` access.
+Confirmation is also asynchronous: it returns a `confirmation_job_id`. Poll `GET /api/inference-jobs/confirmations/{confirmation_job_id}` before treating changes as applied. Keep `job-target:shared` running for inference and confirmation. IAM permissions apply to each step.
 
 Review failures and stale proposals rather than assuming every suggestion was applied. Do not resubmit a job merely because it is still queued; check [Troubleshooting](/wiki/operations/queue-start-objectives/).
 
 ## Template updates and schema forks
 
-For a schema linked to a template, ask your assistant to use `list_upstream_changes`, then `merge_preview`. Review the preview before `merge_apply`, especially if you changed local fields. Conflicts leave the update pending. See [Built-in templates](/wiki/guides/templates/).
+For a schema linked to a template, ask your assistant to use `list_schema_upstream_changes`, then `preview_schema_merge`. Review the preview before `apply_schema_merge`, especially if you changed local fields. Conflicts leave the update pending. See [Built-in templates](/wiki/guides/templates/).
 
 `POST /api/schema-forks` copies an active schema from another workspace in the same tenant. The copy has its own history. Following its source again through `PUT /api/schema-forks/{fork_id}` can discard local changes and requires `force=true` when it would do so; review those changes first.
 
@@ -65,8 +65,6 @@ For a schema linked to a template, ask your assistant to use `list_upstream_chan
 Leave `YORISHIRO_PLAN_POLICY_ENABLED=false` unless you operate plan-based hosting. Enabling it applies plan limits to workspaces, entities, and concurrent work.
 
 Plan-based limits require EE, a currently valid authenticated licence, and `YORISHIRO_PLAN_POLICY_ENABLED=true`. The plan is chosen from a recognized active server licence plan, then tenant billing, then Free. If a manual cap also exists, the stricter of that cap and the plan quota applies. Stripe does not overwrite manual caps. Disabling plan limits does not bypass authentication or explicit operational caps.
-
-`get_tenant_overview` reports billing metadata, usage, stored manual caps, and separate `active_plan` / `effective_max_workspaces`. Workspace details separately report `effective_max_entities`. Overview needs tenant read and user-list permissions with a tenant-scoped key and does not change billing.
 
 | Production variable                           | Default | Limit                                                 |
 | --------------------------------------------- | ------- | ----------------------------------------------------- |
@@ -80,20 +78,4 @@ For Stripe integration, configure `YORISHIRO_STRIPE_WEBHOOK_SECRET`, `YORISHIRO_
 
 ## Administration through MCP
 
-Ask a connected assistant to change displayed columns or the workspace's AI services. Check the connected workspace and current settings first. REST and MCP apply the same permission and licence requirements. Service keys can change workspace settings allowed by their scope, but cannot act as a human tenant administrator.
-
-> Check this workspace's AI services and worker settings. Do not display secrets or change anything yet.
-
-| Setting              | Tools                                                                                                    | Required content scope                                                              |
-| -------------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Entity-table columns | `list_entity_columns`, `set_entity_columns`, `reset_entity_columns`                                      | `read` to list, `write` to change; shared display preferences, not schema changes   |
-| Worker assignment    | `get_worker_class`, `set_worker_class`, `reset_worker_class`                                             | `read` to inspect, `schema` to change; configured destination required              |
-| Embedding provider   | `get_embedding_provider`, `set_embedding_provider`, `reset_embedding_provider`                           | `read` for secret-free metadata, `schema` to change; full reindex queued atomically |
-| Inference provider   | `get_llm_provider`, `set_llm_provider`, `reset_llm_provider`                                             | `read` for secret-free metadata, `schema` to change; no inference execution         |
-| Schema forks         | `create_schema_fork`, `list_schema_forks`, `get_schema_fork`, `update_schema_fork`, `delete_schema_fork` | `read` to inspect, `schema` to mutate; selected-workspace ownership enforced        |
-
-Registered provider secrets cannot be retrieved. Resetting a worker assignment returns to shared compute, but queued jobs still use their original route. A configured target does not prove its worker is running.
-
-Fork updates check the expected latest state, history, and cycles. Following the source while discarding local edits requires `force`, so review the differences first. Deleting a fork leaves its source intact and is guarded when entities reference it.
-
-Choosing a provider does not run inference or remove its licence requirement. Use the separate procedures for Marketplace publishing, inference jobs, OAuth/Stripe, and server maintenance; these are not management MCP actions. Content export is available through REST and MCP; see [Export and import](/wiki/guides/import-export/). See also [Management boundaries](/wiki/guides/access-management/#management-boundaries).
+Check the [connected server’s tool list](/wiki/reference/mcp-tools/) for configuration and inference tools. Each operation requires the applicable IAM permissions and, where required, a licence.

@@ -137,13 +137,7 @@ Merge this into the existing configuration; do not replace the whole file or rem
 
 Back up your data before changing the provider, model, or document prefix. Restart with the new settings and keep the embedding worker and scheduler running. If Yorishiro detects that existing embeddings used a different model or document prefix, it schedules a reindex. Changing only `YORISHIRO_EMBEDDING_QUERY_INSTRUCTION` does not require rebuilding saved embeddings.
 
-To request a full reindex yourself:
-
-```sh
-yorishiro task reindex_embeddings workspace_id:<uuid>
-```
-
-Run the task with the same configuration as your installation. In Compose, use `docker compose exec app yorishiro task reindex_embeddings workspace_id:<uuid>`.
+To request a full reindex manually, confirm the target workspace and ask your assistant to use `reindex_workspace`.
 
 Search in the workspace returns `503` during reindexing and becomes available after it completes successfully. For missing embeddings after an import or a provider failure, run `yorishiro task resync_embeddings workspace_id:<uuid>` after fixing the cause.
 
