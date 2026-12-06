@@ -21,7 +21,7 @@
     "@lunariajs/core": "^0.1.1",
     "@lunariajs/starlight": "^0.1.1",
     "astro": "7.4.13",
-    "sharp": "^0.35.5",
+    "sharp": "^0.35.6",
     "starlight-group-pages": "0.2.1",
     "starlight-kbd": "^0.4.0",
     "starlight-links-validator": "0.27.0"
