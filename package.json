@@ -24,7 +24,7 @@
     "sharp": "^0.35.5",
     "starlight-group-pages": "0.2.1",
     "starlight-kbd": "^0.4.0",
-    "starlight-links-validator": "0.27.0"
+    "starlight-links-validator": "0.27.1"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
