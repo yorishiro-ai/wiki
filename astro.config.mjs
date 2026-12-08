@@ -18,6 +18,11 @@ import {
 export default defineConfig({
   site,
   base,
+  // Moved pages keep their old URLs.
+  redirects: {
+    "/guides/sqlite": "/wiki/configuration/sqlite/",
+    "/ja/guides/sqlite": "/wiki/ja/configuration/sqlite/",
+  },
   integrations: [
     starlight({
       title,

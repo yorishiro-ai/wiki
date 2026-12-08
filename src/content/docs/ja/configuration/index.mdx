@@ -7,13 +7,13 @@ sidebar:
 
 import ProductFile from "../../../../components/ProductFile.astro";
 
-導入例は独自の設定ファイルなしで動きます。必要な項目だけ変更してください。ほかの方が運用する環境では、サーバー設定の変更を管理者に依頼します。MCPクライアントに必要なのはURLとAPIキーです。
+このページはサーバーを運用する人向けです。導入例は独自の設定ファイルなしで動きます。必要な項目だけ変更してください。アシスタントを使うだけの人は、これらの設定を扱う必要はありません。
 
 ## 設定ファイル
 
 | 導入方法   | 設定先                                                                                     |
 | ---------- | ------------------------------------------------------------------------------------------ |
-| Docker     | `compose.yml`の環境変数、または`/app/config/production.yaml`                               |
+| Docker     | `compose.yml`の隣の`.env`ファイル、または`/app/config/production.yaml`                     |
 | パッケージ | `/etc/yorishiro/production.yaml.example`を`/etc/yorishiro/production.yaml`にコピーして編集 |
 | ソース     | `config/development.yaml`。`LOCO_ENV=production`なら`config/production.yaml`               |
 
@@ -53,27 +53,59 @@ CommunityとライセンスのないEnterpriseは1テナントです。有効な
 
 ## ログインの制限
 
-| productionの環境変数            | 既定値 | 意味                                               |
-| ------------------------------- | ------ | -------------------------------------------------- |
-| `YORISHIRO_AUTH_RATE_LIMIT_MAX` | `10`   | クライアントIPごとの時間枠内のログインと登録の回数 |
+| productionの環境変数                 | 既定値   | 意味                                               |
+| ------------------------------------ | -------- | -------------------------------------------------- |
+| `YORISHIRO_AUTH_RATE_LIMIT_MAX`      | `10`     | クライアントIPごとの時間枠内のログインと登録の回数 |
+| `YORISHIRO_AUTH_RATE_LIMIT_WINDOW`   | `60`     | その時間枠の長さ（秒）                             |
+| `YORISHIRO_SEARCH_TOKENS_PER_MINUTE` | `100000` | 1分あたりの検索量                                  |
 
-値には正の数を指定します。ログインの時間枠（`settings.rate_limit.auth_window_seconds`）と検索量（`settings.rate_limit.search_tokens_per_minute`）はYAML設定でだけ変更できます。検索量は検索文の大きさに基づく概算で、プロバイダーの請求トークン数ではありません。
+値には正の数を指定します。検索量は検索文の大きさに基づく概算で、プロバイダーの請求トークン数ではありません。上限を超えたリクエストには`Retry-After`ヘッダー付きの`429`が返ります。
 
-## アクセスキー
+## プロキシの背後でのクライアントアドレス
 
-キーの発行と管理は[アクセスキー](/wiki/ja/guides/api-keys/)を参照してください。
+サーバーはログインの制限、ネットワークの許可リスト、監査記録に呼び出し元のアドレスを使います。既定では転送ヘッダーを無視する（`YORISHIRO_CLIENT_IP_SOURCE=ConnectInfo`）ため、リバースプロキシの背後ではすべての呼び出し元がプロキシに見えます。Yorishiroの前に信頼できるプロキシがちょうど1台ある場合は、そのプロキシが設定するヘッダー（`RightmostXForwardedFor`、`CfConnectingIp`、`XRealIp`のいずれか）を`YORISHIRO_CLIENT_IP_SOURCE`に指定します。クライアントがYorishiroへ直接接続できる場合は設定しないでください。アドレスを偽装されるおそれがあります。IPv6の呼び出し元は制限の集計時にネットワーク単位でまとめられます。
+
+## リクエストの処理
+
+| productionの環境変数                  | 既定値    | 意味                                                                                           |
+| ------------------------------------- | --------- | ---------------------------------------------------------------------------------------------- |
+| `YORISHIRO_BODY_LIMIT`                | `2000000` | リクエスト本文の上限（バイト）。インポートのルートは8 MiBまで                                  |
+| `YORISHIRO_COMPRESSION`               | `true`    | クライアントが求めた場合に、32バイト以上のRESTレスポンスをgzip圧縮                             |
+| `YORISHIRO_REQUEST_TIMEOUT_MS`        | `150000`  | 最初のレスポンスバイトまでに許す時間。検索の待ち時間より大きくします                           |
+| `YORISHIRO_DOCS_ENABLED`              | `false`   | APIドキュメントのページを配信                                                                  |
+| `YORISHIRO_MCP_SSE_KEEP_ALIVE`        | `15`      | MCPのイベントストリームでkeep-aliveを送る間隔（秒）                                            |
+| `YORISHIRO_MCP_SESSION_IDLE`          | `300`     | アイドル状態のMCPセッションが終了するまでの秒数                                                |
+| `YORISHIRO_PROVIDER_ALLOWED_NETWORKS` | `[]`      | ワークスペースのプロバイダーURLが到達できる追加のネットワーク（JSON配列）                      |
+| `YORISHIRO_HTTP_ALLOWED_NETWORKS`     | `[]`      | REST、MCP、APIドキュメントに到達できるクライアントのネットワーク(JSON配列)。空なら制限しません |
+| `YORISHIRO_AUDIT_RETENTION_DAYS`      | `365`     | 監査記録をスケジューラーが削除するまでの保持日数                                               |
+| `YORISHIRO_DB_LOAD_GUARD_THRESHOLD`   | `0`       | 持続するとread-onlyのメンテナンスを有効にするPostgreSQLの接続数。`0`で無効                     |
+
+ワークスペースのプロバイダーの`base_url`が到達できるのはパブリックアドレスだけです。自前のモデルサーバーなどプライベートネットワークは`YORISHIRO_PROVIDER_ALLOWED_NETWORKS`に指定します。サーバーはレスポンスにセキュリティヘッダー（`Strict-Transport-Security`、`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`）を付けます。
+
+## データベース接続の待ち時間
+
+| productionの環境変数 | 既定値  | 意味                                                                                                                          |
+| -------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `DB_CONNECT_TIMEOUT` | `5000`  | 接続を開くまでの待ち時間（ミリ秒）                                                                                            |
+| `DB_ACQUIRE_TIMEOUT` | `5000`  | プールの空き接続を待つ時間（ミリ秒）                                                                                          |
+| `DB_IDLE_TIMEOUT`    | `60000` | アイドル接続を閉じるまでの時間（ミリ秒）                                                                                      |
+| `DB_MIN_CONNECTIONS` | `1`     | プールごとに保持する接続数                                                                                                    |
+| `DB_AUTO_MIGRATE`    | `true`  | 起動時にデータベースのマイグレーションを適用。複数のインスタンスを動かす場合や、マイグレーションを別の手順で行う場合は`false` |
+| `DB_LOGGING`         | `false` | SQL文をログに出力                                                                                                             |
+
+忙しい瞬間に呼び出しが失敗しないよう、これらの既定値は引き上げられています。PostgreSQLでは1プロセスが2つのプール（identityとtenant）を開き、それぞれ最大`DB_MAX_CONNECTIONS`まで使うため、データベースの接続数の上限に余裕を持たせてください。SQLiteの書き込み競合は`503`で返ります。負荷ガードが解除するのは自身が有効にしたメンテナンスだけで、運用者が設定したメンテナンスのロックは残ります。
 
 ## ログ
 
 productionのログはJSONです。通常は`LOG_LEVEL=info`を使い、調査中だけ`debug`にして、終わったら戻してください。`RUST_LOG`を設定するとそちらが優先されます。確認コマンドは[トラブルシューティング](/wiki/ja/operations/queue-start-objectives/)に掲載しています。ログや設定を共有する前に認証情報を取り除いてください。
 
-ログは標準出力にだけ出力されます。`logger.file_appender`を設定した設定ファイルは起動時に拒否されます。タイムスタンプは[タイムゾーン](#タイムゾーン)の設定に従います。
+ログは標準出力にだけ出力されます。`logger.file_appender`を設定した設定ファイルは起動時に拒否されます。ログの時刻はUTCです。
 
 ## タイムゾーン
 
 productionの環境変数に`YORISHIRO_TIMEZONE=Asia/Tokyo`を設定するか、設定ファイルの`settings.timezone`を変更します。既定値は`UTC`です。IANAのタイムゾーン名を使い、すべてのサービスを同じ設定で再起動してください。
 
-表示する日時が変わるだけで、記録済みの出来事が起きた時刻は変わりません。不正な名前を指定すると起動できません。
+この設定は、ワークスペースなど一部のAPI応答の日付と時刻の表示に使います。保存済みの時刻や期限、cronの実行時刻は変わりません。内部のcronはUTCで動きます。これらの動作はホストのタイムゾーンやプロセスの`TZ`設定には依存しません。不正な名前を指定すると起動できません。
 
 ## 上限とタイムアウト
 
@@ -88,14 +120,6 @@ productionの環境変数に`YORISHIRO_TIMEZONE=Asia/Tokyo`を設定するか、
 | `settings.http_timeouts.model_fetch_read_seconds`    | `60`   | そのホストからのモデルファイルの読み取り                            |
 | `settings.http_timeouts.inference_request_seconds`   | `120`  | Enterpriseの推論の1回のリクエスト                                   |
 | `settings.http_timeouts.oauth_discovery_seconds`     | `10`   | OAuth/OIDCのdiscoveryまたはトークンの1回の呼び出し                  |
-
-## メールの設定
-
-Yorishiroはメールを送信しません。同梱の設定にSMTPの`mailer:`ブロックはありません。`MAILER_HOST`などの変数は何の効果もありません。
-
-## 設定の管理先
-
-このページにある環境変数を使う場合は、YAMLの対応する項目がその変数を参照していることを確認してください。固定値を指定した項目は、その環境変数では変更できません。利用している設定例の項目を確認して編集してください。パッケージでは`/etc/yorishiro/production.yaml`を使います。別の`yorishiro.env`は不要です。共有する設定例からは秘密値を取り除いてください。
 
 ## 製品の設定ファイル
 

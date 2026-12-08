@@ -7,7 +7,7 @@ sidebar:
 
 import ProductFile from "../../../../components/ProductFile.astro";
 
-自分でYorishiroを動かす場合は、このページの構成を使えます。すでにURLとAPIキーがあれば、インストールせず[AIアシスタントを接続](/wiki/ja/installation/first-run/#4-mcpクライアントを接続する)してください。
+自分でYorishiroを動かす場合は、このページの構成を使えます。すでにURLとAPIキーがあれば、インストールせず[AIアシスタントを接続](/wiki/ja/guides/connect/)してください。
 
 ローカルファイルを使うSQLite、またはPostgreSQLとValkeyの構成を選んでください。
 
@@ -67,11 +67,15 @@ volumes:
 製品のComposeファイルを使います。`vector`と`pg_trgm`を有効にしたPostgreSQLを用意し、`DATABASE_URL`を設定してください。ComposeはValkeyとYorishiroの4サービスを起動します。`TAG`には利用するリリースタグを、`EDITION`には`ce`または`ee`を指定します。ホスト側の待受アドレスは既定で`127.0.0.1`です。外部から接続する場合は`LISTEN_ADDRESS`と`HOST`を設定してください。
 
 ```sh
-export TAG=20261130-1 EDITION=ce
+export TAG=20261208-1 EDITION=ce
 curl -fL "https://raw.githubusercontent.com/yorishiro-ai/yorishiro/${TAG}/docker-compose.yaml" -o compose.yml
 ```
 
 <ProductFile path="docker-compose.yaml" />
+
+このファイルが自身で渡すのは、`TAG`、`DATABASE_URL`、`PORT`といった基本の項目だけです。そのほかの設定は`config/production.yaml`に名前がある変数で、既定値もそこに書かれています（[設定](/wiki/ja/configuration/#製品の設定ファイル)を参照）。変更するものは`compose.yml`の隣の`.env`ファイルに書くと、すべてのYorishiroのサービスが読み込みます。代わりにYAMLの設定を共有する場合は、`operator-config`のマウントのコメントを外し、完全な`production.yaml`（任意で`production.local.yaml`）を`./operator-config`に置きます。`worker`のボリューム一覧は共有の一覧を置き換えるため、マウントをそちらにも書いてください。
+
+ワーカーの停止の猶予は330秒で、5分のジョブのリースより長く取ってあります。そのため`docker compose stop`では実行中のジョブが完了するまで待ちます。
 
 ## 起動して接続する
 

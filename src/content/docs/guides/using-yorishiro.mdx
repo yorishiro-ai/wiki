@@ -2,10 +2,10 @@
 title: Use Yorishiro with your AI assistant
 description: Choose a template, save a note, search it, and connect related information.
 sidebar:
-  order: 1
+  order: 2
 ---
 
-First [connect your MCP client](/wiki/installation/first-run/#4-connect-an-mcp-client). The following are requests you can give your assistant, not commands to run in a terminal. Tool access depends on your API key.
+First [connect your assistant](/wiki/guides/connect/). The following are requests you can give your assistant, not commands to run in a terminal. What it can do depends on your key's permissions.
 
 ## Choose a place for your information
 
@@ -13,9 +13,9 @@ A workspace is the collection your API key gives you access to. A schema defines
 
 Ask your assistant:
 
-> List the schemas in Yorishiro. If there is no general-notes schema, create one from the general-notes built-in template. Ask me before changing an existing schema.
+> List the schemas in Yorishiro. If there is no general-notes schema, create one from the general-notes template in the template library. Ask me before changing an existing schema.
 
-The assistant can use `list_schemas`, `list_builtin_templates`, and `create_schema`. Creating a schema requires IAM permission for schema operations. If your key cannot do this, ask the workspace administrator to prepare a schema for you.
+The assistant can use `list_schemas`, `list_template_library_items` (to find the template's UUID), and `create_schema`. Creating a schema requires IAM permission for schema operations. If your key cannot do this, ask the workspace administrator to prepare a schema for you.
 
 ## Save your first note
 
@@ -27,7 +27,9 @@ Ask the assistant to confirm that the note was saved, and keep its ID so you can
 
 > Search Yorishiro for how I organize my week.
 
-`search_entities` finds information by meaning. Results depend on the embedding model and on the worker having processed your notes. If a new note is not found yet, wait and retry, or ask for `list_entities` to browse notes directly.
+`search_entities` finds information by meaning. Results depend on the embedding model and on the worker having processed your notes. If a new note is not found yet, wait and retry, or ask for `list_entities` to browse notes directly. A search covers one workspace per request; select the workspace first. Lists return 25 items by default and at most 200; use `limit` and `offset` to page.
+
+Saved values must match their schema field formats, such as `date`; a write that does not match is rejected.
 
 > Get the note with ID [the saved ID].
 

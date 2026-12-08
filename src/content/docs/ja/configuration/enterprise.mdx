@@ -30,7 +30,7 @@ productionでは`YORISHIRO_LICENSE_KEY`を指定するか、設定ファイル�
 
 ## ワークスペースごとの埋め込みプロバイダー
 
-`PUT /api/workspace/embedding-provider`でワークスペース専用のサービスを指定できます。`base_url`、`model`、`api_key`、モデルの`dimensions`を設定し、`send_dimensions_param`はプロバイダーが必要とする場合だけ使います。設定を読み取ってもAPIキーは返りません。
+`PUT /api/workspace/embedding-provider`でワークスペース専用のサービスを指定できます。`base_url`、`model`、`api_key`、モデルの`dimensions`を設定し、`send_dimensions_param`はプロバイダーが必要とする場合だけ使います。設定を読み取ってもAPIキーは返りません。ワークスペースのプロバイダーの`base_url`が到達できるのはパブリックアドレスだけです。プライベートネットワーク上のモデルサーバーを使うには、そのネットワークを`YORISHIRO_PROVIDER_ALLOWED_NETWORKS`に指定してください（[設定](/wiki/ja/configuration/#リクエストの処理)を参照）。
 
 モデルを変えると検索データの作り直しが必要です。[埋め込み](/wiki/ja/configuration/embedding/#埋め込みモデルを変更する)に従い、埋め込みワーカーを起動しておいてください。
 
@@ -78,4 +78,4 @@ Stripeと連携する場合は`YORISHIRO_STRIPE_WEBHOOK_SECRET`、`YORISHIRO_STR
 
 ## MCPによる管理
 
-設定や推論に使えるツールは[接続先の一覧](/wiki/ja/reference/mcp-tools/)で確認してください。ツールを実行するには、操作に対応するIAM権限と、機能に応じたライセンスが必要です。
+上のREST操作にはMCPツールもあります。プロバイダーとワーカークラスの設定(`update_workspace_embedding_provider`、`update_workspace_llm_provider`、`update_workspace_worker_class`)と、推論(`create_inference_job`、`confirm_inference_proposals`)です。[MCPツール](/wiki/ja/reference/mcp-tools/#分野別のツール)を参照してください。ツールを実行するには、操作に対応するIAM権限と、機能に応じたライセンスが必要です。

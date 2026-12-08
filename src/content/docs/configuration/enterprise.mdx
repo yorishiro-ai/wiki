@@ -30,7 +30,7 @@ Sign in through the browser authorization flow, not MCP tools. If you have sever
 
 ## Per-workspace embedding provider
 
-Use `PUT /api/workspace/embedding-provider` to give a workspace its own service. Supply `base_url`, `model`, `api_key`, and the model's `dimensions`; use `send_dimensions_param` only if the provider expects it. Reading the settings does not return the API key.
+Use `PUT /api/workspace/embedding-provider` to give a workspace its own service. Supply `base_url`, `model`, `api_key`, and the model's `dimensions`; use `send_dimensions_param` only if the provider expects it. Reading the settings does not return the API key. A workspace provider `base_url` may reach public addresses only; to use a model server on a private network, list that network in `YORISHIRO_PROVIDER_ALLOWED_NETWORKS` (see [Configuration](/wiki/configuration/#request-handling)).
 
 Changing the model requires rebuilding search data. Follow [Embedding](/wiki/configuration/embedding/#change-the-embedding-model) and keep the embedding worker running.
 
@@ -78,4 +78,4 @@ For Stripe integration, configure `YORISHIRO_STRIPE_WEBHOOK_SECRET`, `YORISHIRO_
 
 ## Administration through MCP
 
-Check the [connected server’s tool list](/wiki/reference/mcp-tools/) for configuration and inference tools. Each operation requires the applicable IAM permissions and, where required, a licence.
+The REST operations above also have MCP tools: provider and worker-class settings (`update_workspace_embedding_provider`, `update_workspace_llm_provider`, `update_workspace_worker_class`) and inference (`create_inference_job`, `confirm_inference_proposals`). See [MCP tools](/wiki/reference/mcp-tools/#tools-by-area). Each operation requires the applicable IAM permissions and, where required, a licence.

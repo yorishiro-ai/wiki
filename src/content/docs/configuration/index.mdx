@@ -7,13 +7,13 @@ sidebar:
 
 import ProductFile from "../../../components/ProductFile.astro";
 
-The installation examples work without a custom configuration. Change only what you need. If someone else operates your server, ask them to change server settings; your MCP client only needs its URL and API key.
+This page is for the person who runs the server. The installation examples work without a custom configuration; change only what you need. People who only use an assistant never need these settings.
 
 ## Configuration files
 
 | Installation | Configuration                                                                                 |
 | ------------ | --------------------------------------------------------------------------------------------- |
-| Docker       | Environment entries in `compose.yml`, or `/app/config/production.yaml`                        |
+| Docker       | A `.env` file beside `compose.yml`, or `/app/config/production.yaml`                          |
 | Packages     | Copy `/etc/yorishiro/production.yaml.example` to `/etc/yorishiro/production.yaml` and edit it |
 | Source       | `config/development.yaml`; use `LOCO_ENV=production` for `config/production.yaml`             |
 
@@ -53,27 +53,59 @@ Community and unlicensed Enterprise allow one tenant. With a valid Enterprise li
 
 ## Sign-in limits
 
-| Production variable             | Default | Meaning                                                |
-| ------------------------------- | ------- | ------------------------------------------------------ |
-| `YORISHIRO_AUTH_RATE_LIMIT_MAX` | `10`    | Sign-in and sign-up requests per client IP in a window |
+| Production variable                  | Default  | Meaning                                                |
+| ------------------------------------ | -------- | ------------------------------------------------------ |
+| `YORISHIRO_AUTH_RATE_LIMIT_MAX`      | `10`     | Sign-in and sign-up requests per client IP in a window |
+| `YORISHIRO_AUTH_RATE_LIMIT_WINDOW`   | `60`     | Length of that window, in seconds                      |
+| `YORISHIRO_SEARCH_TOKENS_PER_MINUTE` | `100000` | Search budget per minute                               |
 
-The value must be positive. The sign-in window (`settings.rate_limit.auth_window_seconds`) and the search budget (`settings.rate_limit.search_tokens_per_minute`) are set only in the YAML configuration. The search budget uses an estimate based on query size, not a provider's token bill.
+The values must be positive. The search budget uses an estimate based on query size, not a provider's token bill. A request over a limit gets `429` with a `Retry-After` header.
 
-## Access keys
+## Client address behind a proxy
 
-See [Access keys](/wiki/guides/api-keys/) to issue and manage keys.
+The server uses the caller's address for the sign-in limit, the network allow-list, and the audit trail. By default it ignores forwarding headers (`YORISHIRO_CLIENT_IP_SOURCE=ConnectInfo`), so behind a reverse proxy every caller looks like the proxy. If exactly one trusted proxy sits in front of Yorishiro, set `YORISHIRO_CLIENT_IP_SOURCE` to the header that proxy sets: `RightmostXForwardedFor`, `CfConnectingIp`, or `XRealIp`. Do not set it when clients can reach Yorishiro directly, because they could then forge their address. IPv6 callers are grouped by network when limits are counted.
+
+## Request handling
+
+| Production variable                   | Default   | Meaning                                                                                                   |
+| ------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------- |
+| `YORISHIRO_BODY_LIMIT`                | `2000000` | Largest request body, in bytes. Import routes allow 8 MiB                                                 |
+| `YORISHIRO_COMPRESSION`               | `true`    | gzip REST responses of 32 bytes or more when the client asks for it                                       |
+| `YORISHIRO_REQUEST_TIMEOUT_MS`        | `150000`  | Time allowed before the first response byte; keep it above the search wait                                |
+| `YORISHIRO_DOCS_ENABLED`              | `false`   | Serve the API documentation pages                                                                         |
+| `YORISHIRO_MCP_SSE_KEEP_ALIVE`        | `15`      | Seconds between keep-alive messages on an MCP event stream                                                |
+| `YORISHIRO_MCP_SESSION_IDLE`          | `300`     | Seconds before an idle MCP session ends                                                                   |
+| `YORISHIRO_PROVIDER_ALLOWED_NETWORKS` | `[]`      | Extra networks a workspace provider URL may reach, as a JSON array                                        |
+| `YORISHIRO_HTTP_ALLOWED_NETWORKS`     | `[]`      | Client networks allowed to reach REST, MCP, and the API docs, as a JSON array. Empty allows all           |
+| `YORISHIRO_AUDIT_RETENTION_DAYS`      | `365`     | Days the audit trail is kept before the scheduler purges it                                               |
+| `YORISHIRO_DB_LOAD_GUARD_THRESHOLD`   | `0`       | PostgreSQL connection count that, when sustained, turns on read-only maintenance; `0` turns the guard off |
+
+A workspace provider `base_url` may reach public addresses only. List private networks, such as a self-hosted model server, in `YORISHIRO_PROVIDER_ALLOWED_NETWORKS`. The server sets security headers (`Strict-Transport-Security`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`) on responses.
+
+## Database connection waits
+
+| Production variable  | Default | Meaning                                                                                                              |
+| -------------------- | ------- | -------------------------------------------------------------------------------------------------------------------- |
+| `DB_CONNECT_TIMEOUT` | `5000`  | Milliseconds to open a connection                                                                                    |
+| `DB_ACQUIRE_TIMEOUT` | `5000`  | Milliseconds to wait for a free pooled connection                                                                    |
+| `DB_IDLE_TIMEOUT`    | `60000` | Milliseconds before an idle connection closes                                                                        |
+| `DB_MIN_CONNECTIONS` | `1`     | Connections kept open per pool                                                                                       |
+| `DB_AUTO_MIGRATE`    | `true`  | Apply database migrations at start. Set `false` when you run several instances or migrate as a separate release step |
+| `DB_LOGGING`         | `false` | Log SQL statements                                                                                                   |
+
+These were raised so that a busy moment no longer fails a call. On PostgreSQL each process opens two pools (identity and tenant), each up to `DB_MAX_CONNECTIONS`, so allow for that in the database's connection limit. SQLite write contention is reported as `503`. The load guard only clears maintenance that it turned on itself; a maintenance lock set by an operator is left in place.
 
 ## Logging
 
 Production logs are JSON. Use `LOG_LEVEL=info` normally; use `debug` while diagnosing a problem, then change it back. `RUST_LOG` takes priority if set. See [Troubleshooting](/wiki/operations/queue-start-objectives/) for commands to read logs. Remove credentials before sharing logs or configuration.
 
-Logs go to standard output only. A configuration that sets `logger.file_appender` is rejected at startup. Timestamps follow the [time zone](#time-zone) setting.
+Logs go to standard output only. A configuration that sets `logger.file_appender` is rejected at startup. Log timestamps use UTC.
 
 ## Time zone
 
 Set `YORISHIRO_TIMEZONE=Asia/Tokyo` in the production environment, or change `settings.timezone` in your configuration. The default is `UTC`; use an IANA time zone name. Restart all services with the same setting.
 
-This changes displayed timestamps, not when recorded events occurred. An invalid name prevents startup.
+This changes the timestamps displayed in API responses that use the configured zone, such as workspace responses. It does not change stored instants, deadlines, or cron schedules. Internal cron schedules use UTC. The host's time zone and the process's `TZ` setting do not control these behaviors. An invalid name prevents startup.
 
 ## Limits and timeouts
 
@@ -88,14 +120,6 @@ These optional values go under `settings` in your YAML configuration; they have 
 | `settings.http_timeouts.model_fetch_read_seconds`    | `60`    | Reading local model files from that host                                         |
 | `settings.http_timeouts.inference_request_seconds`   | `120`   | One Enterprise inference request                                                 |
 | `settings.http_timeouts.oauth_discovery_seconds`     | `10`    | One OAuth/OIDC discovery or token call                                           |
-
-## Email settings
-
-Yorishiro does not send email, and the shipped configurations have no SMTP `mailer:` block. `MAILER_HOST` and related variables have no effect.
-
-## Configuration ownership
-
-For the environment variables listed on this page, check that the corresponding YAML field reads the variable. A field set to a literal value cannot be changed through that environment variable. Check and edit the configuration example used by your installation. Packages use `/etc/yorishiro/production.yaml`; a separate `yorishiro.env` is unnecessary. Remove secrets from shared configuration examples.
 
 ## Production configuration file
 

@@ -1,11 +1,11 @@
 ---
 title: 初回起動
-description: アカウントを作成し、MCPクライアントを接続して最初のメモを保存します。
+description: サーバーを確認し、最初のアカウントとワークスペースを作成して、アシスタント用のキーを発行します。
 sidebar:
   order: 6
 ---
 
-先に[Docker Compose](/wiki/ja/installation/docker-compose/)か[パッケージ](/wiki/ja/installation/packages/)でインストールしてください。手順1〜3はサーバーを用意する人向けです。管理者からURLとAPIキーを受け取っている場合は、[手順4](#4-mcpクライアントを接続する)へ進んでください。
+このページはサーバーを運用する人向けです。先に[Docker Compose](/wiki/ja/installation/docker-compose/)か[パッケージ](/wiki/ja/installation/packages/)でインストールしてください。管理者からサーバーのURLとキーを受け取っている場合は、[アシスタントを接続する](/wiki/ja/guides/connect/)へ進んでください。
 
 例では`http://localhost:5150`を使います。別のサーバーへ接続する場合は、そのURLに置き換えてください。アカウントはWeb画面ではなくAPIで作成します。
 
@@ -33,7 +33,7 @@ curl -X POST http://localhost:5150/setup \
   -d '{"email":"you@example.com","password":"choose-a-password","display_name":"You"}'
 ```
 
-返された`access_key`を保存してください。表示されるのはこのときだけです。セットアップでテナントとrootユーザーが作成されます。
+返された`access_key`を保存してください。表示されるのはこのときだけです。セットアップでテナントとrootユーザーが作成されます。このキーは一時キーです。次の手順を進めるために使い、そのあとクライアント用の長期キーを発行してください。
 
 `409`が返る場合は、すでにテナントがあります。管理者にアクセスを依頼してください。`YORISHIRO_MAX_TENANTS=0`の場合はセットアップを利用できません。
 
@@ -50,30 +50,17 @@ curl --fail-with-body -X POST http://localhost:5150/api/workspaces \
 
 返された`workspace_id`を控えてください。
 
-## 4. MCPクライアントを接続する
+## 4. アシスタント用のキーを発行する
 
-リモートHTTPサーバーとカスタムヘッダーに対応するMCPクライアントに、次を設定します。
+接続し続けるクライアントには長期キーが必要です。手順2で得た一時キーで発行します。
 
-| 設定         | 値                          |
-| ------------ | --------------------------- |
-| サーバーURL  | `http://localhost:5150/mcp` |
-| ヘッダー名   | `Authorization`             |
-| ヘッダーの値 | `Bearer <access-key>`       |
+```sh
+curl --fail-with-body -X POST http://localhost:5150/api/access-keys \
+  -H 'Authorization: Bearer <access-key>' \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"my-assistant","lifetime":365}'
+```
 
-クライアントが別のマシンで動く場合は、`localhost`をサーバーのアドレスに置き換えてください。提供された環境を利用する場合は、管理者から受け取ったHTTPSのURLを使います。設定画面はクライアントごとに異なりますが、`/mcp`のURLとBearerヘッダーは共通です。
+`YORISHIRO_ACCESS_KEY_ID`と`YORISHIRO_SECRET_ACCESS_KEY`を保存してください。表示されるのはこのときだけです。キーの種類と有効期間は[アクセスキー](/wiki/ja/guides/api-keys/)を参照してください。
 
-接続先を指定する場合は、ワークスペースのUUIDを`X-Workspace-Id`に設定します。テナント内に1つだけあれば自動で選ばれます。
-
-再接続し、AIアシスタントにスキーマの一覧を尋ねてください。`list_schemas`を呼び出せれば接続できています。新しいワークスペースなら一覧が空でも正常です。
-
-続けて[AIアシスタントで使う](/wiki/ja/guides/using-yorishiro/)でメモの保存と検索を試してください。エラーが出る場合は[トラブルシューティング](/wiki/ja/operations/queue-start-objectives/)を参照してください。
-
-## 接続先と権限を確認する
-
-接続後はアシスタントに次のように依頼してください。
-
-> 接続中のテナントとワークスペースを確認してください。メモを保存できるかも教えてください。まだ変更はしないでください。
-
-`get_caller_identity`で接続先を確認できます。使える操作は[IAMポリシー](/wiki/ja/guides/access-management/)で決まります。
-
-共同利用を始めるときは[アクセス管理](/wiki/ja/guides/access-management/)、ログインできないときは[トラブルシューティング](/wiki/ja/operations/queue-start-objectives/#サインインできない)へ進んでください。
+次に[アシスタントを接続](/wiki/ja/guides/connect/)します。ほかの人を追加するには[アクセス管理](/wiki/ja/guides/access-management/)を参照してください。サインインできない場合は[トラブルシューティング](/wiki/ja/operations/queue-start-objectives/#サインインできない)を参照してください。

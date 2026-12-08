@@ -1,0 +1,32 @@
+---
+title: アシスタントを接続する
+description: 管理者から受け取ったURLとキーで、MCPクライアントにYorishiroを追加します。
+sidebar:
+  order: 1
+---
+
+サーバーの管理者、または自分で行う[初回セットアップ](/wiki/ja/installation/first-run/)から、サーバーのURLと[アクセスキー](/wiki/ja/guides/api-keys/)を受け取ってください。接続し続ける場合は、長期キー(キーIDとシークレット)を使います。
+
+## クライアントにサーバーを追加する
+
+リモートHTTPサーバーとカスタムヘッダーに対応するMCPクライアントに、次を設定します。
+
+| 設定         | 値                                                                        |
+| ------------ | ------------------------------------------------------------------------- |
+| サーバーURL  | `https://<server>/mcp`(ローカルのサーバーなら`http://localhost:5150/mcp`) |
+| ヘッダー名   | `Authorization`                                                           |
+| ヘッダーの値 | `Basic `に続けて`<key-id>:<secret>`のBase64エンコード                     |
+
+一時キーは代わりに`Bearer <access-key>`で送ります。設定画面はクライアントごとに異なりますが、`/mcp`のURLと`Authorization`ヘッダーは共通です。
+
+テナントに複数のワークスペースがある場合は、`X-Workspace-Id`にワークスペースのUUIDも設定します。1つだけなら自動で選ばれます。ワークスペースを選んでも権限は増えません。
+
+## 接続を確認する
+
+クライアントを再接続して、次のように頼みます。
+
+> 接続しているテナントとワークスペース、およびメモを保存できるかを確認してください。まだ何も変更しないでください。
+
+アシスタントは`get_caller_identity`を使います(アクセスできるワークスペースの一覧は`discover_workspaces`です)。続けて`list_schemas`も呼べれば、接続は成功です。新しいワークスペースで一覧が空なのは正常です。実行できる操作は[IAMの権限](/wiki/ja/guides/access-management/)で決まります。
+
+エラーは[トラブルシューティング](/wiki/ja/operations/queue-start-objectives/)を参照してください。続いて[AIアシスタントで使う](/wiki/ja/guides/using-yorishiro/)に進みます。

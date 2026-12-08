@@ -7,7 +7,7 @@ sidebar:
 
 import ProductFile from "../../../../components/ProductFile.astro";
 
-自分のLinuxサーバーにYorishiroを導入するための手順です。管理者からURLとAPIキーを受け取っている場合は、インストールせず[AIアシスタントを接続](/wiki/ja/installation/first-run/#4-mcpクライアントを接続する)してください。
+自分のLinuxサーバーにYorishiroを導入するための手順です。管理者からURLとAPIキーを受け取っている場合は、インストールせず[AIアシスタントを接続](/wiki/ja/guides/connect/)してください。
 
 Ubuntu 26.04かAlmaLinux 10で使えます。glibc 2.39以降が必要です。`amd64`と`arm64`向けがあり、Community（`yorishiro-ce`）とEnterprise（`yorishiro-ee`）から選びます。同時にインストールできるのは片方だけです。
 
@@ -37,6 +37,10 @@ sudo systemctl status yorishiro yorishiro-worker yorishiro-jobs yorishiro-schedu
 ```
 
 `http://localhost:5150`で[初回起動](/wiki/ja/installation/first-run/)に進みます。埋め込みワーカーの初回起動は`sudo journalctl -u yorishiro-worker -f`で確認できます。
+
+## アップグレード
+
+新しいパッケージをインストールすると、動作中のサービスが再起動され、新しいバージョンがデータベースのマイグレーションを適用します。新規インストールでは何も起動せず、停止しているサービスは停止したままです。自分のタイミングで再起動したい場合は、`/etc/yorishiro/upgrade.conf`に`SKIP_RESTART_ON_UPGRADE=true`を書き、アップグレード後に4つのサービスをすべて自分で再起動してください。事前にバックアップを取ります。[更新とバックアップ](/wiki/ja/operations/queue-publisher-cutover/)を参照してください。
 
 ## インストール先
 
@@ -76,7 +80,9 @@ sudoedit /etc/yorishiro/production.yaml
 
 サービスの`yorishiro`ユーザーが読めるようにしてください。この権限なら、ほかのユーザーはパスワードを読めません。既存の設定は編集前にバックアップします。独自のファイルはパッケージの設定を置き換えるため、アップグレード後は新しい例と比較してください。
 
-PostgreSQLでは`database.uri`に接続URIを指定します。キューの条件分岐全体は1つの`queue:`ブロックに置き換えます。選んだプロバイダーの項目を残し、`kind: Postgres`と`uri`を指定して、ほかの分岐とテンプレートの条件行を削除してください。Valkeyでは代わりに`kind: Redis`と`redis://`または`rediss://`のURIを使います。`database.uri`だけを編集しても、例のキュー選択は変わりません。
+小さな変更なら`production.yaml`は触らず、変更する値だけを`/etc/yorishiro/production.local.yaml`に書きます。ローカルの値がベースのファイルより優先され、ベースのファイルはパッケージに追従し続けます。
+
+PostgreSQLでは`database.uri`に接続URIを指定します。`database.uri`だけを変えても使われるキューは変わらないため、キューも設定します。`queue.kind: Postgres`と`queue.uri`を追加してください。Valkeyでは代わりに`kind: Redis`と`redis://`または`rediss://`のURIを使います。
 
 別のマシンから接続する場合は、`server.binding`を`localhost`から`0.0.0.0`に変更し、`server.host`に利用者が接続するURLを指定します。[設定](/wiki/ja/configuration/)を参照してください。
 

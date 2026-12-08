@@ -26,6 +26,8 @@ sidebar:
 
 スケジューラーは`embedding_index_maintenance`タスクを実行し、PostgreSQLでワークスペースごとの検索用索引を作成・削除します。SQLiteでは何もしません。詳しくは[PostgreSQLでの検索の速さ](/wiki/ja/configuration/embedding/#postgresqlでの検索の速さ)を参照してください。
 
+スケジューラーは`reindex_scheduler`（実行時期になった再インデックスの開始）、`recover_worker_dispatches`（中断したディスパッチの回復）、`purge_audit_events`、`purge_expired_sessions`（10分ごと）、`purge_query_embeddings`も実行します。各スケジュールは[productionの設定](/wiki/ja/configuration/#製品の設定ファイル)を参照してください。以前の`YORISHIRO_REINDEX_SCHEDULE`変数はなくなりました。
+
 `recover_worker_dispatches`は索引のメンテナンスを実行しません。このタスクを名前で指定したスケジュールには、`embedding_index_maintenance`のジョブが別に必要です。
 
 ## ワーカーの対象

@@ -7,12 +7,39 @@ sidebar:
 
 An access key authenticates your MCP client or REST API requests. A key you issue acts with your user's IAM permissions. To restrict operations to a specific workspace, set the resource in an [IAM policy](/wiki/guides/access-management/).
 
-## Issue a key
+## Key types
 
-A user with `iam:CreateAccessKey` can issue a key for themselves with `create_access_key` or `POST /api/access-keys`. Supply a name and, optionally, an expiry (`expires_at`). The returned `access_key` is shown once. Save it and configure your [MCP connection](/wiki/installation/first-run/#4-connect-an-mcp-client). Keep it out of chats and logs.
+| Type            | Prefix  | How you send it                                         | Lifetime                                           |
+| --------------- | ------- | ------------------------------------------------------- | -------------------------------------------------- |
+| Temporary       | `YSIA…` | `Authorization: Bearer <access_key>`                    | From sign-in or a token exchange; see below        |
+| Long-term       | `YKIA…` | HTTP Basic: key ID as the user name, secret as password | 1 to 36,600 days, or unlimited                     |
+| Legacy (`ysr_`) | `ysr_…` | `Authorization: Bearer <access_key>`                    | As set when it was issued; you can still change it |
+
+Use a long-term key for an MCP client or integration that stays connected. Use a temporary key for a short task. Keys that were issued before this format keep working as legacy keys.
+
+## Sign in for a temporary key
+
+`POST /auth/root/login` and `POST /auth/tenant/login` return a temporary `access_key` and `expires_in` (seconds). A root sign-in lasts 1 hour. A tenant user's sign-in lasts 12 hours by default; send `duration_seconds` between `900` and `129600` to choose another length. Send the key as a Bearer token. After it expires, sign in again.
+
+To exchange a long-term key for a temporary one, send `POST /auth/token` with `grant_type=client_credentials`, using the key ID and secret either as HTTP Basic or as `client_id` and `client_secret` form fields. Add `duration_seconds` to choose the length. The response has `access_token`, `token_type`, and `expires_in`.
+
+## Issue a long-term key
+
+A user with `iam:CreateAccessKey` can issue a key for themselves with `create_access_key` or `POST /api/access-keys`. Supply a `name` and, optionally, a `lifetime`: a number of days from `1` to `36600`, or `"unlimited"` (the default). A key issued with a long-term key cannot outlast it, and `unlimited` then inherits its expiry. A key issued from a sign-in session can outlast that session.
+
+The response shows `YORISHIRO_ACCESS_KEY_ID` and `YORISHIRO_SECRET_ACCESS_KEY` once. Save both and configure your [MCP connection](/wiki/guides/connect/). Keep them out of chats and logs.
+
+Send a long-term key with HTTP Basic. For example, with `curl`:
+
+```sh
+curl --fail-with-body -u '<YORISHIRO_ACCESS_KEY_ID>:<YORISHIRO_SECRET_ACCESS_KEY>' \
+  http://localhost:5150/api/workspaces
+```
+
+If your MCP client cannot send HTTP Basic, set its `Authorization` header to `Basic ` followed by the Base64 encoding of `<id>:<secret>`.
 
 ## Inspect grants and history
 
-Use `get_caller_identity` to check the connected user, tenant, and selected workspace. `list_access_keys` lists keys without their secrets. Use `update_access_key` to change a key's name, expiry, or enabled state, and `delete_access_key` to remove a key you no longer use. To replace a key, check that the new key connects before disabling or deleting the old one.
+Use `get_caller_identity` to check the connected user, tenant, and selected workspace. `list_access_keys` lists keys without their secrets. Use `update_access_key` to change a key's name or enabled state, and `delete_access_key` to remove a key you no longer use. Only a legacy key's expiry can be changed (`expires_at` with `replace_expires_at`); a new key keeps the lifetime it was issued with. To replace a key, check that the new key connects before disabling or deleting the old one.
 
 A tenant with one workspace selects it automatically. With several workspaces, set `X-Workspace-Id` to the target workspace UUID or use the `workspace_id` argument on MCP tools that accept it. Selecting a workspace does not grant permission to use it.

@@ -12,7 +12,7 @@ Start with the connection URL, API key, and error shown by your assistant. If so
 1. Run `curl http://localhost:5150/_ping` on the server host. Replace the URL if you changed the port.
 2. If that fails, check whether the server is running and inspect its logs.
 3. If local access works but remote access fails, check the published Docker port, `BINDING`, firewall, and reverse proxy. Use the server's address, not the client's `localhost`.
-4. For MCP, use the `/mcp` endpoint and an `Authorization: Bearer <api-key>` header. Check hostname and browser-origin settings in [Configuration](/wiki/configuration/#server-address).
+4. For MCP, use the `/mcp` endpoint and an `Authorization` header (`Basic` for a long-term key, `Bearer` for a temporary key). Check hostname and browser-origin settings in [Configuration](/wiki/configuration/#server-address).
 
 `/_ping` checks the HTTP process, not whether searches or jobs work.
 
@@ -24,7 +24,7 @@ If an established MCP session returns `Session not found (HTTP 404)` and the cli
 
 ## Authentication or permission errors
 
-For `401`, check that the key is complete, not revoked, and sent in the bearer header. For `403` or a tool permission error, ask the administrator whether the key allows that operation. Check that IAM allows the action on the target resource.
+For `401`, check that the key is complete, not revoked or expired, and sent in the right `Authorization` header (`Basic` for a long-term key, `Bearer` for a temporary key). For `403` or a tool permission error, ask the administrator whether the key allows that operation. Check that IAM allows the action on the target resource.
 
 Do not recreate the installation to fix a client key. Ask for a replacement key and update the MCP client.
 

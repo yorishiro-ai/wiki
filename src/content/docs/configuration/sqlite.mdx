@@ -1,0 +1,27 @@
+---
+title: SQLite mode
+description: Choose SQLite for personal use and recognize when to move to PostgreSQL.
+sidebar:
+  order: 5
+---
+
+For a personal installation, start with the default SQLite storage: one host, one tenant, and no separate database service. Everything in the guides works on SQLite except the limits below.
+
+## Limits to check
+
+- One tenant only, including Enterprise. Use PostgreSQL for multiple tenants.
+- Data-field `filter` in searches and listings works with the same containment rules as PostgreSQL.
+- SQLite writes one operation at a time. Many concurrent writes can wait on one another.
+- Similarity search scans vectors, so large workspaces can become slow.
+- Template marketplace browsing and template-version publishing are unavailable.
+- Infer-fill runs at most one job per workspace at a time.
+
+## Keep files together
+
+The default production data file is `/var/lib/yorishiro/yorishiro.sqlite3`. The queue uses a separate file, `/var/lib/yorishiro/yorishiro_queue.sqlite3`. Never point both URLs at the same file. Startup refuses a configuration where the two paths are hard links to one file. Under heavy writes, SQLite reports lock contention as `503`; retry the call.
+
+Keep the server and workers on the same host with the same file paths. Valkey can replace the queue, but it does not make a SQLite database accessible to a worker on another host.
+
+## Move beyond SQLite
+
+Use PostgreSQL when you need more than one tenant, remote workers, or better write concurrency. Changing `DATABASE_URL` does not copy existing information. Test an [export and import](/wiki/guides/import-export/) into your new installation, and keep a [full backup](/wiki/operations/queue-publisher-cutover/) until you have verified it.

@@ -145,7 +145,7 @@ Search in the workspace returns `503` during reindexing and becomes available af
 
 New or updated items can take time to appear in similarity results. You can still retrieve an item by ID. Search returns `503` if the worker or provider cannot produce the query embedding in time; it does not silently become text-only search.
 
-The production variable `YORISHIRO_QUERY_EMBEDDING_TIMEOUT_MS` defaults to `15000` and supports up to `120000`. Check worker logs and provider connectivity before increasing it. See [Troubleshooting](/wiki/operations/queue-start-objectives/).
+The wait is `settings.embedding.query_timeout_ms` in the YAML configuration (put it in `production.local.yaml`). It defaults to `15000` and accepts `1` to `120000`. The earlier `YORISHIRO_QUERY_EMBEDDING_*` variables no longer exist. Keep `YORISHIRO_REQUEST_TIMEOUT_MS` above it. Check worker logs and provider connectivity before increasing it. See [Troubleshooting](/wiki/operations/queue-start-objectives/).
 
 ## Search speed on PostgreSQL
 
