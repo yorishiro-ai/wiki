@@ -7,7 +7,7 @@ sidebar:
 
 import ProductFile from "../../../components/ProductFile.astro";
 
-Use these steps to install Yorishiro on your own Linux server. If an administrator has given you a URL and API key, skip installation and [connect your assistant](/wiki/installation/first-run/#4-connect-an-mcp-client).
+Use these steps to install Yorishiro on your own Linux server. If an administrator has given you a URL and API key, skip installation and [connect your assistant](/wiki/guides/connect/).
 
 Use packages on Ubuntu 26.04 or AlmaLinux 10, with glibc 2.39 or later. Releases provide `amd64` and `arm64` builds. Choose Community (`yorishiro-ce`) or Enterprise (`yorishiro-ee`); only one edition can be installed at a time.
 
@@ -37,6 +37,10 @@ sudo systemctl status yorishiro yorishiro-worker yorishiro-jobs yorishiro-schedu
 ```
 
 Continue with [First run](/wiki/installation/first-run/) at `http://localhost:5150`. Check the first embedding-worker start with `sudo journalctl -u yorishiro-worker -f`.
+
+## Upgrade
+
+Installing a newer package restarts the services that are running, so the new version applies its database migrations. A fresh install starts nothing, and a stopped service stays stopped. To restart on your own schedule, put `SKIP_RESTART_ON_UPGRADE=true` in `/etc/yorishiro/upgrade.conf` and restart all four services yourself after upgrading. Back up first; see [Update and back up](/wiki/operations/queue-publisher-cutover/).
 
 ## Installed files
 
@@ -76,7 +80,9 @@ sudoedit /etc/yorishiro/production.yaml
 
 Keep the file readable by the `yorishiro` service user. The permissions above keep any passwords out of other users' access. Back up your existing configuration before editing it. Your file replaces the packaged configuration, so compare it with the new example after an upgrade.
 
-For PostgreSQL, set `database.uri` to its connection URI. Replace the entire conditional queue section with a single `queue:` block: retain the options for your selected provider, set `kind: Postgres` and its `uri`, and remove the other branches and template condition lines. For Valkey, select `kind: Redis` and a `redis://` or `rediss://` URI instead. Editing only `database.uri` does not change the example's queue selection.
+For small changes, leave `production.yaml` alone and put only the values you change in `/etc/yorishiro/production.local.yaml`. Local values win over the base file, and the base file keeps following the package.
+
+For PostgreSQL, set `database.uri` to its connection URI. Also set the queue, because editing only `database.uri` does not change which queue the services use: add `queue.kind: Postgres` and its `queue.uri`. For Valkey, use `kind: Redis` and a `redis://` or `rediss://` URI instead.
 
 To allow connections from another machine, change `server.binding` from `localhost` to `0.0.0.0`, and set `server.host` to the URL users connect to. See [Configuration](/wiki/configuration/).
 

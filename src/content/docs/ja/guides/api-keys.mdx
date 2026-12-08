@@ -7,12 +7,39 @@ sidebar:
 
 アクセスキーは、MCPクライアントやREST APIからYorishiroに接続するための認証情報です。発行されたキーには発行したユーザーのIAM権限が適用されます。操作を特定のワークスペースに限る場合は、[IAMポリシー](/wiki/ja/guides/access-management/)で対象を指定してください。
 
-## キーを発行する
+## キーの種類
 
-`iam:CreateAccessKey`を許可されたユーザーは、`create_access_key`または`POST /api/access-keys`で自分のキーを発行できます。名前と、必要に応じて有効期限`expires_at`を指定します。返された`access_key`は一度しか表示されません。[接続設定](/wiki/ja/installation/first-run/#4-mcpクライアントを接続する)に登録し、チャットやログには貼らないでください。
+| 種類                 | 接頭辞  | 送り方                                                     | 有効期間                                   |
+| -------------------- | ------- | ---------------------------------------------------------- | ------------------------------------------ |
+| 一時キー             | `YSIA…` | `Authorization: Bearer <access_key>`                       | サインインまたはトークン交換から。下記参照 |
+| 長期キー             | `YKIA…` | HTTP Basic。キーIDをユーザー名、シークレットをパスワードに | 1〜36,600日、または無期限                  |
+| レガシーキー(`ysr_`) | `ysr_…` | `Authorization: Bearer <access_key>`                       | 発行時の設定。引き続き変更できます         |
+
+接続し続けるMCPクライアントや連携には長期キーを使います。短い作業には一時キーを使ってください。この形式より前に発行されたキーは、レガシーキーとして引き続き使えます。
+
+## サインインして一時キーを得る
+
+`POST /auth/root/login`と`POST /auth/tenant/login`は、一時キーの`access_key`と`expires_in`（秒）を返します。rootのサインインは1時間、テナントユーザーのサインインは既定で12時間有効です。別の長さにするには`duration_seconds`に`900`〜`129600`を指定します。キーはBearerトークンとして送ります。期限が切れたら再度サインインしてください。
+
+長期キーを一時キーに交換するには、`grant_type=client_credentials`を指定して`POST /auth/token`を呼びます。キーIDとシークレットは、HTTP Basicか、フォームの`client_id`と`client_secret`で渡します。`duration_seconds`で長さを選べます。レスポンスには`access_token`、`token_type`、`expires_in`が含まれます。
+
+## 長期キーを発行する
+
+`iam:CreateAccessKey`を許可されたユーザーは`create_access_key`または`POST /api/access-keys`で自分のキーを発行できます。`name`と、必要に応じて`lifetime`を指定します。`lifetime`は`1`〜`36600`の日数か、`"unlimited"`（既定）です。長期キーで発行したキーは、その長期キーより長くは使えません。この場合、`unlimited`は発行元の期限を引き継ぎます。サインインのセッションから発行したキーは、そのセッションより長く使えます。
+
+レスポンスの`YORISHIRO_ACCESS_KEY_ID`と`YORISHIRO_SECRET_ACCESS_KEY`は一度しか表示されません。両方を保存し、[接続設定](/wiki/ja/guides/connect/)に登録してください。チャットやログには貼らないでください。
+
+長期キーはHTTP Basicで送ります。`curl`の例です。
+
+```sh
+curl --fail-with-body -u '<YORISHIRO_ACCESS_KEY_ID>:<YORISHIRO_SECRET_ACCESS_KEY>' \
+  http://localhost:5150/api/workspaces
+```
+
+MCPクライアントがHTTP Basicを送れない場合は、`Authorization`ヘッダーを`Basic `に続けて`<id>:<secret>`のBase64文字列に設定します。
 
 ## 権限と履歴を確認する
 
-`get_caller_identity`で接続中のユーザー、テナント、選択中のワークスペースを確認できます。`list_access_keys`は秘密値を含まないキーの一覧を返します。`update_access_key`では名前、有効期限、有効・無効を変更できます。使わなくなったキーは`delete_access_key`で削除してください。交換するときは新しいキーで接続を確認してから、使わなくなったキーを無効化または削除します。
+`get_caller_identity`で接続中のユーザー、テナント、選択中のワークスペースを確認できます。`list_access_keys`は秘密値を含まないキーの一覧を返します。`update_access_key`では名前と有効・無効を変更できます。使わなくなったキーは`delete_access_key`で削除してください。有効期限を変更できるのはレガシーキーだけです（`expires_at`と`replace_expires_at`）。新しい形式のキーは発行時の有効期間のままです。交換するときは新しいキーで接続を確認してから、使わなくなったキーを無効化または削除します。
 
 テナントにワークスペースが1つだけなら自動で選ばれます。複数ある場合に対象を指定するには、`X-Workspace-Id`ヘッダーにワークスペースのUUIDを設定するか、対応するMCPツールの`workspace_id`に指定してください。ワークスペースを選んでも権限は増えません。

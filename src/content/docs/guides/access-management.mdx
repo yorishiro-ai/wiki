@@ -15,7 +15,7 @@ A tenant is the account area for a person or organization. Use workspaces to kee
 | Root user             | `POST /auth/root/login` with `email` and `password`                       |
 | Tenant user           | `POST /auth/tenant/login` with `tenant_id`, `user_name`, and `password`   |
 
-Signup creates a tenant and its root user. A successful sign-in returns `access_key`. See [First run](/wiki/installation/first-run/) for creating a workspace and connecting.
+Signup creates a tenant and its root user. A successful sign-in returns a temporary `access_key` and `expires_in`; a tenant user can send `duration_seconds` (`900` to `129600`, default `43200`), while a root sign-in lasts 1 hour. For a client that stays connected, issue a long-term key; see [Access keys](/wiki/guides/api-keys/). See [First run](/wiki/installation/first-run/) for creating a workspace and connecting.
 
 ## Add users
 

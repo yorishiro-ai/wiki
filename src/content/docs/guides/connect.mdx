@@ -1,0 +1,32 @@
+---
+title: Connect your assistant
+description: Add Yorishiro to an MCP client with the URL and key your administrator gave you.
+sidebar:
+  order: 1
+---
+
+You need two things from your server administrator, or from your own [first run](/wiki/installation/first-run/): the server URL and an [access key](/wiki/guides/api-keys/). For a long-lived connection, use a long-term key (key ID and secret).
+
+## Add the server to your client
+
+In an MCP client that supports remote HTTP servers and custom headers, add:
+
+| Setting      | Value                                                                    |
+| ------------ | ------------------------------------------------------------------------ |
+| Server URL   | `https://<server>/mcp` (for a local server, `http://localhost:5150/mcp`) |
+| Header name  | `Authorization`                                                          |
+| Header value | `Basic ` plus the Base64 encoding of `<key-id>:<secret>`                 |
+
+A temporary key is sent as `Bearer <access-key>` instead. Client screens differ; the `/mcp` URL and the `Authorization` header are the same everywhere.
+
+If the tenant has several workspaces, also set `X-Workspace-Id` to the workspace UUID. With one workspace, it is selected automatically. Selecting a workspace does not grant permission to use it.
+
+## Check the connection
+
+Reconnect the client and ask:
+
+> Check which tenant and workspace I am connected to, and whether I can save notes. Do not change anything yet.
+
+The assistant uses `get_caller_identity` (and `discover_workspaces` to list the workspaces you can reach). If it can also call `list_schemas`, the connection works. An empty list is normal for a new workspace. What you may do depends on your [IAM permissions](/wiki/guides/access-management/).
+
+For errors, see [Troubleshooting](/wiki/operations/queue-start-objectives/). Then continue with [Use Yorishiro with your AI assistant](/wiki/guides/using-yorishiro/).

@@ -2,10 +2,10 @@
 title: "組み込みテンプレート"
 description: "Yorishiroに同梱されているテンプレート。"
 sidebar:
-  order: 2
+  order: 3
 ---
 
-保存したい情報に合うテンプレートを選んでください。アシスタントに`list_builtin_templates`で組み込みテンプレートを一覧してもらい、`template_id`を指定した`create_schema`でスキーマを作成します。作成にはIAMで操作を許可されている必要があります。最初の例は[AIアシスタントで使う](/wiki/ja/guides/using-yorishiro/)に掲載しています。
+保存したい情報に合うテンプレートを選んでください。下の公式テンプレートはサーバーの起動時に追加され、すべてのテナントのテンプレートライブラリに表示されます。アシスタントに`list_template_library_items`で一覧してもらい、名前でテンプレートを探して、そのUUIDを`template_id`に指定した`create_schema`でスキーマを作成します。`general-notes`のようなテンプレート名は`template_id`に指定できません。作成にはIAMで操作を許可されている必要があります。最初の例は[AIアシスタントで使う](/wiki/ja/guides/using-yorishiro/)に掲載しています。
 
 | テンプレート              | 用途                                                                                                   | エンティティタイプ                                                          |
 | ------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
@@ -20,11 +20,11 @@ sidebar:
 
 各テンプレートはエンティティ間のリレーションタイプも定義しています。
 
-テナント独自のライブラリにあるテンプレートは`list_template_library_items`でUUIDを調べて`template_id`に指定します。保存の前にスキーマを確認し、実際の項目名とリレーションの型を使うよう依頼してください。
+テナント独自のライブラリにあるテンプレートも同じ一覧に表示されます。使いたいテンプレートのUUIDを指定してください。一覧に公式テンプレートがない場合は、サーバーのログでテンプレートの起動時処理の失敗を確認し、サーバーを再起動してください。保存の前にスキーマを確認し、実際の項目名とリレーションの型を使うよう依頼してください。
 
 ## 非推奨のテンプレート
 
-`worldbuilding` は非推奨です。新しく作成する場合は、`creative-writing`、`trpg-campaign`、`game-dev-lore` のいずれかを使ってください。`template_id` の値 `worldbuilding` は引き続き使え、既存のスキーマも変更されません。
+`worldbuilding` は非推奨です。新しく作成する場合は、`creative-writing`、`trpg-campaign`、`game-dev-lore` のいずれかを使ってください。既存のスキーマは変更されません。
 
 ## スキーマのバージョンとarchive
 
@@ -50,4 +50,8 @@ sidebar:
 
 対応するツールは`create_template_library_item`、`update_template_library_item`、`delete_template_library_item`、`fork_template_library_item`です。ライブラリの定義を編集・削除しても、ワークスペースに作成済みのコピーやそのバージョンは別に残ります。
 
-このライブラリは保存形式の共有用であり、物理的なPostgreSQL schemaではありません。Enterpriseでほかのワークスペースのスキーマをコピーして追従する機能は[Enterprise設定](/wiki/ja/configuration/enterprise/#テンプレートの更新とスキーマのフォーク)を参照してください。Marketplaceへの公開とも別の操作です。
+このライブラリは保存形式の共有用であり、物理的なPostgreSQL schemaではありません。Enterpriseでほかのワークスペースのスキーマをコピーして追従する機能は[Enterprise設定](/wiki/ja/configuration/enterprise/#テンプレートの更新とスキーマのフォーク)を参照してください。
+
+## Marketplace
+
+EnterpriseのライセンスとPostgreSQLがあれば、Marketplaceでテナント間でテンプレートを共有できます。ツールには`list_marketplace_templates`、`list_marketplace_versions`、`publish_marketplace_version`、`fork_marketplace_template`、`create_marketplace_review`、`update_marketplace_visibility`などがあります。公開されたバージョンは`fork_marketplace_template`で自分のライブラリにforkし、そのコピーのUUIDを`template_id`に指定します。forkしたテンプレートはロケールを保持します。バージョンは公開またはforkの前に検証されます。SQLiteとCommunityにはMarketplaceがありません。

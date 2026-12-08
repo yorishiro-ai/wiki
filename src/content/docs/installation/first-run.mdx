@@ -1,11 +1,11 @@
 ---
 title: First run
-description: Create your account, connect an MCP client, and save your first note.
+description: Check the server, create the first account and workspace, and issue a key for your assistant.
 sidebar:
   order: 6
 ---
 
-Install Yorishiro with [Docker Compose](/wiki/installation/docker-compose/) or [packages](/wiki/installation/packages/) first. Steps 1 to 3 are for the person setting up the server. If an administrator has already given you a server URL and API key, skip to [step 4](#4-connect-an-mcp-client).
+This page is for the person who runs the server. Install Yorishiro with [Docker Compose](/wiki/installation/docker-compose/) or [packages](/wiki/installation/packages/) first. If an administrator has already given you a server URL and key, go to [Connect your assistant](/wiki/guides/connect/).
 
 These examples use `http://localhost:5150`. Replace it with your server URL when connecting to another installation. Account creation uses the API, not a web setup screen.
 
@@ -33,7 +33,7 @@ curl -X POST http://localhost:5150/setup \
   -d '{"email":"you@example.com","password":"choose-a-password","display_name":"You"}'
 ```
 
-Save the returned `access_key`; it is shown only once. Setup creates a tenant and its root user.
+Save the returned `access_key`; it is shown only once. Setup creates a tenant and its root user. This key is temporary, so use it to finish the next steps and then issue a long-term key for your client.
 
 If setup returns `409`, the installation already has a tenant. Ask its administrator for access. Setup is disabled when `YORISHIRO_MAX_TENANTS=0`.
 
@@ -50,30 +50,17 @@ curl --fail-with-body -X POST http://localhost:5150/api/workspaces \
 
 Keep the returned `workspace_id`.
 
-## 4. Connect an MCP client
+## 4. Issue a key for your assistant
 
-In an MCP client that supports remote HTTP servers and custom headers, add:
+A client that stays connected needs a long-term key. Issue one with the temporary key from step 2:
 
-| Setting      | Value                       |
-| ------------ | --------------------------- |
-| Server URL   | `http://localhost:5150/mcp` |
-| Header name  | `Authorization`             |
-| Header value | `Bearer <access-key>`       |
+```sh
+curl --fail-with-body -X POST http://localhost:5150/api/access-keys \
+  -H 'Authorization: Bearer <access-key>' \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"my-assistant","lifetime":365}'
+```
 
-Use your server's address instead of `localhost` if the client runs on another machine. For a hosted instance, use the HTTPS URL supplied by its administrator. Client configuration screens differ; the `/mcp` URL and bearer header remain the same.
+Save `YORISHIRO_ACCESS_KEY_ID` and `YORISHIRO_SECRET_ACCESS_KEY`; they are shown only once. See [Access keys](/wiki/guides/api-keys/) for key types and lifetimes.
 
-To select a workspace, set `X-Workspace-Id` to its UUID. A tenant with one workspace selects it automatically.
-
-Reconnect the client and ask it to list the available schemas. If it can call `list_schemas`, the connection works. An empty list is normal for a new workspace.
-
-Continue with [Use Yorishiro with your AI assistant](/wiki/guides/using-yorishiro/) to save and search your first note. For errors, see [Troubleshooting](/wiki/operations/queue-start-objectives/).
-
-## Inspect the connected context
-
-Once connected, ask your assistant:
-
-> Check which tenant and workspace I am connected to, and whether I can save notes. Do not change anything yet.
-
-Use `get_caller_identity` to check the connected context. [IAM policies](/wiki/guides/access-management/) determine which operations you can perform.
-
-For collaboration, continue to [Access management](/wiki/guides/access-management/). If you cannot sign in, see [Troubleshooting](/wiki/operations/queue-start-objectives/#sign-in-problems).
+Next, [connect your assistant](/wiki/guides/connect/). To add other people, see [Access management](/wiki/guides/access-management/). If you cannot sign in, see [Troubleshooting](/wiki/operations/queue-start-objectives/#sign-in-problems).

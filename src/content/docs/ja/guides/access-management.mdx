@@ -15,7 +15,7 @@ sidebar:
 | rootユーザー           | `POST /auth/root/login`に`email`と`password`を指定                    |
 | テナントユーザー       | `POST /auth/tenant/login`に`tenant_id`、`user_name`、`password`を指定 |
 
-新規登録ではテナントとrootユーザーが作成されます。ログインに成功すると`access_key`が返されます。ワークスペースの作成と接続は[初回起動](/wiki/ja/installation/first-run/)を参照してください。
+新規登録ではテナントとrootユーザーが作成されます。ログインに成功すると、一時的な`access_key`と`expires_in`が返されます。テナントユーザーは`duration_seconds`（`900`〜`129600`、既定は`43200`）を指定できます。rootのサインインは1時間有効です。接続し続けるクライアントには長期キーを発行してください。[アクセスキー](/wiki/ja/guides/api-keys/)を参照してください。ワークスペースの作成と接続は[初回起動](/wiki/ja/installation/first-run/)を参照してください。
 
 ## ユーザーを追加する
 

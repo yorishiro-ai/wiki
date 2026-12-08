@@ -26,6 +26,8 @@ Use the same database, queue, and relevant provider settings on every service. I
 
 The scheduler runs the `embedding_index_maintenance` task, which creates and removes per-workspace search indexes on PostgreSQL. It does nothing on SQLite. Details are in [Search speed on PostgreSQL](/wiki/configuration/embedding/#search-speed-on-postgresql).
 
+The scheduler also runs `reindex_scheduler` (starts due reindexes), `recover_worker_dispatches` (recovers interrupted dispatches), `purge_audit_events`, `purge_expired_sessions` (every 10 minutes), and `purge_query_embeddings`. See the [production configuration](/wiki/configuration/#production-configuration-file) for each schedule. The old `YORISHIRO_REINDEX_SCHEDULE` variable is gone.
+
 `recover_worker_dispatches` does not run index maintenance. A schedule that runs it by name needs its own `embedding_index_maintenance` job.
 
 ## Worker targets

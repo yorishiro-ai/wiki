@@ -145,7 +145,7 @@ settings:
 
 保存や更新をした項目が類似検索に出るまで時間がかかる場合があります。IDを指定した取得はできます。ワーカーやプロバイダーが時間内に検索文の埋め込みを作れない場合は`503`になります。自動でテキストのみの検索には切り替わりません。
 
-productionの`YORISHIRO_QUERY_EMBEDDING_TIMEOUT_MS`は既定値が`15000`、最大が`120000`です。増やす前にワーカーのログとプロバイダーへの接続を確認してください。[トラブルシューティング](/wiki/ja/operations/queue-start-objectives/)を参照してください。
+待ち時間はYAML設定の`settings.embedding.query_timeout_ms`です（`production.local.yaml`に書きます）。既定値は`15000`で、`1`〜`120000`を指定できます。以前の`YORISHIRO_QUERY_EMBEDDING_*`環境変数はなくなりました。`YORISHIRO_REQUEST_TIMEOUT_MS`はこの値より大きくしてください。増やす前にワーカーのログとプロバイダーへの接続を確認してください。[トラブルシューティング](/wiki/ja/operations/queue-start-objectives/)を参照してください。
 
 ## PostgreSQLでの検索の速さ
 

@@ -2,7 +2,7 @@
 
 User documentation for [Yorishiro](https://github.com/yorishiro-ai/yorishiro) (依り代): installation, configuration, guides, operations, and reference. Available in English and Japanese.
 
-Published at <https://yorishiro-ai.github.io/wiki/>. This wiki covers using and operating Yorishiro; it follows product release `20261130-1` (set as `productVersion` in `wiki.config.mjs`). Contributor information lives in the [Yorishiro contributing guide](https://github.com/yorishiro-ai/yorishiro/blob/develop/CONTRIBUTING.md).
+Published at <https://yorishiro-ai.github.io/wiki/>. This wiki covers using and operating Yorishiro; it follows product release `20261208-1` (set as `productVersion` in `wiki.config.mjs`). Contributor information lives in the [Yorishiro contributing guide](https://github.com/yorishiro-ai/yorishiro/blob/develop/CONTRIBUTING.md).
 
 Built with [Astro Starlight](https://starlight.astro.build/), [pnpm](https://pnpm.io/), and [Oxc](https://oxc.rs/) (`oxlint`, `oxfmt`).
 
