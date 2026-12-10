@@ -30,8 +30,8 @@
     "@astrojs/check": "^0.9.12",
     "@astrojs/ts-plugin": "^1.11.0",
     "@types/mdx": "^2.0.14",
-    "oxfmt": "^0.80.0",
-    "oxlint": "^1.95.0",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0",
     "typescript": "^6.0.3"
   },
   "engines": {
