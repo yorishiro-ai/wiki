@@ -49,7 +49,7 @@ curl --fail-with-body http://localhost:5150/api/import-jobs/<import-job-id> \
   -H 'Authorization: Bearer <destination-access-key>'
 ```
 
-Wait for `completed`. If it reports `failed`, inspect the error and logs before retrying. The worker imports the records together; a record error rolls the import back.
+Wait for `completed`. If it reports `failed`, inspect the error and logs before retrying. The worker imports the records together; a record error rolls the import back. A validation failure names the line and the fields it concerns.
 
 ## Import through your assistant
 

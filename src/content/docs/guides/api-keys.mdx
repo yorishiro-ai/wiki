@@ -40,6 +40,6 @@ If your MCP client cannot send HTTP Basic, set its `Authorization` header to `Ba
 
 ## Inspect grants and history
 
-Use `get_caller_identity` to check the connected user, tenant, and selected workspace. `list_access_keys` lists keys without their secrets. Use `update_access_key` to change a key's name or enabled state, and `delete_access_key` to remove a key you no longer use. Only a legacy key's expiry can be changed (`expires_at` with `replace_expires_at`); a new key keeps the lifetime it was issued with. To replace a key, check that the new key connects before disabling or deleting the old one.
+Use `get_caller_identity` to check the connected user, tenant, and selected workspace. `list_access_keys` lists keys without their secrets. Use `update_access_key` to change a key's name or enabled state, and `delete_access_key` to remove a key you no longer use. A key keeps the lifetime it was issued with. To replace a key, check that the new key connects before disabling or deleting the old one.
 
 A tenant with one workspace selects it automatically. With several workspaces, set `X-Workspace-Id` to the target workspace UUID or use the `workspace_id` argument on MCP tools that accept it. Selecting a workspace does not grant permission to use it.

@@ -67,7 +67,7 @@ volumes:
 製品のComposeファイルを使います。`vector`と`pg_trgm`を有効にしたPostgreSQLを用意し、`DATABASE_URL`を設定してください。ComposeはValkeyとYorishiroの4サービスを起動します。`TAG`には利用するリリースタグを、`EDITION`には`ce`または`ee`を指定します。ホスト側の待受アドレスは既定で`127.0.0.1`です。外部から接続する場合は`LISTEN_ADDRESS`と`HOST`を設定してください。
 
 ```sh
-export TAG=20261208-1 EDITION=ce
+export TAG=20261210-1 EDITION=ce
 curl -fL "https://raw.githubusercontent.com/yorishiro-ai/yorishiro/${TAG}/docker-compose.yaml" -o compose.yml
 ```
 

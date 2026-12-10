@@ -19,7 +19,7 @@ Signup creates a tenant and its root user. A successful sign-in returns a tempor
 
 ## Add users
 
-Use `create_user` to register a tenant-local username and password. Give the new user a policy directly or add them to a group with a policy. To share permissions across several users, use `create_group`, attach a policy with `attach_group_policy`, then add the users with `add_user_to_group`.
+Use `create_user` to register a tenant-local username and password. Give the new user a policy directly or add them to a group with a policy. To share permissions across several users, use `create_group`, attach a policy with `attach_group_policy`, then add the users with `add_user_to_group`. A group's name is fixed after creation; to change it, create a new group and move its members and policies.
 
 Managed policies include `AdministratorAccess` for all actions, `PowerUserAccess` for actions outside IAM and tenant administration, and `ReadOnlyAccess` for list and read actions. To limit access to one workspace, use its YRN as the resource in a custom policy. An applicable explicit deny takes precedence over an allow. Use `simulate_principal_policy` to check what a user is allowed to do before making changes.
 

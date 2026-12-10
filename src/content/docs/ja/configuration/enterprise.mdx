@@ -1,11 +1,11 @@
 ---
 title: Enterprise設定
-description: Enterpriseの認証、ワークスペースごとのプロバイダー、確認付きのAI補完を設定します。
+description: Enterpriseの認証とワークスペースごとの設定を扱います。
 sidebar:
   order: 4
 ---
 
-Enterpriseを使うと、外部の認証サービスでのログインや、ワークスペースごとのAIサービスの選択ができます。日常の保存・検索はCommunityと同じです。このページのサーバー設定は運用者に依頼してください。自分で運用する場合はEnterprise（`ee`）のイメージかパッケージを使い、対象の機能に必要なライセンスを設定します。
+Enterpriseを使うと、外部の認証サービスでのログインや、ワークスペースごとの埋め込みサービスの選択ができます。日常の保存・検索はCommunityと同じです。このページのサーバー設定は運用者に依頼してください。自分で運用する場合はEnterprise（`ee`）のイメージかパッケージを使い、対象の機能に必要なライセンスを設定します。
 
 ## ライセンス
 
@@ -30,7 +30,7 @@ productionでは`YORISHIRO_LICENSE_KEY`を指定するか、設定ファイル�
 
 ## ワークスペースごとの埋め込みプロバイダー
 
-`PUT /api/workspace/embedding-provider`でワークスペース専用のサービスを指定できます。`base_url`、`model`、`api_key`、モデルの`dimensions`を設定し、`send_dimensions_param`はプロバイダーが必要とする場合だけ使います。設定を読み取ってもAPIキーは返りません。ワークスペースのプロバイダーの`base_url`が到達できるのはパブリックアドレスだけです。プライベートネットワーク上のモデルサーバーを使うには、そのネットワークを`YORISHIRO_PROVIDER_ALLOWED_NETWORKS`に指定してください（[設定](/wiki/ja/configuration/#リクエストの処理)を参照）。
+`PUT /api/workspace/embedding-provider`でワークスペース専用のサービスを指定できます。`base_url`、`model`、`api_key`、モデルの`dimensions`を設定し、`send_dimensions_param`はプロバイダーが必要とする場合だけ使います。設定を読み取ってもAPIキーは返りません。`get_workspace`は、ワークスペースが最初の埋め込みを保存する前も含め、実際に使うモデルと次元数を返します。ワークスペースのプロバイダーの`base_url`が到達できるのはパブリックアドレスだけです。プライベートネットワーク上のモデルサーバーを使うには、そのネットワークを`YORISHIRO_PROVIDER_ALLOWED_NETWORKS`に指定してください（[設定](/wiki/ja/configuration/#リクエストの処理)を参照）。
 
 モデルを変えると検索データの作り直しが必要です。[埋め込み](/wiki/ja/configuration/embedding/#埋め込みモデルを変更する)に従い、埋め込みワーカーを起動しておいてください。
 
@@ -40,19 +40,11 @@ productionでは`YORISHIRO_LICENSE_KEY`を指定するか、設定ファイル�
 
 ほかのクラスを選ぶ前に、対象の2種類のワーカーを起動し、サーバーにも埋め込みの経路を宣言します。[ワーカーの対象](/wiki/ja/configuration/workers-and-queues/#ワーカーの対象)を参照してください。宣言してもワーカーは起動されず、監視もされません。
 
-## 非同期のinfer-fill
+## 不足する項目を補完する
 
-infer-fillはLLMで不足する値を提案し、確認するまで適用しません。スキーマの固定のデフォルト値ではなく、確認付きの提案が必要な場合に使います。
+スキーマを変更すると、以前のバージョンで保存した項目に、現在のバージョンが定義する項目が足りない場合があります。アシスタントに`get_entity_drift`を使ってもらうと、不足している項目と、それぞれが必須かどうかが分かります。値は項目の内容から判断し、保存前に提示してもらってください。`update_entity`は項目全体を置き換えるため、新しい値だけでなく既存の項目もすべて含めます。
 
-1. `PUT /api/workspace/llm-provider`でLLMの認証情報を設定します。
-2. `POST /api/schemas/active/{name}/infer-fill`で開始し、返された`inference_job_id`を保存します。
-3. `GET /api/inference-jobs/{inference_job_id}`で`completed`か`failed`になるまで確認します。
-4. `GET /api/inference-jobs/{inference_job_id}/proposals`で提案を読み、内容を確認します。
-5. `POST /api/inference-jobs/{inference_job_id}/confirm`で承認するか、`POST /api/inference-jobs/{inference_job_id}/discard`で破棄します。
-
-承認も非同期で、`confirmation_job_id`が返ります。適用済みと判断する前に`GET /api/inference-jobs/confirmations/{confirmation_job_id}`を確認してください。推論と承認には`job-target:shared`が必要です。各操作にはIAMの許可が必要です。
-
-すべて適用されたと決めつけず、失敗や古くなった提案を確認してください。待機中というだけで再投入せず、[トラブルシューティング](/wiki/ja/operations/queue-start-objectives/)を確認します。
+MCPのプロンプトに対応したクライアントでは、同じ手順を`fill_missing_fields`として選べます。提案された値を確認してから保存してください。`fill_entity_defaults`などのスキーマ変更ジョブにはアプリケーションジョブのワーカーが必要です。
 
 ## テンプレートの更新とスキーマのフォーク
 
@@ -78,4 +70,4 @@ Stripeと連携する場合は`YORISHIRO_STRIPE_WEBHOOK_SECRET`、`YORISHIRO_STR
 
 ## MCPによる管理
 
-上のREST操作にはMCPツールもあります。プロバイダーとワーカークラスの設定(`update_workspace_embedding_provider`、`update_workspace_llm_provider`、`update_workspace_worker_class`)と、推論(`create_inference_job`、`confirm_inference_proposals`)です。[MCPツール](/wiki/ja/reference/mcp-tools/#分野別のツール)を参照してください。ツールを実行するには、操作に対応するIAM権限と、機能に応じたライセンスが必要です。
+上のREST操作にはMCPツールもあります。プロバイダーとワーカークラスの設定(`update_workspace_embedding_provider`、`update_workspace_worker_class`)と、スキーマのfork(`create_schema_fork`、`update_schema_fork`)です。[MCPツール](/wiki/ja/reference/mcp-tools/#分野別のツール)を参照してください。ツールを実行するには、操作に対応するIAM権限と、機能に応じたライセンスが必要です。

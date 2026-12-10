@@ -13,7 +13,7 @@ A workspace is the collection your API key gives you access to. A schema defines
 
 Ask your assistant:
 
-> List the schemas in Yorishiro. If there is no general-notes schema, create one from the general-notes template in the template library. Ask me before changing an existing schema.
+> List the schemas in Yorishiro. If the workspace has no schema, create one from the general-notes template in the template library. Ask me before changing an existing schema.
 
 The assistant can use `list_schemas`, `list_template_library_items` (to find the template's UUID), and `create_schema`. Creating a schema requires IAM permission for schema operations. If your key cannot do this, ask the workspace administrator to prepare a schema for you.
 
@@ -21,7 +21,7 @@ The assistant can use `list_schemas`, `list_template_library_items` (to find the
 
 > Save a note in general-notes with title "Weekly planning", body "Review open tasks every Monday morning", and tag "planning". Tell me the saved note's ID.
 
-Ask the assistant to confirm that the note was saved, and keep its ID so you can request that exact note later. The assistant saves it with `create_entity`, specifying the schema name, type `note`, and note data. Search data updates after saving, so a new note may not appear in search immediately.
+Ask the assistant to confirm that the note was saved, and keep its ID so you can request that exact note later. The assistant saves it with `create_entity`, specifying the type `note` and the note data. Search data updates after saving, so a new note may not appear in search immediately.
 
 ## Find information again
 

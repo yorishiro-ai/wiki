@@ -11,12 +11,12 @@ sidebar:
 
 ## プロセス
 
-| サービス               | コマンド                                        | 担当する処理                                               |
-| ---------------------- | ----------------------------------------------- | ---------------------------------------------------------- |
-| サーバー               | `yorishiro start`                               | APIとMCPのリクエスト                                       |
-| 埋め込みワーカー       | `yorishiro start --worker=worker-target:shared` | 埋め込みの更新、検索文の埋め込み、再インデックス           |
-| アプリケーションジョブ | `yorishiro start --worker=job-target:shared`    | インポート、デフォルト値の補完、取り消し、Enterpriseの推論 |
-| スケジューラー         | `yorishiro scheduler`                           | 回復、検索用索引のメンテナンス、定期処理                   |
+| サービス               | コマンド                                        | 担当する処理                                     |
+| ---------------------- | ----------------------------------------------- | ------------------------------------------------ |
+| サーバー               | `yorishiro start`                               | APIとMCPのリクエスト                             |
+| 埋め込みワーカー       | `yorishiro start --worker=worker-target:shared` | 埋め込みの更新、検索文の埋め込み、再インデックス |
+| アプリケーションジョブ | `yorishiro start --worker=job-target:shared`    | インポート、デフォルト値の補完、取り消し         |
+| スケジューラー         | `yorishiro scheduler`                           | 回復、検索用索引のメンテナンス、定期処理         |
 
 2種類のワーカーは別々のプロセスで動かします。1つのコマンドに`worker-target:*`と`job-target:*`を混在させないでください。対象のない`--worker`、`--all`、`--server-and-worker`は使えません。
 
@@ -40,7 +40,7 @@ Enterpriseのワークスペースに専用の処理能力を割り当てたい�
 | Official      | `--worker=worker-target:official`           | `--worker=job-target:official`           |
 | 1つのテナント | `--worker=worker-target:tenant:<tenant-id>` | `--worker=job-target:tenant:<tenant-id>` |
 
-IDには小文字とハイフンで表したテナントのUUIDを使います。ワークスペースのIDではありません。検索文の埋め込みと推論には共有サービスが必要なため、共有ワーカーも残してください。
+IDには小文字とハイフンで表したテナントのUUIDを使います。ワークスペースのIDではありません。検索文の埋め込みには共有サービスが必要なため、共有ワーカーも残してください。
 
 専用プールを割り当てる前に、次を行います。
 

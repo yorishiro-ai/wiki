@@ -5,7 +5,7 @@ sidebar:
   order: 3
 ---
 
-保存したい情報に合うテンプレートを選んでください。下の公式テンプレートはサーバーの起動時に追加され、すべてのテナントのテンプレートライブラリに表示されます。アシスタントに`list_template_library_items`で一覧してもらい、名前でテンプレートを探して、そのUUIDを`template_id`に指定した`create_schema`でスキーマを作成します。`general-notes`のようなテンプレート名は`template_id`に指定できません。作成にはIAMで操作を許可されている必要があります。最初の例は[AIアシスタントで使う](/wiki/ja/guides/using-yorishiro/)に掲載しています。
+保存したい情報に合うテンプレートを選んでください。下の公式テンプレートはサーバーの起動時に追加され、すべてのテナントのテンプレートライブラリに表示されます。アシスタントに`list_template_library_items`で一覧してもらい、名前でテンプレートを探して、そのUUIDを`template_id`に指定した`create_schema`でスキーマを作成します。`general-notes`のようなテンプレート名は`template_id`に指定できません。MCPのプロンプトに対応したクライアントでは、`design_schema`にワークスペースで扱う内容を一文で伝えると、テンプレートの選択や調整を案内します。作成にはIAMで操作を許可されている必要があります。最初の例は[AIアシスタントで使う](/wiki/ja/guides/using-yorishiro/)に掲載しています。
 
 | テンプレート              | 用途                                                                                                   | エンティティタイプ                                                          |
 | ------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
@@ -32,15 +32,15 @@ sidebar:
 
 > このスキーマの現在の項目と過去のバージョンを見せてください。変更する場合は、新しいバージョンとして作成する前に内容を確認させてください。
 
-アシスタントは`get_active_schema`、`get_schema`、`list_schemas`で確認し、`create_schema`で新しいスキーマか次のバージョンを作成します。過去のバージョンの定義は書き換えません。
+アシスタントは`get_active_schema`、`get_schema`、`list_schemas`で確認し、`create_schema`でワークスペースの次のスキーマバージョンを作成します。ワークスペースのスキーマは1つで、別の名前の定義も次のバージョンになります。過去のバージョンの定義は書き換えません。
 
-使わないバージョンはIAMで操作を許可されていれば`archive_schema`を使ってarchiveできます。エンティティ、過去の定義、紐付け、forkの参照は削除されません。古いバージョンが自動で有効になることもありません。同名で作り直すと次のバージョンになります。データを消す操作とは区別してください。
+使わないバージョンはIAMで操作を許可されていれば`archive_schema`を使ってarchiveできます。エンティティ、過去の定義、紐付け、forkの参照は削除されません。古いバージョンが自動で有効になることもありません。別の定義を作ると次のバージョンになります。データを消す操作とは区別してください。
 
 ## 未使用のスキーマバージョンを削除する
 
 定義を使わなくなっても履歴を残したい場合はarchiveを選んでください。完全に削除する場合は、`schema_id`を指定した`delete_schema`、または`DELETE /api/schemas/{schema_id}`を使います。IAMでこの操作を許可されている必要があります。RESTでは成功時に`204 No Content`が返ります。
 
-削除できるのは、状態が`archived`で、どこからも参照されていないバージョンだけです。有効なバージョンは競合エラー（RESTでは`409`）になるため、先にarchiveしてください。archive済みでも参照があれば拒否され、削除を妨げている参照の種類がすべて返ります。種類は`entities`、`entity snapshots`、`inference proposals`、`workspaces`、`schema forks`、`schema fork heads`です。参照先が自動で削除されることはありません。削除を通すためだけに履歴を消さず、参照の内容を確認してください。
+削除できるのは、状態が`archived`で、どこからも参照されていないバージョンだけです。有効なバージョンは競合エラー（RESTでは`409`）になるため、先にarchiveしてください。archive済みでも参照があれば拒否され、削除を妨げている参照の種類がすべて返ります。種類は`entities`、`entity snapshots`、`workspaces`、`schema forks`、`schema fork heads`です。参照先が自動で削除されることはありません。削除を通すためだけに履歴を消さず、参照の内容を確認してください。
 
 ワークスペースの`schema_id`は最初に有効になったスキーマバージョンに紐付き、後のバージョンを作成しても切り替わりません。そのため、ワークスペースが存在する間は最初のバージョンに`workspaces`の参照が残り、削除できません。代わりにarchiveしてください。
 
@@ -54,4 +54,4 @@ sidebar:
 
 ## Marketplace
 
-EnterpriseのライセンスとPostgreSQLがあれば、Marketplaceでテナント間でテンプレートを共有できます。ツールには`list_marketplace_templates`、`list_marketplace_versions`、`publish_marketplace_version`、`fork_marketplace_template`、`create_marketplace_review`、`update_marketplace_visibility`などがあります。公開されたバージョンは`fork_marketplace_template`で自分のライブラリにforkし、そのコピーのUUIDを`template_id`に指定します。forkしたテンプレートはロケールを保持します。バージョンは公開またはforkの前に検証されます。SQLiteとCommunityにはMarketplaceがありません。
+EnterpriseのライセンスとPostgreSQLがあれば、Marketplaceでテナント間でテンプレートを共有できます。ツールには`list_marketplace_templates`、`list_marketplace_versions`、`publish_marketplace_version`、`fork_marketplace_template`、`create_marketplace_review`、`update_marketplace_visibility`などがあります。公開されたバージョンは`fork_marketplace_template`で自分のライブラリにforkし、そのコピーのUUIDを`template_id`に指定します。forkしたテンプレートはロケールを保持します。一覧にはレビュー数、平均評価、コピーされた回数が表示されます。バージョンは公開またはforkの前に検証されます。SQLiteとCommunityにはMarketplaceがありません。

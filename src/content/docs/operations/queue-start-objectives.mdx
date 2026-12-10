@@ -54,7 +54,7 @@ Ask your assistant to retrieve it by ID or list the entities. Search data update
 
 ## Import or other work stays queued
 
-Imports, filling defaults, undo, and Enterprise inference need the application-job worker. The embedding worker does not run them.
+Imports, filling defaults, and undo need the application-job worker. The embedding worker does not run them.
 
 ```sh
 docker compose logs --tail 100 jobs
