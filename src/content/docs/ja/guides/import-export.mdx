@@ -49,7 +49,7 @@ curl --fail-with-body http://localhost:5150/api/import-jobs/<import-job-id> \
   -H 'Authorization: Bearer <destination-access-key>'
 ```
 
-`completed`になるまで待ってください。`failed`なら、再実行前にエラーとログを確認します。ワーカーはレコードをまとめて取り込み、レコードのエラーがあれば取り込みをロールバックします。
+`completed`になるまで待ってください。`failed`なら、再実行前にエラーとログを確認します。ワーカーはレコードをまとめて取り込み、レコードのエラーがあれば取り込みをロールバックします。検証に失敗した場合は、該当する行と項目がエラーに示されます。
 
 ## アシスタントから取り込む
 

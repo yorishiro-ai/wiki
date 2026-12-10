@@ -1,11 +1,11 @@
 ---
 title: Enterprise configuration
-description: Enable Enterprise access, workspace providers, and reviewed AI suggestions.
+description: Enable Enterprise access and per-workspace settings.
 sidebar:
   order: 4
 ---
 
-Enterprise adds sign-in through an identity provider and a choice of AI services for each workspace. Everyday saving and searching work as in Community. Ask your server operator to make the server changes on this page. If you run the server yourself, use an Enterprise (`ee`) image or package and configure the licence required by the features you use.
+Enterprise adds sign-in through an identity provider and a per-workspace embedding provider. Everyday saving and searching work as in Community. Ask your server operator to make the server changes on this page. If you run the server yourself, use an Enterprise (`ee`) image or package and configure the licence required by the features you use.
 
 ## Licence
 
@@ -30,7 +30,7 @@ Sign in through the browser authorization flow, not MCP tools. If you have sever
 
 ## Per-workspace embedding provider
 
-Use `PUT /api/workspace/embedding-provider` to give a workspace its own service. Supply `base_url`, `model`, `api_key`, and the model's `dimensions`; use `send_dimensions_param` only if the provider expects it. Reading the settings does not return the API key. A workspace provider `base_url` may reach public addresses only; to use a model server on a private network, list that network in `YORISHIRO_PROVIDER_ALLOWED_NETWORKS` (see [Configuration](/wiki/configuration/#request-handling)).
+Use `PUT /api/workspace/embedding-provider` to give a workspace its own service. Supply `base_url`, `model`, `api_key`, and the model's `dimensions`; use `send_dimensions_param` only if the provider expects it. Reading the settings does not return the API key. `get_workspace` reports the model and dimensions in effect, including the deployment default before the workspace stores its first embedding. A workspace provider `base_url` may reach public addresses only; to use a model server on a private network, list that network in `YORISHIRO_PROVIDER_ALLOWED_NETWORKS` (see [Configuration](/wiki/configuration/#request-handling)).
 
 Changing the model requires rebuilding search data. Follow [Embedding](/wiki/configuration/embedding/#change-the-embedding-model) and keep the embedding worker running.
 
@@ -40,19 +40,11 @@ Changing the model requires rebuilding search data. Follow [Embedding](/wiki/con
 
 Before choosing another class, start both kinds of worker for its target and declare the embedding route on the server. See [Worker targets](/wiki/configuration/workers-and-queues/#worker-targets). Declaring a target does not start or monitor workers.
 
-## Asynchronous infer-fill
+## Fill missing fields
 
-Infer-fill proposes missing field values with an LLM. It does not apply suggestions until you confirm them. Use this when you want reviewed suggestions rather than fixed schema defaults.
+After a schema change, entities saved against an earlier version can lack fields the active version declares. Ask your assistant to use `get_entity_drift` for an entity; it reports which fields are missing and whether each is required. The assistant decides values from the entity's own content and shows them to you before saving. `update_entity` replaces the whole entity body, so the new body must contain every existing field as well as the new values.
 
-1. Set the workspace LLM credentials through `PUT /api/workspace/llm-provider`.
-2. Start inference with `POST /api/schemas/active/{name}/infer-fill` and save the returned `inference_job_id`.
-3. Poll `GET /api/inference-jobs/{inference_job_id}` until `completed` or `failed`.
-4. Read `GET /api/inference-jobs/{inference_job_id}/proposals` and review the suggestions.
-5. Confirm with `POST /api/inference-jobs/{inference_job_id}/confirm`, or discard with `POST /api/inference-jobs/{inference_job_id}/discard`.
-
-Confirmation is also asynchronous: it returns a `confirmation_job_id`. Poll `GET /api/inference-jobs/confirmations/{confirmation_job_id}` before treating changes as applied. Keep `job-target:shared` running for inference and confirmation. IAM permissions apply to each step.
-
-Review failures and stale proposals rather than assuming every suggestion was applied. Do not resubmit a job merely because it is still queued; check [Troubleshooting](/wiki/operations/queue-start-objectives/).
+MCP clients that support prompts can offer `fill_missing_fields`, which carries these instructions. Review the proposed values before they are saved. Schema-change jobs such as `fill_entity_defaults` need the application-job worker running.
 
 ## Template updates and schema forks
 
@@ -78,4 +70,4 @@ For Stripe integration, configure `YORISHIRO_STRIPE_WEBHOOK_SECRET`, `YORISHIRO_
 
 ## Administration through MCP
 
-The REST operations above also have MCP tools: provider and worker-class settings (`update_workspace_embedding_provider`, `update_workspace_llm_provider`, `update_workspace_worker_class`) and inference (`create_inference_job`, `confirm_inference_proposals`). See [MCP tools](/wiki/reference/mcp-tools/#tools-by-area). Each operation requires the applicable IAM permissions and, where required, a licence.
+The REST operations above also have MCP tools: provider and worker-class settings (`update_workspace_embedding_provider`, `update_workspace_worker_class`) and schema forks (`create_schema_fork`, `update_schema_fork`). See [MCP tools](/wiki/reference/mcp-tools/#tools-by-area). Each operation requires the applicable IAM permissions and, where required, a licence.

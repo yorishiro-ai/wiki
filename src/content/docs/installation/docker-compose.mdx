@@ -67,7 +67,7 @@ volumes:
 Use the product’s Compose file. Prepare PostgreSQL with `vector` and `pg_trgm` enabled and set `DATABASE_URL`. Compose starts Valkey and the four Yorishiro services. Set `TAG` to your release tag and `EDITION` to `ce` or `ee`. The host listens on `127.0.0.1` by default; set `LISTEN_ADDRESS` and `HOST` if clients connect from another machine.
 
 ```sh
-export TAG=20261208-1 EDITION=ce
+export TAG=20261210-1 EDITION=ce
 curl -fL "https://raw.githubusercontent.com/yorishiro-ai/yorishiro/${TAG}/docker-compose.yaml" -o compose.yml
 ```
 

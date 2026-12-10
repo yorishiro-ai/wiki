@@ -24,17 +24,17 @@ sidebar:
 
 次の4つを起動したままにしてください。Composeの例にはすべて含まれ、パッケージには4つのsystemdユニットが用意されています。
 
-| サービス               | 用途                                                       | コマンド                                        |
-| ---------------------- | ---------------------------------------------------------- | ----------------------------------------------- |
-| サーバー               | APIとMCPの接続                                             | `yorishiro start`                               |
-| 埋め込みワーカー       | 意味による検索と検索データの更新                           | `yorishiro start --worker=worker-target:shared` |
-| アプリケーションジョブ | インポート、デフォルト値の補完、取り消し、Enterpriseの推論 | `yorishiro start --worker=job-target:shared`    |
-| スケジューラー         | 中断した処理の回復、検索用索引の維持、定期処理             | `yorishiro scheduler`                           |
+| サービス               | 用途                                           | コマンド                                        |
+| ---------------------- | ---------------------------------------------- | ----------------------------------------------- |
+| サーバー               | APIとMCPの接続                                 | `yorishiro start`                               |
+| 埋め込みワーカー       | 意味による検索と検索データの更新               | `yorishiro start --worker=worker-target:shared` |
+| アプリケーションジョブ | インポート、デフォルト値の補完、取り消し       | `yorishiro start --worker=job-target:shared`    |
+| スケジューラー         | 中断した処理の回復、検索用索引の維持、定期処理 | `yorishiro scheduler`                           |
 
 ## エディションとバージョン
 
 Community（`ce`）はライセンスなしで1つのテナントを利用できます。Enterprise（`ee`）では外部の認証サービスによるログインやワークスペースごとのプロバイダー設定などが加わります。[Enterprise設定](/wiki/ja/configuration/enterprise/)を参照してください。
 
-コマンドの`<VERSION>`には[Releases](https://github.com/yorishiro-ai/yorishiro/releases)から選んだタグを指定します。このwikiはYorishiro `20261208-1`の内容です。
+コマンドの`<VERSION>`には[Releases](https://github.com/yorishiro-ai/yorishiro/releases)から選んだタグを指定します。このwikiはYorishiro `20261210-1`の内容です。
 
 イメージ名は`ghcr.io/yorishiro-ai/yorishiro:<VERSION>-ce`と`ghcr.io/yorishiro-ai/yorishiro:<VERSION>-ee`です。`latest`タグはありません。イメージとパッケージは`amd64`と`arm64`向けに提供されています。
