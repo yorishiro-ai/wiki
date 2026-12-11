@@ -139,22 +139,14 @@ Back up your data before changing the provider, model, or document prefix. Resta
 
 To request a full reindex manually, confirm the target workspace and ask your assistant to use `reindex_workspace`.
 
-Search in the workspace returns `503` during reindexing and becomes available after it completes successfully. For missing embeddings after an import or a provider failure, run `yorishiro task resync_embeddings workspace_id:<uuid>` after fixing the cause.
+During reindexing, REST search returns `503` and MCP search returns the tool error `backend_unavailable`. Search resumes after successful completion. For missing embeddings after an import or a provider failure, run `yorishiro task resync_embeddings workspace_id:<uuid>` after fixing the cause.
 
 ## Search timing
 
-New or updated items can take time to appear in similarity results. You can still retrieve an item by ID. Search returns `503` if the worker or provider cannot produce the query embedding in time; it does not silently become text-only search.
+New or updated items can take time to appear in similarity results. You can still retrieve an item by ID. If the worker or provider cannot produce the query embedding in time, search returns an error rather than switching to text search.
 
-The wait is `settings.embedding.query_timeout_ms` in the YAML configuration (put it in `production.local.yaml`). It defaults to `15000` and accepts `1` to `120000`. The earlier `YORISHIRO_QUERY_EMBEDDING_*` variables no longer exist. Keep `YORISHIRO_REQUEST_TIMEOUT_MS` above it. Check worker logs and provider connectivity before increasing it. See [Troubleshooting](/wiki/operations/queue-start-objectives/).
+Set `settings.embedding.query_timeout_ms` in `production.yaml`. It defaults to `15000` and accepts `1` to `120000`. Keep `YORISHIRO_REQUEST_TIMEOUT_MS` above it. Check the worker logs and provider connectivity before increasing it. See [Troubleshooting](/wiki/operations/queue-start-objectives/).
 
 ## Search speed on PostgreSQL
 
-Embedding widths from 1 to 4,096 dimensions are supported. Searching stays correct either way; the index only affects speed.
-
-- Below 2,000 embedded items, a workspace is searched exactly. SQLite always searches this way and never builds an index.
-- On PostgreSQL, a workspace that reaches 2,000 embedded items gets its own search index. It keeps the index if the count later falls below 2,000.
-- The task that builds indexes runs only while the [scheduler](/wiki/configuration/workers-and-queues/#scheduled-index-maintenance) is running. Without it, search still works but scans exactly.
-- The index selects at most 1,000 candidates per search. The final order is calculated from the stored full-precision vectors for those candidates, so ranking among them is exact.
-- Nothing needs to be configured for this. There is no separate search graph or table to tune or clean up.
-
-One limit: in a workspace dominated by many identical embeddings, an item saved after the index was built may not appear in results, because approximate search cannot tell identical vectors apart.
+On PostgreSQL, 2,000 embedded items makes a workspace eligible for scheduled HNSW index creation. With or without that index, PostgreSQL selects at most 1,000 candidates. Candidate selection uses full precision through 2,000 dimensions, normalized half precision from 2,001 through 4,000, and normalized half precision on the first 4,000 dimensions above that. The final ranking uses the original vectors and the content filter applies after candidate selection, so an unindexed scan can also omit matches. SQLite uses exact vector distances for candidate selection without HNSW.

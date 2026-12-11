@@ -31,6 +31,10 @@ description: YorishiroがMCPクライアントに公開するツールの一覧�
 | EE: Marketplace                  | `list_marketplace_templates`, `get_marketplace_template`, `list_marketplace_versions`, `get_marketplace_version`, `publish_marketplace_version`, `fork_marketplace_template`, `list_marketplace_reviews`, `create_marketplace_review`, `update_marketplace_visibility`                                                  |
 | EE: ワークスペースのプロバイダー | `get_workspace_embedding_provider`, `update_workspace_embedding_provider`, `delete_workspace_embedding_provider`, `get_workspace_worker_class`, `update_workspace_worker_class`, `delete_workspace_worker_class`, `list_workspace_entity_columns`, `update_workspace_entity_columns`, `delete_workspace_entity_columns` |
 
+## 意味による検索
+
+`search_entities`は1つのワークスペースを検索します。対象が一意に決まらない場合は`workspace_id`にUUIDを指定します。`index.indexing`は埋め込みジョブが待機中であることを示します。`false`でも全件が検索対象とは限りません。不足が疑われる場合は`list_entities`、既知のUUIDなら`get_entity`で確認してください。
+
 ## プロンプト
 
-サーバーはMCPのプロンプトも提供します。クライアントが表示または実行できる、文章の手順です。`design_schema`は`purpose`引数を取り、テンプレートライブラリから選ぶか調整する手順を案内します。`fill_missing_fields`は`get_entity_drift`と`update_entity`を使う手順を案内します。プロンプト自体はデータを読まず、権限も必要としません。そこから呼ばれるツールは、ほかの呼び出しと同じく監査されます。
+プロンプトを取得するだけではデータは変わりません。指示に従うと、`design_schema`は`create_schema`でスキーマの版を作成し、`fill_missing_fields`は`get_entity_drift`で違いを調べ、確認後に`update_entity`でエンティティのデータ全体を置き換えます。ツールの呼び出しには通常どおり権限が必要で、監査証跡が残ります。

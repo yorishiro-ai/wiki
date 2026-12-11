@@ -9,11 +9,11 @@ An access key authenticates your MCP client or REST API requests. A key you issu
 
 ## Key types
 
-| Type            | Prefix  | How you send it                                         | Lifetime                                           |
-| --------------- | ------- | ------------------------------------------------------- | -------------------------------------------------- |
-| Temporary       | `YSIA…` | `Authorization: Bearer <access_key>`                    | From sign-in or a token exchange; see below        |
-| Long-term       | `YKIA…` | HTTP Basic: key ID as the user name, secret as password | 1 to 36,600 days, or unlimited                     |
-| Legacy (`ysr_`) | `ysr_…` | `Authorization: Bearer <access_key>`                    | As set when it was issued; you can still change it |
+| Type            | Prefix  | How you send it                                         | Lifetime                                    |
+| --------------- | ------- | ------------------------------------------------------- | ------------------------------------------- |
+| Temporary       | `YSIA…` | `Authorization: Bearer <access_key>`                    | From sign-in or a token exchange; see below |
+| Long-term       | `YKIA…` | HTTP Basic: key ID as the user name, secret as password | 1 to 36,600 days, or unlimited              |
+| Legacy (`ysr_`) | `ysr_…` | `Authorization: Bearer <access_key>`                    | Fixed when issued                           |
 
 Use a long-term key for an MCP client or integration that stays connected. Use a temporary key for a short task. Keys that were issued before this format keep working as legacy keys.
 
@@ -23,7 +23,11 @@ Use a long-term key for an MCP client or integration that stays connected. Use a
 
 To exchange a long-term key for a temporary one, send `POST /auth/token` with `grant_type=client_credentials`, using the key ID and secret either as HTTP Basic or as `client_id` and `client_secret` form fields. Add `duration_seconds` to choose the length. The response has `access_token`, `token_type`, and `expires_in`.
 
+Token exchange caps the requested duration at the source key’s expiry and rejects the exchange if fewer than 900 seconds would remain. Use the returned `expires_in` as the actual lifetime.
+
 ## Issue a long-term key
+
+The tenant root cannot issue one. [Create an IAM user and sign in as that user](/wiki/installation/first-run/#4-issue-a-key-for-your-assistant) before issuing a key.
 
 A user with `iam:CreateAccessKey` can issue a key for themselves with `create_access_key` or `POST /api/access-keys`. Supply a `name` and, optionally, a `lifetime`: a number of days from `1` to `36600`, or `"unlimited"` (the default). A key issued with a long-term key cannot outlast it, and `unlimited` then inherits its expiry. A key issued from a sign-in session can outlast that session.
 
@@ -39,6 +43,8 @@ curl --fail-with-body -u '<YORISHIRO_ACCESS_KEY_ID>:<YORISHIRO_SECRET_ACCESS_KEY
 If your MCP client cannot send HTTP Basic, set its `Authorization` header to `Basic ` followed by the Base64 encoding of `<id>:<secret>`.
 
 ## Inspect grants and history
+
+An IAM user can hold two unrevoked long-term keys. Disabled and expired keys still count. If both slots are occupied, revoke an unused spare and keep your working key until you verify its replacement.
 
 Use `get_caller_identity` to check the connected user, tenant, and selected workspace. `list_access_keys` lists keys without their secrets. Use `update_access_key` to change a key's name or enabled state, and `delete_access_key` to remove a key you no longer use. A key keeps the lifetime it was issued with. To replace a key, check that the new key connects before disabling or deleting the old one.
 

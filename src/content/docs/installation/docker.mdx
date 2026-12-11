@@ -15,7 +15,7 @@ Replace `<VERSION>` with the tag you chose from [Releases](https://github.com/yo
 docker volume create yorishiro-data
 docker volume create yorishiro-models
 
-docker run -d --name yorishiro --restart unless-stopped -p 5150:5150 \
+docker run -d --name yorishiro --restart unless-stopped -p 127.0.0.1:5150:5150 \
   -e BINDING=0.0.0.0 -e HOST=http://localhost:5150 \
   -v yorishiro-data:/var/lib/yorishiro \
   ghcr.io/yorishiro-ai/yorishiro:<VERSION>-ce

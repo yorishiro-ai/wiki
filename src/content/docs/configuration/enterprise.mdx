@@ -26,7 +26,7 @@ Register Yorishiro with your identity provider and configure:
 
 Set an explicit public redirect URI ending in `/auth/oauth/callback`, and register exactly that URI with the provider. Use HTTPS except for local loopback testing. The default redirect is only for local testing and follows the configured listener; `HOST` does not configure it. MCP clients still use API keys.
 
-Sign in through the browser authorization flow, not MCP tools. If you have several workspaces, check their UUIDs as well as their names. For sign-in problems, see [Sign-in problems](/wiki/operations/queue-start-objectives/#sign-in-problems).
+To show a sign-in option, the web client checks `GET /auth/oauth/status` for `enabled: true`. Start the browser flow at `/auth/oauth/authorize`. On success, the callback redirects to `/#access_key=...`. The web client reads the temporary key from the fragment, removes it from the URL, and uses it as a Bearer token. A provider-declared failure redirects to `/#/login?error=oauth_failed`. For sign-in problems, see [Sign-in problems](/wiki/operations/queue-start-objectives/#sign-in-problems).
 
 ## Per-workspace embedding provider
 

@@ -9,21 +9,23 @@ Before stopping use, [export the information you need](/wiki/guides/import-expor
 
 ## Inspect before disabling
 
-As the tenant root user, or a user allowed to read and update the tenant, ask your connected assistant:
+With `tenant:GetTenantRetirementInventory`, ask your connected assistant:
 
 > I want to stop using this tenant. Check retained data, unfinished work, and effects on schema copies in other workspaces. Do not disable anything yet.
 
-Use `get_tenant_retirement_inventory` to review retained records, unfinished work, shared user accounts, and external schema forks. The REST endpoint is `GET /api/tenants/current/retirement`. The inventory reflects the time of the check; it does not authorize a later action. External forks may need attention before permanent deletion.
+Use `get_tenant_retirement_inventory` for a read-only summary of counts and retention rules. Inspect individual records, accounts, and forks separately. The REST endpoint is `GET /api/tenants/current/retirement`.
 
 ## Disable and retain data
 
-Disabling needs tenant update permission. Check the name and UUID with `get_caller_identity`, save what you need, then request `disable_tenant`. Supply the target tenant UUID as `confirmed_tenant_id`. With the API, send the same value to `POST /api/tenants/current/disable`.
+Disabling requires `tenant:DisableTenant`. Check the name and UUID with `get_caller_identity`, save what you need, then request `disable_tenant`. Supply the target tenant UUID as `confirmed_tenant_id`. With the API, send the same value to `POST /api/tenants/current/disable`.
 
 Disablement revokes every tenant key, including the one used for the request, so clients lose access. Pending work is cancelled, but data and occupied capacity remain. This is not a way to free space under a plan quota or manual cap.
 
 Already-authenticated requests may finish. Not every external call already in progress can be stopped.
 
 ## Operator-only permanent cleanup
+
+Resolve external schema forks before permanent deletion. They can block immediate cleanup or a scheduled cleanup after root account deletion.
 
 Permanent deletion cannot be undone. Save what you need and give the server operator the target UUID. Ordinary REST/MCP keys cannot perform it. Normal workspace deletion also protects the last workspace.
 

@@ -31,7 +31,7 @@ services:
   app:
     <<: *yorishiro
     ports:
-      - "5150:5150"
+      - "127.0.0.1:5150:5150"
   worker:
     <<: *yorishiro
     command: ["start", "--worker=worker-target:shared"]
@@ -64,7 +64,14 @@ volumes:
 
 ## PostgreSQL and Valkey
 
-Use the product’s Compose file. Prepare PostgreSQL with `vector` and `pg_trgm` enabled and set `DATABASE_URL`. Compose starts Valkey and the four Yorishiro services. Set `TAG` to your release tag and `EDITION` to `ce` or `ee`. The host listens on `127.0.0.1` by default; set `LISTEN_ADDRESS` and `HOST` if clients connect from another machine.
+Use the product’s Compose file. Install pgvector on the PostgreSQL server, then connect to the application database named in `DATABASE_URL` as a database administrator who can create extensions. Enable and verify the extension in that database:
+
+```sql
+CREATE EXTENSION IF NOT EXISTS vector;
+SELECT extname FROM pg_extension WHERE extname = 'vector';
+```
+
+Set `DATABASE_URL` to the application connection URI. Compose starts Valkey and the four Yorishiro services. Set `TAG` to your release tag and `EDITION` to `ce` or `ee`. The port is published on `127.0.0.1` by default; to allow remote clients after setup, set `LISTEN_ADDRESS` and `HOST`.
 
 ```sh
 export TAG=20261210-1 EDITION=ce
@@ -73,7 +80,9 @@ curl -fL "https://raw.githubusercontent.com/yorishiro-ai/yorishiro/${TAG}/docker
 
 <ProductFile path="docker-compose.yaml" />
 
-The file passes only `TAG`, `DATABASE_URL`, `PORT`, and a few basics itself. Any other setting is a variable named in `config/production.yaml`, which also lists its default (see [Configuration](/wiki/configuration/#production-configuration-file)). Put the ones you change in a `.env` file beside `compose.yml`; every Yorishiro service reads it. To share YAML settings instead, uncomment the `operator-config` mount, put a complete `production.yaml` (and an optional `production.local.yaml`) in `./operator-config`, and repeat the mount under `worker`, which replaces the shared volume list.
+Use only `production.yaml` for a mounted configuration, even if an older Compose comment mentions an optional overlay.
+
+The released file forwards `.env` to all four Yorishiro services. Explicit `environment` entries take precedence: changing `BINDING`, `YORISHIRO_QUEUE_KIND`, or `QUEUE_URL` requires changing those entries in Compose. The inline SQLite example forwards only variables named under `environment`; add an entry or `env_file` under `x-yorishiro` to pass another [production variable](/wiki/configuration/#production-configuration-file). To share YAML settings instead, mount a complete `production.yaml` from `./operator-config` in all four roles. Repeat the mount under `worker`, which replaces the shared volume list. Apply changes with `docker compose up -d`.
 
 The workers have a 330-second stop grace period, longer than the 5-minute job lease, so `docker compose stop` lets running jobs finish.
 
@@ -87,9 +96,9 @@ docker compose ps
 docker compose logs --tail 100 worker
 ```
 
-The server and other services do not need to load that model. To try saving data without semantic search, run `YORISHIRO_EMBEDDING_PROVIDER=none docker compose up -d` instead.
+The server and other services do not need to load that model. To save data without semantic search, set `YORISHIRO_EMBEDDING_PROVIDER=none` in the service `.env` for the released PostgreSQL file, then run `docker compose up -d`. With the inline SQLite example, use `YORISHIRO_EMBEDDING_PROVIDER=none docker compose up -d`.
 
-Open [First run](/wiki/installation/first-run/) and use `http://localhost:5150`. If users connect through another address, change `HOST` to their URL. Keep the same database and queue settings on all four services.
+Open [First run](/wiki/installation/first-run/) at `http://localhost:5150`. Finish setup on loopback before intentionally publishing the port to other machines. If users connect through another address, change `HOST` to their URL. Keep the same database and queue settings on all four services.
 
 ## Keep your data
 

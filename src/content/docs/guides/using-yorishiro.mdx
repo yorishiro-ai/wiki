@@ -13,9 +13,9 @@ A workspace is the collection your API key gives you access to. A schema defines
 
 Ask your assistant:
 
-> List the schemas in Yorishiro. If the workspace has no schema, create one from the general-notes template in the template library. Ask me before changing an existing schema.
+> Confirm the workspace and use its UUID throughout this walkthrough. Check its active schema. If there is none, verify the official publisher and definition of the general-notes template. Ask me if the match is ambiguous or before creating a schema.
 
-The assistant can use `list_schemas`, `list_template_library_items` (to find the template's UUID), and `create_schema`. Creating a schema requires IAM permission for schema operations. If your key cannot do this, ask the workspace administrator to prepare a schema for you.
+Use `get_active_schema` for write readiness and `list_schemas` for history. Archiving the active version leaves no active schema; an earlier version is not automatically restored. Review the definition and use `create_schema` to resume writes. Select templates by UUID after checking the publisher and definition.
 
 ## Save your first note
 
@@ -27,7 +27,7 @@ Ask the assistant to confirm that the note was saved, and keep its ID so you can
 
 > Search Yorishiro for how I organize my week.
 
-`search_entities` finds information by meaning. Results depend on the embedding model and on the worker having processed your notes. If a new note is not found yet, wait and retry, or ask for `list_entities` to browse notes directly. A search covers one workspace per request; select the workspace first. Lists return 25 items by default and at most 200; use `limit` and `offset` to page.
+`search_entities` runs [semantic search](/wiki/reference/mcp-tools/#semantic-search). If `index.indexing` is `true`, results may be partial while embeddings are pending. If results still seem incomplete, list items or read a known UUID. Lists return all matches unless you pass `limit`.
 
 Saved values must match their schema field formats, such as `date`; a write that does not match is rejected.
 
@@ -45,7 +45,7 @@ To avoid overwriting someone else's edit, ask:
 
 > Save my changes only if this item has not changed since you read it. If someone else edited it, show me the latest content before retrying.
 
-If someone else may edit the same item, ask the assistant to check for changes before saving. If the item changed after the assistant read it, the save is refused and the other edit is not overwritten. Read the item again, reconcile the changes, and save again.
+Pass `updated_at` from `get_entity` as `expected_updated_at` to `update_entity`. If the item changed after the read, the save is refused. Read the latest item and reconcile the changes before retrying.
 
 Create another note, then ask:
 
@@ -57,4 +57,4 @@ The `general-notes` template includes `references`. The assistant can use `creat
 
 Ask the assistant to identify an item before deleting it with `delete_entity` or `delete_relation`. These tools change stored information, not just the chat history.
 
-For moving saved content to another workspace, see [Export and import](/wiki/guides/import-export/). For the full tool list and required permissions, see [MCP tools](/wiki/reference/mcp-tools/).
+For moving saved content to another workspace, see [Export and import](/wiki/guides/import-export/). See also the [MCP tool list](/wiki/reference/mcp-tools/) and [Access management](/wiki/guides/access-management/).

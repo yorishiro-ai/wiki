@@ -24,7 +24,7 @@ If an established MCP session returns `Session not found (HTTP 404)` and the cli
 
 ## Authentication or permission errors
 
-For `401`, check that the key is complete, not revoked or expired, and sent in the right `Authorization` header (`Basic` for a long-term key, `Bearer` for a temporary key). For `403` or a tool permission error, ask the administrator whether the key allows that operation. Check that IAM allows the action on the target resource.
+REST `401` and MCP “authentication failed” indicate a missing or invalid credential. Check the [authorization format](/wiki/guides/api-keys/#key-types), expiry, and revocation. For REST `403` or an MCP `access_denied` tool error, ask the administrator to check IAM for the requested action and target.
 
 Do not recreate the installation to fix a client key. Ask for a replacement key and update the MCP client.
 
@@ -46,13 +46,17 @@ sudo journalctl -u yorishiro-worker -n 100 --no-pager
 
 Wait for the first model download to finish. Check available disk space, model file permissions, and connectivity to an external embedding service. If embeddings are disabled with `none`, enable a provider before using semantic search.
 
-Search also returns `503` during a workspace reindex. Wait for successful completion. After fixing provider failures, use the [embedding recovery instructions](/wiki/configuration/embedding/#change-the-embedding-model).
+During reindexing, REST search returns `503`; MCP reports `backend_unavailable`. Wait for successful completion. After fixing provider failures, use the [embedding recovery instructions](/wiki/configuration/embedding/#change-the-embedding-model).
 
 ## A saved item does not appear in search
+
+Check the [workspace selection and indexing status](/wiki/reference/mcp-tools/#semantic-search).
 
 Ask your assistant to retrieve it by ID or list the entities. Search data updates in the background, so a successful save does not mean similarity search is ready immediately. If the delay persists, inspect the embedding worker logs.
 
 ## Import or other work stays queued
+
+Using the installation’s configuration, run `yorishiro task inspect_queue_job job_id:<UUID>` with the queue job UUID from the job status or worker logs. A missing lease means no worker currently holds the job; it does not rule out an idle worker.
 
 Imports, filling defaults, and undo need the application-job worker. The embedding worker does not run them.
 

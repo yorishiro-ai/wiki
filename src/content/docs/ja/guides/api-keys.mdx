@@ -13,7 +13,7 @@ sidebar:
 | -------------------- | ------- | ---------------------------------------------------------- | ------------------------------------------ |
 | 一時キー             | `YSIA…` | `Authorization: Bearer <access_key>`                       | サインインまたはトークン交換から。下記参照 |
 | 長期キー             | `YKIA…` | HTTP Basic。キーIDをユーザー名、シークレットをパスワードに | 1〜36,600日、または無期限                  |
-| レガシーキー(`ysr_`) | `ysr_…` | `Authorization: Bearer <access_key>`                       | 発行時の設定。引き続き変更できます         |
+| レガシーキー(`ysr_`) | `ysr_…` | `Authorization: Bearer <access_key>`                       | 発行時に確定                               |
 
 接続し続けるMCPクライアントや連携には長期キーを使います。短い作業には一時キーを使ってください。この形式より前に発行されたキーは、レガシーキーとして引き続き使えます。
 
@@ -23,7 +23,11 @@ sidebar:
 
 長期キーを一時キーに交換するには、`grant_type=client_credentials`を指定して`POST /auth/token`を呼びます。キーIDとシークレットは、HTTP Basicか、フォームの`client_id`と`client_secret`で渡します。`duration_seconds`で長さを選べます。レスポンスには`access_token`、`token_type`、`expires_in`が含まれます。
 
+トークン交換では、発行元の期限を超えないように有効期間を短縮します。残りが900秒未満なら交換できません。実際の有効期間には返された`expires_in`を使います。
+
 ## 長期キーを発行する
+
+テナントのrootは長期キーを発行できません。[IAMユーザーを作成し、そのユーザーでサインイン](/wiki/ja/installation/first-run/)してから発行します。
 
 `iam:CreateAccessKey`を許可されたユーザーは`create_access_key`または`POST /api/access-keys`で自分のキーを発行できます。`name`と、必要に応じて`lifetime`を指定します。`lifetime`は`1`〜`36600`の日数か、`"unlimited"`（既定）です。長期キーで発行したキーは、その長期キーより長くは使えません。この場合、`unlimited`は発行元の期限を引き継ぎます。サインインのセッションから発行したキーは、そのセッションより長く使えます。
 
@@ -39,6 +43,8 @@ curl --fail-with-body -u '<YORISHIRO_ACCESS_KEY_ID>:<YORISHIRO_SECRET_ACCESS_KEY
 MCPクライアントがHTTP Basicを送れない場合は、`Authorization`ヘッダーを`Basic `に続けて`<id>:<secret>`のBase64文字列に設定します。
 
 ## 権限と履歴を確認する
+
+IAMユーザーが保持できる未失効の長期キーは2本です。無効化済みや期限切れのキーも数えます。2本ある場合は不要な予備キーを失効させ、使用中のキーは新しいキーでの接続を確認するまで残してください。
 
 `get_caller_identity`で接続中のユーザー、テナント、選択中のワークスペースを確認できます。`list_access_keys`は秘密値を含まないキーの一覧を返します。`update_access_key`では名前と有効・無効を変更できます。使わなくなったキーは`delete_access_key`で削除してください。キーの有効期間は発行時に決まり、変更できません。交換するときは新しいキーで接続を確認してから、使わなくなったキーを無効化または削除します。
 
