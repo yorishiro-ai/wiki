@@ -32,7 +32,9 @@ The file contains schemas in name/version order, followed by entities and then r
 
 ## Import into a workspace
 
-Use a key whose user can import into the destination workspace. Test in an empty workspace first; do not repeatedly import the same file into a working workspace.
+Use a new, empty destination workspace for a move. Import can replace the active schema in an existing workspace; review its current schema and proposed replacement explicitly before importing there.
+
+The destination requires `workspace:CreateImportJob` to submit and `workspace:GetImportJob` to poll. Keep the submitting credential and its import grant valid until the worker finishes.
 
 ```sh
 curl --fail-with-body -X POST http://localhost:5150/api/import-jobs \
@@ -57,6 +59,6 @@ Ask your connected assistant:
 
 > Import this JSON Lines content. Check the destination workspace before starting, then check whether the import finishes.
 
-The assistant submits the content with `create_import_job` and checks `get_import_job` using the returned ID. Check the export's size against your client's limits before sending its full contents through chat.
+The assistant submits the content with `create_import_job` and polls `get_import_job`. Check the client's limits before sending JSONL through chat. The server separately limits the encoded MCP HTTP body; if it exceeds `YORISHIRO_BODY_LIMIT`, use the [raw REST upload](#import-into-a-workspace) above.
 
-After import, search data may need rebuilding. Ask the administrator to run [resync_embeddings](/wiki/configuration/embedding/#change-the-embedding-model) for the destination workspace if embeddings are missing. Verify imported items with a list or exact-ID read as well as a search.
+Import creates destination IDs and attributes records to the importing user; source UUID bookmarks do not carry over. List or filter items in the destination, then check their new IDs. Verify schema definitions and entity bindings rather than matching version numbers or expecting renamed schema history to keep its original chronology. If embeddings are missing, see [embedding recovery](/wiki/configuration/embedding/#change-the-embedding-model).

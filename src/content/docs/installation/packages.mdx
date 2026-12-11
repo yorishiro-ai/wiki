@@ -67,7 +67,7 @@ The package registers these units, shown from the release this wiki documents.
 
 ## Configuration
 
-All four services use the same configuration. Without your own file, they use the packaged example and SQLite. No `yorishiro.env` file or `EnvironmentFile=` override is needed.
+All four services use the same configuration. Without your own file or environment overrides, they use the binary’s built-in defaults and SQLite. The packaged example is a template you can copy.
 
 To customize settings, copy the example only if you do not already have a configuration:
 
@@ -80,7 +80,7 @@ sudoedit /etc/yorishiro/production.yaml
 
 Keep the file readable by the `yorishiro` service user. The permissions above keep any passwords out of other users' access. Back up your existing configuration before editing it. Your file replaces the packaged configuration, so compare it with the new example after an upgrade.
 
-For small changes, leave `production.yaml` alone and put only the values you change in `/etc/yorishiro/production.local.yaml`. Local values win over the base file, and the base file keeps following the package.
+Use a complete `production.yaml` or set supported environment variables consistently for all four systemd services. Move any settings from a local YAML overlay to one of these sources.
 
 For PostgreSQL, set `database.uri` to its connection URI. Also set the queue, because editing only `database.uri` does not change which queue the services use: add `queue.kind: Postgres` and its `queue.uri`. For Valkey, use `kind: Redis` and a `redis://` or `rediss://` URI instead.
 

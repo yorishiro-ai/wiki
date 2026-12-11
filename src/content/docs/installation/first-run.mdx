@@ -9,6 +9,8 @@ This page is for the person who runs the server. Install Yorishiro with [Docker 
 
 These examples use `http://localhost:5150`. Replace it with your server URL when connecting to another installation. Account creation uses the API, not a web setup screen.
 
+For a new personal installation, finish setup on loopback before exposing its port to other machines.
+
 ## 1. Check the server
 
 ```sh
@@ -33,9 +35,9 @@ curl -X POST http://localhost:5150/setup \
   -d '{"email":"you@example.com","password":"choose-a-password","display_name":"You"}'
 ```
 
-Save the returned `access_key`; it is shown only once. Setup creates a tenant and its root user. This key is temporary, so use it to finish the next steps and then issue a long-term key for your client.
+Save the returned `access_key`; it is shown only once. Setup creates a tenant and its root user. Use this temporary root key for the administrative steps below.
 
-If setup returns `409`, the installation already has a tenant. Ask its administrator for access. Setup is disabled when `YORISHIRO_MAX_TENANTS=0`.
+If setup is unavailable because a tenant already exists, ask its administrator for access. On a licensed installation configured for unlimited tenants (`YORISHIRO_MAX_TENANTS=0`), send the same account fields to `POST /auth/signup`, then send your email and password to `POST /auth/root/login` to obtain a temporary root key.
 
 ## 3. Create a workspace
 
@@ -52,11 +54,19 @@ Keep the returned `workspace_id`.
 
 ## 4. Issue a key for your assistant
 
-A client that stays connected needs a long-term key. Issue one with the temporary key from step 2:
+The tenant root cannot issue a long-term key. Use the root key to [create an IAM user and grant permissions](/wiki/guides/access-management/), including `iam:CreateAccessKey` and the operations your assistant needs. Sign in as that user:
+
+```sh
+curl --fail-with-body -X POST http://localhost:5150/auth/tenant/login \
+  -H 'Content-Type: application/json' \
+  -d '{"tenant_id":"<tenant-uuid>","user_name":"<iam-user>","password":"<password>"}'
+```
+
+Use the returned IAM user session key to issue your assistant’s long-term key:
 
 ```sh
 curl --fail-with-body -X POST http://localhost:5150/api/access-keys \
-  -H 'Authorization: Bearer <access-key>' \
+  -H 'Authorization: Bearer <iam-session-key>' \
   -H 'Content-Type: application/json' \
   -d '{"name":"my-assistant","lifetime":365}'
 ```

@@ -19,7 +19,7 @@ import ProductFile from "../../../../components/ProductFile.astro";
 
 productionの例はこのページに示す環境変数を読み込みます。YAMLの値を固定値に置き換えると、その項目は環境変数を参照しなくなります。変更後は対象のサービスを再起動し、データベースとキューの設定を4つのサービスでそろえてください。
 
-`production.yaml`を置き換える場合は完全なファイルが必要です。パッケージのファイルとはマージされません。ベースの設定と同じ場所にある`production.local.yaml`は指定した項目だけを上書きします。別の設定ディレクトリは`LOCO_CONFIG_FOLDER`で指定します。権限やデータベースの変更は[パッケージ](/wiki/ja/installation/packages/#設定)を参照してください。
+`production.yaml`を置き換える場合は完全なファイルが必要です。ファイルがなければ、組み込みの設定が同じ環境変数を読み込みます。別の設定ディレクトリは`LOCO_CONFIG_FOLDER`で指定します。権限やデータベースの変更は[パッケージ](/wiki/ja/installation/packages/#設定)を参照してください。
 
 ## サーバーのアドレス
 
@@ -45,7 +45,7 @@ productionの例はこのページに示す環境変数を読み込みます。Y
 
 SQLiteと別ファイルのSQLiteキュー、PostgreSQLとPostgreSQLキュー、またはどちらかのデータベースとValkeyを使います。SQLiteのデータベースとキューは同じファイルにしないでください。別ホストのワーカーにSQLiteファイルを共有する構成は使いません。
 
-PostgreSQLには`vector`と`pg_trgm`拡張が必要です。[Composeの例](/wiki/ja/installation/docker-compose/#postgresqlとvalkey)に設定手順があります。接続先を変えても既存のデータは移動しません。[エクスポートとインポート](/wiki/ja/guides/import-export/)を参照してください。
+PostgreSQLには`vector`拡張が必要です。[PostgreSQLの準備手順](/wiki/ja/installation/docker-compose/#postgresqlとvalkey)を参照してください。接続先を変えても既存のデータは移動しません。[エクスポートとインポート](/wiki/ja/guides/import-export/)を参照してください。
 
 ## テナント
 
@@ -59,7 +59,7 @@ CommunityとライセンスのないEnterpriseは1テナントです。有効な
 | `YORISHIRO_AUTH_RATE_LIMIT_WINDOW`   | `60`     | その時間枠の長さ（秒）                             |
 | `YORISHIRO_SEARCH_TOKENS_PER_MINUTE` | `100000` | 1分あたりの検索量                                  |
 
-値には正の数を指定します。検索量は検索文の大きさに基づく概算で、プロバイダーの請求トークン数ではありません。上限を超えたリクエストには`Retry-After`ヘッダー付きの`429`が返ります。
+値には正の数を指定します。検索量は検索文の大きさに基づく概算です。制限を超えるとRESTは`Retry-After`付きの`429`を、MCPの検索はツールエラー`rate_limited`を返します。
 
 ## プロキシの背後でのクライアントアドレス
 

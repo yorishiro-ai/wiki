@@ -9,6 +9,8 @@ sidebar:
 
 例では`http://localhost:5150`を使います。別のサーバーへ接続する場合は、そのURLに置き換えてください。アカウントはWeb画面ではなくAPIで作成します。
 
+個人用に新しく導入する場合は、ループバックから初期設定を終えてから、ほかのマシンにポートを公開してください。
+
 ## 1. サーバーを確認する
 
 ```sh
@@ -33,9 +35,9 @@ curl -X POST http://localhost:5150/setup \
   -d '{"email":"you@example.com","password":"choose-a-password","display_name":"You"}'
 ```
 
-返された`access_key`を保存してください。表示されるのはこのときだけです。セットアップでテナントとrootユーザーが作成されます。このキーは一時キーです。次の手順を進めるために使い、そのあとクライアント用の長期キーを発行してください。
+返された`access_key`を保存してください。表示されるのはこのときだけです。セットアップでテナントとrootユーザーが作成されます。このrootの一時キーは、以降の管理操作に使います。
 
-`409`が返る場合は、すでにテナントがあります。管理者にアクセスを依頼してください。`YORISHIRO_MAX_TENANTS=0`の場合はセットアップを利用できません。
+既存テナントがあるためセットアップできない場合は、管理者にアクセスを依頼してください。ライセンスを適用した環境でテナント数を無制限（`YORISHIRO_MAX_TENANTS=0`）に設定している場合は、同じ項目を`POST /auth/signup`に送って登録し、メールアドレスとパスワードを`POST /auth/root/login`に送ってrootの一時キーを取得します。
 
 ## 3. ワークスペースを作成する
 
@@ -52,11 +54,19 @@ curl --fail-with-body -X POST http://localhost:5150/api/workspaces \
 
 ## 4. アシスタント用のキーを発行する
 
-接続し続けるクライアントには長期キーが必要です。手順2で得た一時キーで発行します。
+テナントのrootは長期キーを発行できません。rootの一時キーで[IAMユーザーを作成して権限を付与](/wiki/ja/guides/access-management/)します。`iam:CreateAccessKey`とアシスタントに必要な操作を許可し、そのユーザーでサインインします。
+
+```sh
+curl --fail-with-body -X POST http://localhost:5150/auth/tenant/login \
+  -H 'Content-Type: application/json' \
+  -d '{"tenant_id":"<tenant-uuid>","user_name":"<iam-user>","password":"<password>"}'
+```
+
+返されたIAMユーザーのセッションキーで、アシスタント用の長期キーを発行します。
 
 ```sh
 curl --fail-with-body -X POST http://localhost:5150/api/access-keys \
-  -H 'Authorization: Bearer <access-key>' \
+  -H 'Authorization: Bearer <iam-session-key>' \
   -H 'Content-Type: application/json' \
   -d '{"name":"my-assistant","lifetime":365}'
 ```

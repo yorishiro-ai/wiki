@@ -26,7 +26,7 @@ productionでは`YORISHIRO_LICENSE_KEY`を指定するか、設定ファイル�
 
 公開するリダイレクトURIを`/auth/oauth/callback`で終わる値として明示し、プロバイダーにも同じURIを登録してください。ローカルのループバックで試す場合を除きHTTPSを使います。既定のリダイレクト先はローカルの試用向けで、待受設定に従います。`HOST`では設定できません。MCPクライアントは引き続きAPIキーを使います。
 
-ログインはブラウザーの認可画面から進め、MCPツールで代用しないでください。複数のワークスペースがあれば、名前だけでなくUUIDで接続先を確認します。ログインできない場合は[サインインできない](/wiki/ja/operations/queue-start-objectives/#サインインできない)を参照してください。
+Webクライアントは`GET /auth/oauth/status`で`enabled: true`を確認し、ブラウザーで`/auth/oauth/authorize`を開きます。成功時、コールバックは`/#access_key=...`へリダイレクトします。クライアントは一時キーをフラグメントから読み取り、URLから取り除いてBearerトークンとして使います。プロバイダーが失敗を返した場合は`/#/login?error=oauth_failed`へ遷移します。
 
 ## ワークスペースごとの埋め込みプロバイダー
 

@@ -25,6 +25,8 @@ sidebar:
 
 ## 管理操作の境界
 
+`WorkspaceViewerAccess`はワークスペースとコンテンツの読み取りを、`WorkspaceContributorAccess`はコンテンツの書き込みも許可します。対象のワークスペースを絞るには、カスタムポリシーで対象のYRNを指定してください。
+
 - `delete_user`はテナントユーザーを削除し、そのユーザーのキーを失効させます。テナント内の操作ではrootユーザーを削除できません。
 - サーバー全体の管理とテナントの完全削除は、サーバー運用者の作業です。[テナントの廃止](/wiki/ja/operations/tenant-retirement/)を参照してください。
-- RESTとMCPで使える操作は、接続先の[MCPツール一覧](/wiki/ja/reference/mcp-tools/)などで確認してください。
+- MCPの操作は[MCPツール一覧](/wiki/ja/reference/mcp-tools/)、RESTの操作は[REST APIリファレンス](/wiki/ja/reference/rest-api/)で確認してください。

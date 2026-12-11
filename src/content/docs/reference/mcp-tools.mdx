@@ -31,6 +31,10 @@ The connected server's `tools/list` is the authoritative list. Tools marked EE n
 | EE: marketplace                       | `list_marketplace_templates`, `get_marketplace_template`, `list_marketplace_versions`, `get_marketplace_version`, `publish_marketplace_version`, `fork_marketplace_template`, `list_marketplace_reviews`, `create_marketplace_review`, `update_marketplace_visibility`                                                  |
 | EE: workspace providers               | `get_workspace_embedding_provider`, `update_workspace_embedding_provider`, `delete_workspace_embedding_provider`, `get_workspace_worker_class`, `update_workspace_worker_class`, `delete_workspace_worker_class`, `list_workspace_entity_columns`, `update_workspace_entity_columns`, `delete_workspace_entity_columns` |
 
+## Semantic search
+
+`search_entities` searches one workspace. Pass its UUID as `workspace_id` if the server cannot select it unambiguously. `index.indexing` means embedding jobs are pending; `false` does not guarantee complete coverage. If a result seems incomplete, use `list_entities` or read a known UUID with `get_entity`.
+
 ## Prompts
 
-The server also offers MCP prompts: text instructions a client can show or run. `design_schema` takes a `purpose` argument and guides the assistant through choosing or adapting a library template. `fill_missing_fields` guides the assistant through `get_entity_drift` and `update_entity`. A prompt reads no data and needs no permission; the tools it asks the assistant to call are audited like any other call.
+Retrieving an MCP prompt returns instructions without changing data. Following `design_schema` can write a schema version with `create_schema`; following `fill_missing_fields` reads drift with `get_entity_drift` and replaces entity data with `update_entity` after confirmation. These tool calls require their usual permissions and leave audit events.

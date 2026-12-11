@@ -17,11 +17,13 @@ In an MCP client that supports remote HTTP servers and custom headers, add:
 | Header name  | `Authorization`                                                          |
 | Header value | `Basic ` plus the Base64 encoding of `<key-id>:<secret>`                 |
 
-A temporary key is sent as `Bearer <access-key>` instead. Client screens differ; the `/mcp` URL and the `Authorization` header are the same everywhere.
+Temporary and legacy keys use `Bearer <access-key>`. See [key types](/wiki/guides/api-keys/#key-types) for all three formats. Client screens differ; the `/mcp` URL and the `Authorization` header are the same everywhere.
 
 If the tenant has several workspaces, also set `X-Workspace-Id` to the workspace UUID. With one workspace, it is selected automatically. Selecting a workspace does not grant permission to use it.
 
 ## Check the connection
+
+Identity and successful reads confirm connectivity, not write readiness. Check the target workspace’s active schema and ask an authorized user to simulate `entity:CreateEntity` against its `yrn:workspace:<tenant-id>:<workspace-id>`. If you cannot check the grant, report write permission as unverified. An empty workspace field in caller identity means no explicit selection; unscoped lists can span permitted workspaces, and ID-based operations can resolve their own workspace.
 
 Reconnect the client and ask:
 

@@ -19,7 +19,7 @@ This page is for the person who runs the server. The installation examples work 
 
 The production example reads the environment variables listed here. If you replace a value with a literal in YAML, that entry no longer reads its environment variable. Restart the affected services after a change, keeping database and queue settings consistent across all four.
 
-A replacement `production.yaml` must be complete: it is not merged with the packaged file. A `production.local.yaml` beside the base configuration overrides selected values. `LOCO_CONFIG_FOLDER` selects a different configuration directory. See [Packages](/wiki/installation/packages/#configuration) for file permissions and database changes.
+A replacement `production.yaml` must be complete. Without it, the built-in configuration reads the same environment variables. `LOCO_CONFIG_FOLDER` selects a different configuration directory. See [Packages](/wiki/installation/packages/#configuration) for file permissions and database changes.
 
 ## Server address
 
@@ -45,7 +45,7 @@ For browser clients on another origin, set `YORISHIRO_ALLOWED_ORIGINS`, for exam
 
 Use SQLite with a separate SQLite queue file, PostgreSQL with a PostgreSQL queue, or either database with Valkey. The SQLite database and queue must not share a file. Do not place SQLite files on another host for remote workers.
 
-PostgreSQL needs the `vector` and `pg_trgm` extensions. The [Compose example](/wiki/installation/docker-compose/#postgresql-and-valkey) includes their setup. Changing a connection URL does not move existing data; see [Export and import](/wiki/guides/import-export/).
+PostgreSQL needs the `vector` extension. See [PostgreSQL preparation](/wiki/installation/docker-compose/#postgresql-and-valkey). Changing a connection URL does not move existing data; see [Export and import](/wiki/guides/import-export/).
 
 ## Tenants
 
@@ -59,7 +59,7 @@ Community and unlicensed Enterprise allow one tenant. With a valid Enterprise li
 | `YORISHIRO_AUTH_RATE_LIMIT_WINDOW`   | `60`     | Length of that window, in seconds                      |
 | `YORISHIRO_SEARCH_TOKENS_PER_MINUTE` | `100000` | Search budget per minute                               |
 
-The values must be positive. The search budget uses an estimate based on query size, not a provider's token bill. A request over a limit gets `429` with a `Retry-After` header.
+The values must be positive. The search budget estimates query size. REST returns `429` with `Retry-After` when the limit is exceeded; MCP search reports the `rate_limited` tool error.
 
 ## Client address behind a proxy
 

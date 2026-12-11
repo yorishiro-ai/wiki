@@ -67,7 +67,7 @@ Enterpriseには`/etc/yorishiro/LICENSE.enterprise`も含まれます。
 
 ## 設定
 
-4つのサービスは同じ設定を使います。独自のファイルがなければ、パッケージの設定例を使い、SQLiteで動きます。`yorishiro.env`や`EnvironmentFile=`のオーバーライドは不要です。
+4つのサービスは同じ設定を使います。独自のファイルも環境変数での上書きもなければ、バイナリに組み込まれた既定値でSQLiteを使います。同梱の設定例はコピーして使うためのファイルです。
 
 設定を変更する場合は、既存の設定がないときだけ例をコピーします。
 
@@ -80,7 +80,7 @@ sudoedit /etc/yorishiro/production.yaml
 
 サービスの`yorishiro`ユーザーが読めるようにしてください。この権限なら、ほかのユーザーはパスワードを読めません。既存の設定は編集前にバックアップします。独自のファイルはパッケージの設定を置き換えるため、アップグレード後は新しい例と比較してください。
 
-小さな変更なら`production.yaml`は触らず、変更する値だけを`/etc/yorishiro/production.local.yaml`に書きます。ローカルの値がベースのファイルより優先され、ベースのファイルはパッケージに追従し続けます。
+完全な`production.yaml`を使うか、対応する環境変数を4つのsystemdサービスに同じように設定します。ローカルのYAMLに上書き設定がある場合は、どちらかに移してください。
 
 PostgreSQLでは`database.uri`に接続URIを指定します。`database.uri`だけを変えても使われるキューは変わらないため、キューも設定します。`queue.kind: Postgres`と`queue.uri`を追加してください。Valkeyでは代わりに`kind: Redis`と`redis://`または`rediss://`のURIを使います。
 

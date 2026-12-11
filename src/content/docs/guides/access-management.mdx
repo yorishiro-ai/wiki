@@ -25,6 +25,9 @@ Managed policies include `AdministratorAccess` for all actions, `PowerUserAccess
 
 ## Management boundaries
 
+`WorkspaceViewerAccess` allows workspace and content reads; `WorkspaceContributorAccess` also allows content writes. These policies restrict operations. To restrict the target workspace, use a custom policy with its YRN.
+
 - `delete_user` deletes a tenant user and revokes their keys. Tenant operations cannot delete the root user.
 - Server-wide administration and permanent tenant deletion are for the server operator. See [Tenant retirement](/wiki/operations/tenant-retirement/).
 - To see which operations are available through MCP, check the [tool list from your connected server](/wiki/reference/mcp-tools/).
+- For REST operations, see the [REST API reference](/wiki/reference/rest-api/).

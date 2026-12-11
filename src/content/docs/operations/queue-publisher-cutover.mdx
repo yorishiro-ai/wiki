@@ -13,7 +13,7 @@ Before updating, read the chosen release's notes and back up your database and c
 
 - **SQLite:** stop all four services before copying the data directory. Keep the database, separate queue database, and any SQLite sidecar files together. Do not copy only a live `.sqlite3` file.
 - **PostgreSQL:** use your database backup procedure, such as `pg_dump`, and test restoring it to a separate database. Preserve the queue too if it uses a separate database or Valkey.
-- **Configuration:** save your Compose file or `/etc/yorishiro/production.yaml`, connection settings, and credentials in a protected backup.
+- **Configuration:** save your Compose file, `.env`, and any mounted `production.yaml`; for packages, save the active `production.yaml` and any systemd overrides or environment files supplying its settings. Keep connection settings and credentials in a protected backup.
 
 Record the image or package version alongside the backup. Model files can be downloaded again, but preserving them avoids a large download.
 
@@ -21,7 +21,7 @@ Record the image or package version alongside the backup. Model files can be dow
 
 1. Stop clients from submitting new work and let pending jobs finish where possible.
 2. Stop the services and take your backup. Keep the existing volumes.
-3. Change the image tag in `compose.yml` to the chosen version, using the same version and edition for all four services.
+3. Set `TAG` in `.env` or the shell running Compose for the released file. For the inline SQLite example, edit the tag on the shared `image` entry instead. Use the same version and edition for all four services.
 4. Pull and restart:
 
 ```sh
@@ -31,7 +31,7 @@ docker compose ps
 docker compose logs --tail 100 app worker jobs scheduler
 ```
 
-Check `/_ping`, an authenticated read, and a search before resuming clients. Do not run `docker compose down -v`: it deletes named volumes.
+Check `/_ping` and an authenticated read before resuming clients. If semantic search is enabled, check a search too. Do not run `docker compose down -v`: it deletes named volumes.
 
 ## Update packages
 
