@@ -53,6 +53,24 @@ Create another note, then ask:
 
 The `general-notes` template includes `references`. The assistant can use `create_relation` and `recall_entity_context`. Other templates have different relation names; ask for the schema before creating a relation.
 
+## Keep earlier versions
+
+A workspace keeps entity history only after versioning is turned on. Ask:
+
+> Turn on entity versioning for this workspace.
+
+`put_workspace_versioning` sets the workspace to `enabled`. Enabling is one-way: from then on the state can only become `suspended`, which stops recording new versions while keeping the history already written. `get_workspace_versioning` reports the current state. While enabled, every write keeps the state it replaces, so `update_entity` adds a version. While suspended, writes overwrite the newest version instead of adding one.
+
+> List the versions of the note with ID [the saved ID].
+
+`list_entity_versions` returns the stored states newest first, and `get_entity_version` reads one of them. To make an earlier state current again:
+
+> Restore version 2 of that note.
+
+`restore_entity_version` validates the stored state against the workspace's active schema and writes it back as the newest state, so the restore itself can be undone while versioning is enabled. Ask before restoring or deleting a version, because both change stored information. `delete_entity_version` removes one archived version; the current state of a live entity cannot be deleted this way.
+
+With versioning enabled, deleting an entity leaves a delete marker: `get_entity`, `list_entities`, and search hide it, but its versions stay readable. Removing the last version of a delete marker removes the entity itself. Export and import copy current content only, not the version history.
+
 ## Delete and export
 
 Ask the assistant to identify an item before deleting it with `delete_entity` or `delete_relation`. These tools change stored information, not just the chat history.
