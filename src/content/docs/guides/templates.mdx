@@ -56,4 +56,6 @@ This library shares information formats; it is not a physical PostgreSQL schema.
 
 With an Enterprise licence and PostgreSQL, the marketplace lets tenants share templates. Find a listing with `list_marketplace_templates`, then use `list_marketplace_versions` to see its versions. To read one, pass the listing UUID as `template_id` and the integer version number as `version` to `get_marketplace_version`.
 
+To publish the active version of a schema in your tenant, call `publish_marketplace_version` with the listing's `template_id` and the schema's fixed name as `source_schema_name`. You need permission to publish on the listing and to read the source workspace's active schema. Give either `source_schema_name` or `definition`. A version published from a named schema includes its source tenant UUID and fixed name. Deleting the schema or creating another with the same name does not change what was already published.
+
 Fork a published version into your library with `fork_marketplace_template`, then use the copy's UUID as `template_id` when creating a workspace schema. A forked template keeps its locale. A listing shows its review count, average rating, and how many times it has been copied. A version is validated before it is published or forked. SQLite and Community have no marketplace.
