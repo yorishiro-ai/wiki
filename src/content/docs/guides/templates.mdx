@@ -34,6 +34,8 @@ Before changing the fields you save, inspect the current definition.
 
 The assistant checks the active definition with `get_active_schema` and its history with `list_schema_versions`, then uses `create_schema` to add the next version. A workspace has one schema. The schema's `schema_id` stays the same even if the next definition has another name. Use `get_schema_version` with that UUID and the version number to read an earlier definition.
 
+To choose a fixed name for the schema, pass `schema_name` when creating its first version. Yorishiro assigns a name if you omit it. `get_schema` returns the fixed name as `name`. The name is immutable and unique across the tenant's schemas, ignoring case. The definition's `name` can change with each version, and the `Name` resource tag is an optional display label.
+
 With `schema` access, use `archive_schema` for a version you no longer need. Archiving does not delete entities, historical definitions, bindings, or fork references. It does not automatically activate an earlier version. Creating another definition advances the version number. Do not treat this as data deletion.
 
 ## Delete an unused schema version
