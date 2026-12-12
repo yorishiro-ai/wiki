@@ -32,17 +32,15 @@ Before changing the fields you save, inspect the current definition.
 
 > Show this schema's current fields and version history. Let me review any changes before creating a new version.
 
-The assistant checks `get_active_schema`, `get_schema`, and `list_schemas`, then uses `create_schema` for the workspace's next schema version. A workspace has one schema: a definition under another name is still its next version. Earlier version definitions are not rewritten.
+The assistant checks the active definition with `get_active_schema` and its history with `list_schema_versions`, then uses `create_schema` to add the next version. A workspace has one schema. The schema's `schema_id` stays the same even if the next definition has another name. Use `get_schema_version` with that UUID and the version number to read an earlier definition.
 
 With `schema` access, use `archive_schema` for a version you no longer need. Archiving does not delete entities, historical definitions, bindings, or fork references. It does not automatically activate an earlier version. Creating another definition advances the version number. Do not treat this as data deletion.
 
 ## Delete an unused schema version
 
-Prefer archival when you want to stop using a definition but keep its history. Permanent deletion uses `delete_schema` with `schema_id`, or `DELETE /api/schemas/{schema_id}`, and requires IAM permission for schema operations. REST returns `204 No Content` on success.
+Prefer archival when you want to stop using a definition but keep its history. To permanently delete just one version, pass `schema_id` and `version` to `delete_schema`, or use `DELETE /api/schemas/{schema_id}/versions/{version}`. This requires IAM permission for schema operations. REST returns `204 No Content` on success.
 
-The version must be `archived` with no references. An active version returns a conflict (REST `409`); archive it first. A referenced archived version is also refused, with every blocking category listed: `entities`, `entity snapshots`, `workspaces`, `schema forks`, or `schema fork heads`. References are not deleted automatically. Review the blockers rather than deleting retained history just to make the request succeed.
-
-The workspace's `schema_id` remains bound to its first activated schema version; creating later versions does not rebind it. That first version therefore remains blocked by `workspaces` while the workspace exists. Archive it instead.
+The version must be `archived` with no references. An active version returns a conflict (REST `409`); archive it first. A referenced archived version is also refused, with every blocking category listed: `entities`, `entity versions`, `entity snapshots`, `schema forks`, or `schema fork heads`. Review the blockers before changing any related records.
 
 ## Tenant template library
 
@@ -54,4 +52,6 @@ This library shares information formats; it is not a physical PostgreSQL schema.
 
 ## Marketplace
 
-With an Enterprise licence and PostgreSQL, the marketplace lets tenants share templates. The tools include `list_marketplace_templates`, `list_marketplace_versions`, `publish_marketplace_version`, `fork_marketplace_template`, `create_marketplace_review`, and `update_marketplace_visibility`. Fork a published version into your library with `fork_marketplace_template`, then use the copy's UUID as `template_id`. A forked template keeps its locale. A listing shows its review count, average rating, and how many times it has been copied. A version is validated before it is published or forked. SQLite and Community have no marketplace.
+With an Enterprise licence and PostgreSQL, the marketplace lets tenants share templates. Find a listing with `list_marketplace_templates`, then use `list_marketplace_versions` to see its versions. To read one, pass the listing UUID as `template_id` and the integer version number as `version` to `get_marketplace_version`.
+
+Fork a published version into your library with `fork_marketplace_template`, then use the copy's UUID as `template_id` when creating a workspace schema. A forked template keeps its locale. A listing shows its review count, average rating, and how many times it has been copied. A version is validated before it is published or forked. SQLite and Community have no marketplace.
