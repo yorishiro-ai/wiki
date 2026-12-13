@@ -71,6 +71,10 @@ CREATE EXTENSION IF NOT EXISTS vector;
 SELECT extname FROM pg_extension WHERE extname = 'vector';
 ```
 
+The login in `DATABASE_URL` runs migrations as well as connecting the application.
+It needs permission to create the `yorishiro_app` role on first boot and to grant membership in that role to itself.
+A non-superuser login with `CREATEROLE` can create the role; if it already exists, ask the PostgreSQL administrator to ensure the migration login can grant and assume it.
+
 Set `DATABASE_URL` to the application connection URI. Compose starts Valkey and the four Yorishiro services. Set `TAG` to your release tag and `EDITION` to `ce` or `ee`. The port is published on `127.0.0.1` by default; to allow remote clients after setup, set `LISTEN_ADDRESS` and `HOST`.
 
 ```sh

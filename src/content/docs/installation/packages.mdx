@@ -91,6 +91,7 @@ Keep the file readable by the `yorishiro` service user. The permissions above ke
 Use a complete `production.yaml` or set supported environment variables consistently for all four systemd services. Move any settings from a local YAML overlay to one of these sources.
 
 For PostgreSQL, set `database.uri` to its connection URI. Also set the queue, because editing only `database.uri` does not change which queue the services use: add `queue.kind: Postgres` and its `queue.uri`. For Valkey, use `kind: Redis` and a `redis://` or `rediss://` URI instead.
+Before starting the services, follow the [PostgreSQL extension and migration role requirements](/wiki/installation/docker-compose/#postgresql-and-valkey), using the login from `database.uri`.
 
 To allow connections from another machine, change `server.binding` from `localhost` to `0.0.0.0`, and set `server.host` to the URL users connect to. See [Configuration](/wiki/configuration/).
 

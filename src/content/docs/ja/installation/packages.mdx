@@ -91,6 +91,7 @@ sudoedit /etc/yorishiro/production.yaml
 完全な`production.yaml`を使うか、対応する環境変数を4つのsystemdサービスに同じように設定します。ローカルのYAMLに上書き設定がある場合は、どちらかに移してください。
 
 PostgreSQLでは`database.uri`に接続URIを指定します。`database.uri`だけを変えても使われるキューは変わらないため、キューも設定します。`queue.kind: Postgres`と`queue.uri`を追加してください。Valkeyでは代わりに`kind: Redis`と`redis://`または`rediss://`のURIを使います。
+サービスを起動する前に、`database.uri`のログインロールについて[PostgreSQLの拡張とマイグレーションロールの要件](/wiki/ja/installation/docker-compose/#postgresqlとvalkey)を確認してください。
 
 別のマシンから接続する場合は、`server.binding`を`localhost`から`0.0.0.0`に変更し、`server.host`に利用者が接続するURLを指定します。[設定](/wiki/ja/configuration/)を参照してください。
 
