@@ -71,6 +71,10 @@ CREATE EXTENSION IF NOT EXISTS vector;
 SELECT extname FROM pg_extension WHERE extname = 'vector';
 ```
 
+`DATABASE_URL`で指定するログインロールは、アプリケーションの接続だけでなくマイグレーションにも使われます。
+初回起動時には、`yorishiro_app`を作成し、そのロールのメンバーシップを自分に付与できる権限が必要です。
+`CREATEROLE`があればスーパーユーザーでなくてもロールを作成できます。すでにロールがある場合は、マイグレーション用のロールがそのメンバーシップを付与でき、`SET ROLE`で切り替えられるようPostgreSQL管理者に依頼してください。
+
 製品のComposeファイルを使い、`DATABASE_URL`を設定してください。ComposeはValkeyとYorishiroの4サービスを起動します。`TAG`には利用するリリースタグを、`EDITION`には`ce`または`ee`を指定します。ホスト側の公開先は既定で`127.0.0.1`です。初期設定を終えてから外部に公開する場合は`LISTEN_ADDRESS`と`HOST`を設定してください。
 
 ```sh
