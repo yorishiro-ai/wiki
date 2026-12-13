@@ -17,6 +17,9 @@ Before updating, read the chosen release's notes and back up your database and c
 
 Record the image or package version alongside the backup. Model files can be downloaded again, but preserving them avoids a large download.
 
+If your installation uses `production.local.yaml`, back up the file and move its settings into `production.yaml` or supported environment variables shared by all four services.
+Remove the overlay from the active configuration directory before starting the new version: startup fails while that file is present.
+
 ## Update Docker Compose
 
 1. Stop clients from submitting new work and let pending jobs finish where possible.
