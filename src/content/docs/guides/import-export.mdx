@@ -28,11 +28,11 @@ Keep the returned JSON Lines content unchanged for import; it contains one recor
 
 Both REST and MCP exports are limited to 8 MiB and 10,000 total records, including schemas and relations. Exceeding either limit returns REST `422` or an MCP tool error, without a partial document. If your workspace exceeds these limits, ask the server operator to help plan the move. Paginated lists can help inspect the content, but they are not an import-ready export: schema lists omit full definitions, and moving relations also requires preserving connections between the destination items.
 
-The file contains schemas in name/version order, followed by entities and then relations. Changes made during export can leave the content inconsistent; the file does not capture one fixed point in time. For a consistent backup of your installation, ask the server operator to follow [Update and back up](/wiki/operations/queue-publisher-cutover/).
+The file contains schemas in version order, followed by entities and then relations. Changes made during export can leave the content inconsistent; the file does not capture one fixed point in time. For a consistent backup of your installation, ask the server operator to follow [Update and back up](/wiki/operations/queue-publisher-cutover/).
 
 ## Import into a workspace
 
-Use a new, empty destination workspace for a move. Import can replace the active schema in an existing workspace; review its current schema and proposed replacement explicitly before importing there.
+Use a new, empty destination workspace for a move. Import can replace the active schema in an existing workspace; review its current schema and proposed replacement explicitly before importing there. Each schema line carries the source schema body's fixed name; import reuses it when the destination tenant has no schema with that name. Otherwise the destination keeps its existing body and name, or gets a generated `schema-<uuid>` name. Read the destination name with `get_schema` before passing it as `source_schema_name`.
 
 The destination requires `workspace:CreateImportJob` to submit and `workspace:GetImportJob` to poll. Keep the submitting credential and its import grant valid until the worker finishes.
 

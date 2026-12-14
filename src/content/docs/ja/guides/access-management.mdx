@@ -9,13 +9,13 @@ sidebar:
 
 ## サインインする
 
-| 対象                   | 方法                                                                  |
-| ---------------------- | --------------------------------------------------------------------- |
-| テナントを新規登録する | `POST /auth/signup`に`email`、`password`、任意の`display_name`を指定  |
-| rootユーザー           | `POST /auth/root/login`に`email`と`password`を指定                    |
-| テナントユーザー       | `POST /auth/tenant/login`に`tenant_id`、`user_name`、`password`を指定 |
+| 対象                   | 方法                                                                                    |
+| ---------------------- | --------------------------------------------------------------------------------------- |
+| テナントを新規登録する | `POST /auth/signup`に`email`、`password`、任意の`resource_tags`（`Name`が表示名）を指定 |
+| rootユーザー           | `POST /auth/root/login`に`email`と`password`を指定                                      |
+| テナントユーザー       | `POST /auth/tenant/login`に`tenant_id`、`user_name`、`password`を指定                   |
 
-新規登録ではテナントとrootユーザーが作成されます。ログインに成功すると、一時的な`access_key`と`expires_in`が返されます。テナントユーザーは`duration_seconds`（`900`〜`129600`、既定は`43200`）を指定できます。rootのサインインは1時間有効です。接続し続けるクライアントには長期キーを発行してください。[アクセスキー](/wiki/ja/guides/api-keys/)を参照してください。ワークスペースの作成と接続は[初回起動](/wiki/ja/installation/first-run/)を参照してください。
+新規登録ではテナントとrootユーザーが作成されます。`resource_tags`の`Name`タグは、テナントとrootユーザーの表示名になります。ログインに成功すると、一時的な`access_key`と`expires_in`が返されます。テナントユーザーは`duration_seconds`（`900`〜`129600`、既定は`43200`）を指定できます。rootのサインインは1時間有効です。接続し続けるクライアントには長期キーを発行してください。[アクセスキー](/wiki/ja/guides/api-keys/)を参照してください。ワークスペースの作成と接続は[初回起動](/wiki/ja/installation/first-run/)を参照してください。
 
 ## ユーザーを追加する
 

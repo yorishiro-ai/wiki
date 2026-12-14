@@ -12,7 +12,7 @@ Start with the connection URL, API key, and error shown by your assistant. If so
 1. Run `curl http://localhost:5150/_ping` on the server host. Replace the URL if you changed the port.
 2. If that fails, check whether the server is running and inspect its logs.
 3. If local access works but remote access fails, check the published Docker port, `BINDING`, firewall, and reverse proxy. Use the server's address, not the client's `localhost`.
-4. For MCP, use the `/mcp` endpoint and an `Authorization` header (`Basic` for a long-term key, `Bearer` for a temporary key). Check hostname and browser-origin settings in [Configuration](/wiki/configuration/#server-address).
+4. For MCP, use the `/mcp` endpoint and an `Authorization` header (`Basic` for a long-term key, `Bearer` for a temporary or legacy key). Check hostname and browser-origin settings in [Configuration](/wiki/configuration/#server-address).
 
 `/_ping` checks the HTTP process, not whether searches or jobs work.
 
@@ -24,7 +24,7 @@ If an established MCP session returns `Session not found (HTTP 404)` and the cli
 
 ## Authentication or permission errors
 
-REST `401` and MCP “authentication failed” indicate a missing or invalid credential. Check the [authorization format](/wiki/guides/api-keys/#key-types), expiry, and revocation. For REST `403` or an MCP `access_denied` tool error, ask the administrator to check IAM for the requested action and target.
+REST `401` and MCP “authentication failed” indicate a missing or invalid credential. Check the [authorization format](/wiki/guides/api-keys/#key-types), expiry, and revocation. A long-term key uses `Basic`; temporary and legacy `ysr_` keys use `Bearer` and should not be switched to `Basic`. The [key types table](/wiki/guides/api-keys/#key-types) shows all three formats. For REST `403` or an MCP `access_denied` tool error, ask the administrator to check IAM for the requested action and target.
 
 Do not recreate the installation to fix a client key. Ask for a replacement key and update the MCP client.
 

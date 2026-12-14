@@ -60,6 +60,10 @@ sudo systemctl start yorishiro-worker yorishiro-jobs yorishiro-scheduler
 
 Check the service status and, if semantic search is enabled, check a search before resuming clients.
 
+## Reconnect MCP clients
+
+After an upgrade, restart or reconnect every MCP client, including assistants and editor plugins, so it fetches the tool list again. A long-lived session keeps the tool definitions it received when it connected, and Yorishiro does not send a list-changed notification. Review the release notes for changed tool inputs before reconnecting.
+
 ## Restore or change storage
 
 Test restoration separately before replacing your installation. Restore the matching backup rather than only changing the image tag back.

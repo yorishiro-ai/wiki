@@ -9,13 +9,13 @@ A tenant is the account area for a person or organization. Use workspaces to kee
 
 ## Sign in
 
-| Who                   | How                                                                       |
-| --------------------- | ------------------------------------------------------------------------- |
-| Register a new tenant | `POST /auth/signup` with `email`, `password`, and optional `display_name` |
-| Root user             | `POST /auth/root/login` with `email` and `password`                       |
-| Tenant user           | `POST /auth/tenant/login` with `tenant_id`, `user_name`, and `password`   |
+| Who                   | How                                                                                                     |
+| --------------------- | ------------------------------------------------------------------------------------------------------- |
+| Register a new tenant | `POST /auth/signup` with `email`, `password`, and optional `resource_tags` (`Name` is the display name) |
+| Root user             | `POST /auth/root/login` with `email` and `password`                                                     |
+| Tenant user           | `POST /auth/tenant/login` with `tenant_id`, `user_name`, and `password`                                 |
 
-Signup creates a tenant and its root user. A successful sign-in returns a temporary `access_key` and `expires_in`; a tenant user can send `duration_seconds` (`900` to `129600`, default `43200`), while a root sign-in lasts 1 hour. For a client that stays connected, issue a long-term key; see [Access keys](/wiki/guides/api-keys/). See [First run](/wiki/installation/first-run/) for creating a workspace and connecting.
+Signup creates a tenant and its root user. A `Name` tag in `resource_tags` becomes the display name of both the tenant and its root user. A successful sign-in returns a temporary `access_key` and `expires_in`; a tenant user can send `duration_seconds` (`900` to `129600`, default `43200`), while a root sign-in lasts 1 hour. For a client that stays connected, issue a long-term key; see [Access keys](/wiki/guides/api-keys/). See [First run](/wiki/installation/first-run/) for creating a workspace and connecting.
 
 ## Add users
 
