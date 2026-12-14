@@ -20,7 +20,7 @@ Choose a template that matches what you want to save. Every tenant sees the offi
 
 Each template also defines relation types between its entities.
 
-Templates saved in your tenant's own library appear in the same list; pass the UUID of the one you want. If the list has no official templates, check the server log for a failed template start-up step and restart the server. Inspect the schema before saving items so the assistant uses its actual field names and relation types.
+Template titles are not unique across tenants, so a title alone does not identify an official template. Identify it by its title together with the author `Yorishiro` (or the owning `tenant_id`), or by its `template_id`, and pass that `template_id` to `create_schema`. Templates saved in your tenant's own library appear in the same list; pass the UUID of the one you want. If the list has no official templates, check the server log for a failed template start-up step and restart the server. Inspect the schema before saving items so the assistant uses its actual field names and relation types.
 
 ## Deprecated template
 

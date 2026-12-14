@@ -29,7 +29,7 @@ Token exchange caps the requested duration at the source key’s expiry and reje
 
 The tenant root cannot issue one. [Create an IAM user and sign in as that user](/wiki/installation/first-run/#4-issue-a-key-for-your-assistant) before issuing a key.
 
-A user with `iam:CreateAccessKey` can issue a key for themselves with `create_access_key` or `POST /api/access-keys`. Supply a `name` and, optionally, a `lifetime`: a number of days from `1` to `36600`, or `"unlimited"` (the default). A key issued with a long-term key cannot outlast it, and `unlimited` then inherits its expiry. A key issued from a sign-in session can outlast that session.
+A user with `iam:CreateAccessKey` can issue a key for themselves with `create_access_key` or `POST /api/access-keys`. Supply `resource_tags` (for example, `{"Name":"assistant"}`; the `Name` tag is the key's display name) and, optionally, a `lifetime`: a number of days from `1` to `36600`, or `"unlimited"` (the default). A key issued with a long-term key cannot outlast it, and `unlimited` then inherits its expiry. A key issued from a sign-in session can outlast that session.
 
 The response shows `YORISHIRO_ACCESS_KEY_ID` and `YORISHIRO_SECRET_ACCESS_KEY` once. Save both and configure your [MCP connection](/wiki/guides/connect/). Keep them out of chats and logs.
 
@@ -46,6 +46,6 @@ If your MCP client cannot send HTTP Basic, set its `Authorization` header to `Ba
 
 An IAM user can hold two unrevoked long-term keys. Disabled and expired keys still count. If both slots are occupied, revoke an unused spare and keep your working key until you verify its replacement.
 
-Use `get_caller_identity` to check the connected user, tenant, and selected workspace. `list_access_keys` lists keys without their secrets. Use `update_access_key` to change a key's name or enabled state, and `delete_access_key` to remove a key you no longer use. A key keeps the lifetime it was issued with. To replace a key, check that the new key connects before disabling or deleting the old one.
+Use `get_caller_identity` to check the connected user, tenant, and selected workspace. `list_access_keys` lists keys without their secrets. Use `update_access_key` to change a key's `resource_tags` (the `Name` tag is its display name) or enabled state, and `delete_access_key` to remove a key you no longer use. A key keeps the lifetime it was issued with. To replace a key, check that the new key connects before disabling or deleting the old one.
 
 A tenant with one workspace selects it automatically. With several workspaces, set `X-Workspace-Id` to the target workspace UUID or use the `workspace_id` argument on MCP tools that accept it. Selecting a workspace does not grant permission to use it.

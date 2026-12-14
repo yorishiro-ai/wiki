@@ -43,6 +43,12 @@ Use an OpenAI-compatible embeddings service, such as an appropriately configured
 
 Inside Docker, `localhost` means that container, not the host or another service. Use an address reachable from the container. Enterprise can also [choose a provider per workspace](/wiki/configuration/enterprise/#per-workspace-embedding-provider).
 
+### Long documents
+
+Each saved item is embedded as one vector. Yorishiro sends the whole text built from the item's `x-embed` fields in one request, so an item longer than the model's context is rejected by the provider (HTTP 400) and gets no vector. With `qwen3-embedding-8b` through LiteLLM, about 16,000 characters embedded successfully and 32,000 failed; the exact limit depends on the model and tokenizer. Keep embedded documents within the model's context, split long text into separate items, or use a model with a larger context. The local provider truncates input to `settings.embedding.local_max_sequence_length` (512 tokens by default); an external provider does not truncate.
+
+A failed item is missing from semantic search. `search_entities` reports `index.has_failed_embeddings: true` until the item is embedded successfully or the workspace is reindexed. The embedding worker log includes the provider's response body for the rejected request. After fixing the cause, reindex the workspace or resync the affected item.
+
 ### Ollama
 
 Install [Ollama](https://ollama.com/), start its server, and download an embedding model, not a chat model:
