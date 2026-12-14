@@ -17,6 +17,9 @@ Before updating, read the chosen release's notes and back up your database and c
 
 Record the image or package version alongside the backup. Model files can be downloaded again, but preserving them avoids a large download.
 
+If your installation uses `production.local.yaml`, back up the file and move its settings into `production.yaml` or supported environment variables shared by all four services.
+Remove the overlay from the active configuration directory before starting the new version: startup fails while that file is present.
+
 ## Update Docker Compose
 
 1. Stop clients from submitting new work and let pending jobs finish where possible.
@@ -35,11 +38,27 @@ Check `/_ping` and an authenticated read before resuming clients. If semantic se
 
 ## Update packages
 
-Stop new work, stop all four services, and take a backup. Install the new package using the [package installation commands](/wiki/installation/packages/). Compare your configuration with the new `/etc/yorishiro/production.yaml.example`, then restart:
+Stop clients from submitting new work and let pending jobs finish where possible.
+Stop all four services before installing the package, so no process from the old version can use the database while the new version migrates it.
 
 ```sh
-sudo systemctl restart yorishiro yorishiro-worker yorishiro-jobs yorishiro-scheduler
+sudo systemctl stop yorishiro yorishiro-worker yorishiro-jobs yorishiro-scheduler
 ```
+
+Take a backup, then install the new package using the [package installation commands](/wiki/installation/packages/).
+Compare your configuration with the new `/etc/yorishiro/production.yaml.example`, then start the server to apply migrations:
+
+```sh
+sudo systemctl start yorishiro
+```
+
+Wait for `/_ping` and an authenticated read to succeed before starting the worker, jobs worker, and scheduler.
+
+```sh
+sudo systemctl start yorishiro-worker yorishiro-jobs yorishiro-scheduler
+```
+
+Check the service status and, if semantic search is enabled, check a search before resuming clients.
 
 ## Restore or change storage
 

@@ -32,7 +32,7 @@ curl http://localhost:5150/setup/status
 ```sh
 curl -X POST http://localhost:5150/setup \
   -H 'Content-Type: application/json' \
-  -d '{"email":"you@example.com","password":"choose-a-password","display_name":"You"}'
+  -d '{"email":"you@example.com","password":"choose-a-password","resource_tags":{"Name":"You"}}'
 ```
 
 返された`access_key`を保存してください。表示されるのはこのときだけです。セットアップでテナントとrootユーザーが作成されます。このrootの一時キーは、以降の管理操作に使います。
@@ -68,7 +68,7 @@ curl --fail-with-body -X POST http://localhost:5150/auth/tenant/login \
 curl --fail-with-body -X POST http://localhost:5150/api/access-keys \
   -H 'Authorization: Bearer <iam-session-key>' \
   -H 'Content-Type: application/json' \
-  -d '{"name":"my-assistant","lifetime":365}'
+  -d '{"resource_tags":{"Name":"my-assistant"},"lifetime":365}'
 ```
 
 `YORISHIRO_ACCESS_KEY_ID`と`YORISHIRO_SECRET_ACCESS_KEY`を保存してください。表示されるのはこのときだけです。キーの種類と有効期間は[アクセスキー](/wiki/ja/guides/api-keys/)を参照してください。

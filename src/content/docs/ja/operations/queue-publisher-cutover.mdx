@@ -17,6 +17,10 @@ AIアシスタントだけを利用している方は、サーバー運用者に
 
 イメージやパッケージのバージョンも記録してください。モデルは再ダウンロードできますが、残しておくと大きなダウンロードを避けられます。
 
+`production.local.yaml`を使っている場合は、ファイルをバックアップし、設定を`production.yaml`か、4つのサービスで共通して使う対応環境変数へ移します。
+新しいバージョンを起動する前に、使用中の設定ディレクトリからこのファイルを取り除いてください。
+ファイルが残っていると起動に失敗します。
+
 ## Docker Composeを更新する
 
 1. クライアントから新しい処理が入らないようにし、可能なら待機中のジョブが終わるまで待ちます。
@@ -35,11 +39,27 @@ docker compose logs --tail 100 app worker jobs scheduler
 
 ## パッケージを更新する
 
-新しい処理を止め、4つのサービスを停止してバックアップを取ります。[パッケージの導入コマンド](/wiki/ja/installation/packages/)で新しいパッケージをインストールしてください。設定を新しい`/etc/yorishiro/production.yaml.example`と比較してから再起動します。
+クライアントから新しい処理が入らないようにし、可能なら待機中のジョブが終わるまで待ちます。
+新版がデータベースを移行している間に旧版のプロセスが接続しないよう、インストール前に4つのサービスをすべて停止します。
 
 ```sh
-sudo systemctl restart yorishiro yorishiro-worker yorishiro-jobs yorishiro-scheduler
+sudo systemctl stop yorishiro yorishiro-worker yorishiro-jobs yorishiro-scheduler
 ```
+
+バックアップを取り、[パッケージの導入コマンド](/wiki/ja/installation/packages/)で新しいパッケージをインストールします。
+設定を新しい`/etc/yorishiro/production.yaml.example`と比較し、サーバーを起動してマイグレーションを適用します。
+
+```sh
+sudo systemctl start yorishiro
+```
+
+`/_ping`と認証付きの読み取りが成功してから、残りのサービスを起動します。
+
+```sh
+sudo systemctl start yorishiro-worker yorishiro-jobs yorishiro-scheduler
+```
+
+サービスの状態を確認します。意味による検索を有効にしている場合は検索も確認してから、クライアントの利用を再開します。
 
 ## 復元や保存先の変更
 

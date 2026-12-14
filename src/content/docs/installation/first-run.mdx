@@ -32,7 +32,7 @@ If `setup_required` is `true`, replace the example email, password, and name, th
 ```sh
 curl -X POST http://localhost:5150/setup \
   -H 'Content-Type: application/json' \
-  -d '{"email":"you@example.com","password":"choose-a-password","display_name":"You"}'
+  -d '{"email":"you@example.com","password":"choose-a-password","resource_tags":{"Name":"You"}}'
 ```
 
 Save the returned `access_key`; it is shown only once. Setup creates a tenant and its root user. Use this temporary root key for the administrative steps below.
@@ -68,7 +68,7 @@ Use the returned IAM user session key to issue your assistant’s long-term key:
 curl --fail-with-body -X POST http://localhost:5150/api/access-keys \
   -H 'Authorization: Bearer <iam-session-key>' \
   -H 'Content-Type: application/json' \
-  -d '{"name":"my-assistant","lifetime":365}'
+  -d '{"resource_tags":{"Name":"my-assistant"},"lifetime":365}'
 ```
 
 Save `YORISHIRO_ACCESS_KEY_ID` and `YORISHIRO_SECRET_ACCESS_KEY`; they are shown only once. See [Access keys](/wiki/guides/api-keys/) for key types and lifetimes.
