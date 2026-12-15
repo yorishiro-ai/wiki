@@ -15,7 +15,6 @@ This page is for the person who runs the server. The installation examples work 
 | ------------ | --------------------------------------------------------------------------------------------- |
 | Docker       | A `.env` file beside `compose.yml`, or `/app/config/production.yaml`                          |
 | Packages     | Copy `/etc/yorishiro/production.yaml.example` to `/etc/yorishiro/production.yaml` and edit it |
-| Source       | `config/development.yaml`; use `LOCO_ENV=production` for `config/production.yaml`             |
 
 The production example reads the environment variables listed here. If you replace a value with a literal in YAML, that entry no longer reads its environment variable. Restart the affected services after a change, keeping database and queue settings consistent across all four.
 

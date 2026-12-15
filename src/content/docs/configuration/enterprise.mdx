@@ -40,12 +40,6 @@ Changing the model requires rebuilding search data. Follow [Embedding](/wiki/con
 
 Before choosing another class, start both kinds of worker for its target and declare the embedding route on the server. See [Worker targets](/wiki/configuration/workers-and-queues/#worker-targets). Declaring a target does not start or monitor workers.
 
-## Fill missing fields
-
-After a schema change, entities saved against an earlier version can lack fields the active version declares. Ask your assistant to use `get_entity_drift` for an entity; it reports which fields are missing and whether each is required. The assistant decides values from the entity's own content and shows them to you before saving. `update_entity` replaces the whole entity body, so the new body must contain every existing field as well as the new values.
-
-MCP clients that support prompts can offer `fill_missing_fields`, which carries these instructions. Review the proposed values before they are saved. Schema-change jobs such as `fill_entity_defaults` need the application-job worker running.
-
 ## Template updates and schema forks
 
 For a schema linked to a template, ask your assistant to use `list_schema_upstream_changes`, then `preview_schema_merge`. Review the preview before `apply_schema_merge`, especially if you changed local fields. Conflicts leave the update pending. See [Built-in templates](/wiki/guides/templates/).

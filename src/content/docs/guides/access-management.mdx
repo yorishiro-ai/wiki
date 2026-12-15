@@ -15,7 +15,7 @@ A tenant is the account area for a person or organization. Use workspaces to kee
 | Root user             | `POST /auth/root/login` with `email` and `password`                                                     |
 | Tenant user           | `POST /auth/tenant/login` with `tenant_id`, `user_name`, and `password`                                 |
 
-Signup creates a tenant and its root user. A `Name` tag in `resource_tags` becomes the display name of both the tenant and its root user. A successful sign-in returns a temporary `access_key` and `expires_in`; a tenant user can send `duration_seconds` (`900` to `129600`, default `43200`), while a root sign-in lasts 1 hour. For a client that stays connected, issue a long-term key; see [Access keys](/wiki/guides/api-keys/). See [First run](/wiki/installation/first-run/) for creating a workspace and connecting.
+Signup creates a tenant and its root user. A `Name` tag in `resource_tags` becomes the display name of both the tenant and its root user. A successful sign-in returns a temporary `access_key` and `expires_in`; see [Access keys](/wiki/guides/api-keys/) for lifetimes and for a long-lived key. See [First run](/wiki/installation/first-run/) for creating a workspace and connecting.
 
 ## Add users
 
@@ -36,4 +36,4 @@ Saving the policy version replaces the named YRN with the workspace’s UUID-bas
 - `delete_user` deletes a tenant user and revokes their keys. Tenant operations cannot delete the root user.
 - Server-wide administration and permanent tenant deletion are for the server operator. See [Tenant retirement](/wiki/operations/tenant-retirement/).
 - To see which operations are available through MCP, check the [tool list from your connected server](/wiki/reference/mcp-tools/).
-- For REST operations, see the [REST API reference](/wiki/reference/rest-api/).
+- For REST operations, see the API documentation served by your installation (`/docs`), enabled with `YORISHIRO_DOCS_ENABLED` in [Configuration](/wiki/configuration/#request-handling).

@@ -22,6 +22,10 @@ export default defineConfig({
   redirects: {
     "/guides/sqlite": "/wiki/configuration/sqlite/",
     "/ja/guides/sqlite": "/wiki/ja/configuration/sqlite/",
+    "/installation/build": "/wiki/installation/",
+    "/ja/installation/build": "/wiki/ja/installation/",
+    "/reference/rest-api": "/wiki/configuration/",
+    "/ja/reference/rest-api": "/wiki/ja/configuration/",
   },
   integrations: [
     starlight({

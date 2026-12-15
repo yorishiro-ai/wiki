@@ -16,9 +16,7 @@ Start with the connection URL, API key, and error shown by your assistant. If so
 
 `/_ping` checks the HTTP process, not whether searches or jobs work.
 
-## MCP workspace selection and expired sessions
-
-To select a workspace, set `X-Workspace-Id` to an authorized workspace UUID. An invalid UUID returns `422 validation_failed` in REST or a JSON-RPC invalid-parameters error in MCP.
+## Expired MCP sessions
 
 If an established MCP session returns `Session not found (HTTP 404)` and the client does not recover automatically, reconnect or restart its MCP connection. The client needs to initialize a new session. You do not need to recreate the workspace or request a broader key.
 
