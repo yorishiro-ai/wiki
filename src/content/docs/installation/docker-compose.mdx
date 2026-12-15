@@ -119,4 +119,4 @@ models/multilingual-e5-base/tokenizer.json
 
 Replace `models:/app/models` under `x-yorishiro.volumes` in the SQLite example, or `modeldata:/app/models` under `worker.volumes` in the product file, with `./models:/app/models:ro`. Keep the other volumes and run `docker compose up -d worker`.
 
-The container user must be able to read both files. Providing only one prevents the embedding worker from starting. See [Embedding](/wiki/configuration/embedding/) for provider options.
+The container user must be able to read both files. Providing only one prevents the embedding worker from starting. See [Embedding](/wiki/configuration/#embedding) for provider options.

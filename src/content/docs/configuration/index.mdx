@@ -1,6 +1,6 @@
 ---
 title: Configuration
-description: Change connection addresses, storage, access settings, and time zone.
+description: Every server setting for connection addresses, storage, embeddings, workers, Enterprise, and time zone.
 sidebar:
   order: 1
 ---
@@ -45,6 +45,308 @@ For browser clients on another origin, set `YORISHIRO_ALLOWED_ORIGINS`, for exam
 Use SQLite with a separate SQLite queue file, PostgreSQL with a PostgreSQL queue, or either database with Valkey. The SQLite database and queue must not share a file. Do not place SQLite files on another host for remote workers.
 
 PostgreSQL needs the `vector` extension. See [PostgreSQL preparation](/wiki/installation/docker-compose/#postgresql-and-valkey). Changing a connection URL does not move existing data; see [Export and import](/wiki/guides/import-export/).
+
+## SQLite mode
+
+For a personal installation, start with the default SQLite storage: one host, one tenant, and no separate database service. Everything in the guides works on SQLite except the limits below.
+
+### Limits to check
+
+- One tenant only, including Enterprise. Use PostgreSQL for multiple tenants.
+- Data-field `filter` in searches and listings works with the same containment rules as PostgreSQL.
+- SQLite writes one operation at a time. Many concurrent writes can wait on one another.
+- Similarity search scans vectors, so large workspaces can become slow.
+- Template marketplace browsing and template-version publishing are unavailable.
+
+### Keep files together
+
+The default production data file is `/var/lib/yorishiro/yorishiro.sqlite3`. The queue uses a separate file, `/var/lib/yorishiro/yorishiro_queue.sqlite3`. Never point both URLs at the same file. Startup refuses a configuration where the two paths are hard links to one file. Under heavy writes, SQLite reports lock contention as `503`; retry the call.
+
+Keep the server and workers on the same host with the same file paths. Valkey can replace the queue, but it does not make a SQLite database accessible to a worker on another host.
+
+### Move beyond SQLite
+
+Use PostgreSQL when you need more than one tenant, remote workers, or better write concurrency. Changing `DATABASE_URL` does not copy existing information. Test an [export and import](/wiki/guides/import-export/) into your new installation, and keep a [full backup](/wiki/operations/queue-publisher-cutover/) until you have verified it.
+
+## Embedding
+
+Search can find notes with similar meaning even when the words differ. The standard installation uses a local model, so you do not need an external API key. If someone else runs your server, ask them to choose or change the service on this page. Server operators must keep the [embedding worker](/wiki/configuration/#workers-and-queues) running.
+
+### Choose a provider
+
+| Choice                    | Set in the production environment                                       | Result                                                                           |
+| ------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Local model               | `YORISHIRO_EMBEDDING_PROVIDER=local`                                    | Default. Runs multilingual-e5-base on the embedding worker.                      |
+| OpenAI-compatible service | Set both `YORISHIRO_EMBEDDING_BASE_URL` and `YORISHIRO_EMBEDDING_MODEL` | Uses your endpoint and model. Add `YORISHIRO_EMBEDDING_API_KEY` if required.     |
+| Disabled                  | `YORISHIRO_EMBEDDING_PROVIDER=none`                                     | Save and retrieve items without loading a model. Semantic search is unavailable. |
+
+Setting both the external endpoint and model takes priority over the provider variable, even `none`. To disable an external provider, remove those two values too.
+
+For Docker Compose, add settings to the shared `x-yorishiro.environment` block. For packages, edit `settings.embedding` in `/etc/yorishiro/production.yaml`. Restart the services after changing settings.
+
+### Local model
+
+The default model supports multiple languages, including Japanese. On first startup, the embedding worker downloads about 1 GiB into `models/multilingual-e5-base/` under its working directory. Docker uses `/app/models/`; packages use `/var/lib/yorishiro/models/`. Preserve this directory to avoid downloading again.
+
+For offline use, put both `model.safetensors` and `tokenizer.json` in that directory. The worker must be able to read them. Providing only one prevents startup. See the [Compose mounting instructions](/wiki/installation/docker-compose/#use-a-local-embedding-model-offline).
+
+`YORISHIRO_LOCAL_MODEL` defaults to `multilingual-e5-base`, the supported local model. `settings.embedding.local_max_sequence_length` in the YAML configuration defaults to `512` and accepts `16` to `512`. Leave these unchanged unless you need to limit input length.
+
+### External service
+
+Use an OpenAI-compatible embeddings service, such as an appropriately configured Ollama, LM Studio, vLLM, or OpenAI endpoint. Set the endpoint URL, model name, credentials, and model output size together.
+
+| Variable                                    | Use                                                                               |
+| ------------------------------------------- | --------------------------------------------------------------------------------- |
+| `YORISHIRO_EMBEDDING_BASE_URL`              | Your service URL, reachable from the embedding worker                             |
+| `YORISHIRO_EMBEDDING_MODEL`                 | The service's embedding model name                                                |
+| `YORISHIRO_EMBEDDING_API_KEY`               | Service credential; leave empty if not required                                   |
+| `YORISHIRO_EMBEDDING_DIMENSIONS`            | Output vector size; default `768`. Must match the model.                          |
+| `YORISHIRO_EMBEDDING_SEND_DIMENSIONS_PARAM` | Default `false`. Enable only if the service expects a `dimensions` request field. |
+| `YORISHIRO_EMBEDDING_QUERY_INSTRUCTION`     | Text placed before each search query before it is embedded; default empty.        |
+| `YORISHIRO_EMBEDDING_DOCUMENT_PREFIX`       | Text placed before each saved item before it is embedded; default empty.          |
+
+Inside Docker, `localhost` means that container, not the host or another service. Use an address reachable from the container. Enterprise can also [choose a provider per workspace](/wiki/configuration/#per-workspace-embedding-provider).
+
+#### Long documents
+
+Each saved item is embedded as one vector. An item longer than the model's context is rejected by the provider (HTTP 400) and gets no vector; the exact limit depends on the model and its tokenizer. Split long text into separate items or use a model with a larger context.
+
+A failed item is missing from semantic search, and `search_entities` reports `index.has_failed_embeddings: true` until it is embedded successfully or the workspace is reindexed. The worker log includes the provider's response body. After fixing the cause, reindex the workspace or resync the affected item.
+
+#### Ollama
+
+Install [Ollama](https://ollama.com/), start its server, and download an embedding model, not a chat model:
+
+```sh
+ollama pull nomic-embed-text
+curl --fail-with-body http://localhost:11434/v1/embeddings \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"nomic-embed-text","input":["A test note"]}'
+```
+
+For Yorishiro running on the same host, use:
+
+```yaml
+YORISHIRO_EMBEDDING_PROVIDER: openai
+YORISHIRO_EMBEDDING_BASE_URL: http://localhost:11434/v1
+YORISHIRO_EMBEDDING_MODEL: nomic-embed-text
+YORISHIRO_EMBEDDING_API_KEY: ""
+YORISHIRO_EMBEDDING_DIMENSIONS: "768"
+YORISHIRO_EMBEDDING_SEND_DIMENSIONS_PARAM: "false"
+```
+
+These are environment entries, not a complete Yorishiro configuration file. The example model produces 768 dimensions. For another model, check its output size and change the setting. See [Ollama's OpenAI compatibility](https://docs.ollama.com/api/openai-compatibility).
+
+#### LM Studio
+
+In [LM Studio](https://lmstudio.ai/), download and load an embedding model, then start its local API server from the Developer section. The usual port is `1234`; use the address shown by your server. Get the exact model identifier:
+
+```sh
+curl --fail-with-body http://localhost:1234/v1/models
+```
+
+Use that identifier and the model's output dimensions:
+
+```yaml
+YORISHIRO_EMBEDDING_PROVIDER: openai
+YORISHIRO_EMBEDDING_BASE_URL: http://localhost:1234/v1
+YORISHIRO_EMBEDDING_MODEL: <embedding-model-id>
+YORISHIRO_EMBEDDING_API_KEY: ""
+YORISHIRO_EMBEDDING_DIMENSIONS: "<model-output-dimensions>"
+YORISHIRO_EMBEDDING_SEND_DIMENSIONS_PARAM: "false"
+```
+
+Replace both placeholders. If you enabled API authentication in LM Studio, supply its token instead of an empty key. Verify the model with the Ollama curl example, changing the port and model and adding a bearer header if required. See [LM Studio embeddings](https://lmstudio.ai/docs/developer/openai-compat/embeddings).
+
+#### Hosted API or another OpenAI-compatible server
+
+For example, OpenAI's `text-embedding-3-small` can return 1536-dimensional vectors:
+
+```yaml
+YORISHIRO_EMBEDDING_PROVIDER: openai
+YORISHIRO_EMBEDDING_BASE_URL: https://api.openai.com/v1
+YORISHIRO_EMBEDDING_MODEL: text-embedding-3-small
+YORISHIRO_EMBEDDING_API_KEY: ${EMBEDDING_API_KEY}
+YORISHIRO_EMBEDDING_DIMENSIONS: "1536"
+YORISHIRO_EMBEDDING_SEND_DIMENSIONS_PARAM: "true"
+```
+
+In Compose, supply `EMBEDDING_API_KEY` through your deployment's secret handling; do not commit its value. Hosted services receive the text being embedded and may charge for requests. Other services, including vLLM, need their own embedding model, URL, credential, and output size; a chat-completions endpoint alone is not enough.
+
+Yorishiro appends `/embeddings` to the base URL. Include `/v1` when the service requires it, but do not include `/embeddings` itself. These examples call `/v1/embeddings`, not Ollama's native `/api/embed` endpoint.
+
+#### Apply the settings
+
+For Compose, merge the chosen environment entries into `x-yorishiro.environment`, keeping the existing database and queue entries. Then run `docker compose up -d` to recreate services with the new settings. A plain `docker compose restart` does not apply changed environment values.
+
+If Ollama or LM Studio runs on the Docker host, replace `localhost` with `host.docker.internal`. On Linux Docker Engine, add this to `x-yorishiro`:
+
+```yaml
+extra_hosts:
+  - "host.docker.internal:host-gateway"
+```
+
+The model server must listen on an address reachable from containers, not only its loopback address. Use Ollama's `OLLAMA_HOST` setting or LM Studio's network-serving option, and restrict access with your firewall. For another Compose service, use its service name and container port instead.
+
+For packages, edit the existing `settings.embedding` block in `production.yaml`, using fields rather than environment-variable names. For Ollama on the same host:
+
+```yaml
+settings:
+  embedding:
+    provider: openai
+    base_url: http://localhost:11434/v1
+    model: nomic-embed-text
+    api_key: ""
+    dimensions: 768
+    send_dimensions_param: false
+```
+
+Merge this into the existing configuration; do not replace the whole file or remove other `settings` entries. Restart all four packaged services. No `yorishiro.env` file is needed. If the workspace already has embeddings, follow the model-change procedure below, then test a search and check the embedding worker logs.
+
+### Change the embedding model
+
+Back up your data before changing the provider, model, or document prefix. Restart with the new settings and keep the embedding worker and scheduler running. If Yorishiro detects that existing embeddings used a different model or document prefix, it schedules a reindex. Changing only `YORISHIRO_EMBEDDING_QUERY_INSTRUCTION` does not require rebuilding saved embeddings.
+
+To request a full reindex manually, confirm the target workspace and ask your assistant to use `reindex_workspace`.
+
+During reindexing, REST search returns `503` and MCP search returns the tool error `backend_unavailable`. Search resumes after successful completion. For missing embeddings after an import or a provider failure, run `yorishiro task resync_embeddings workspace_id:<uuid>` after fixing the cause.
+
+### Search timing
+
+New or updated items can take time to appear in similarity results. You can still retrieve an item by ID. If the worker or provider cannot produce the query embedding in time, search returns an error rather than switching to text search.
+
+Set `settings.embedding.query_timeout_ms` in `production.yaml`. It defaults to `15000` and accepts `1` to `120000`. Keep `YORISHIRO_REQUEST_TIMEOUT_MS` above it. Check the worker logs and provider connectivity before increasing it. See [Troubleshooting](/wiki/operations/queue-start-objectives/).
+
+### Search speed on PostgreSQL
+
+On PostgreSQL, 2,000 embedded items makes a workspace eligible for the search index that the scheduler creates. With or without that index, search considers at most 1,000 candidates, and the content filter applies after candidate selection, so a filtered search can also omit matches. SQLite uses exact vector distances for candidate selection.
+
+## Workers and queues
+
+Workers on the server prepare saved notes for search and run imports. As a client user, you do not need to start them yourself; contact the operator if work stops progressing. The following instructions are for people running their own server.
+
+If you use the [Compose example](/wiki/installation/docker-compose/) or [packages](/wiki/installation/packages/), run all four services. You do not need dedicated worker pools for a personal installation.
+
+### Processes
+
+| Service          | Command                                         | Handles                                             |
+| ---------------- | ----------------------------------------------- | --------------------------------------------------- |
+| Server           | `yorishiro start`                               | API and MCP requests                                |
+| Embedding worker | `yorishiro start --worker=worker-target:shared` | Embedding updates, query embeddings, reindexing     |
+| Application jobs | `yorishiro start --worker=job-target:shared`    | Imports, filling defaults, undo                     |
+| Scheduler        | `yorishiro scheduler`                           | Recovery, search index maintenance, scheduled tasks |
+
+Keep the two worker commands in separate processes. Do not mix `worker-target:*` and `job-target:*` in one command. A bare `--worker`, `--all`, or `--server-and-worker` is not supported.
+
+Use the same database, queue, and relevant provider settings on every service. If the database or queue uses SQLite, keep all services on one host and use absolute paths to the same files. Workers on another machine require PostgreSQL data storage and a PostgreSQL or Valkey queue.
+
+### Scheduled index maintenance
+
+The scheduler runs the `embedding_index_maintenance` task, which creates and removes per-workspace search indexes on PostgreSQL. It does nothing on SQLite. Details are in [Search speed on PostgreSQL](/wiki/configuration/#search-speed-on-postgresql).
+
+The scheduler also runs `reindex_scheduler` (starts due reindexes), `recover_worker_dispatches` (recovers interrupted dispatches), `purge_audit_events`, `purge_expired_sessions` (every 10 minutes), and `purge_query_embeddings`. See the [production configuration](/wiki/configuration/#production-configuration-file) for each schedule. The old `YORISHIRO_REINDEX_SCHEDULE` variable is gone.
+
+`recover_worker_dispatches` does not run index maintenance. A schedule that runs it by name needs its own `embedding_index_maintenance` job.
+
+### Worker targets
+
+Only change these when you need separate capacity for Enterprise workspaces. A target selects which work a worker handles; it does not start a worker for you.
+
+| Pool       | Embedding command argument                  | Application jobs argument                |
+| ---------- | ------------------------------------------- | ---------------------------------------- |
+| Shared     | `--worker=worker-target:shared`             | `--worker=job-target:shared`             |
+| Official   | `--worker=worker-target:official`           | `--worker=job-target:official`           |
+| One tenant | `--worker=worker-target:tenant:<tenant-id>` | `--worker=job-target:tenant:<tenant-id>` |
+
+Use a lowercase, hyphenated tenant UUID, not a workspace ID. Keep shared workers running too: query embeddings use the shared service.
+
+Before assigning a workspace to a dedicated pool:
+
+1. Start the corresponding embedding and application-job workers with the same configuration as the server.
+2. Add the embedding target to `settings.worker_targets` on the server, keeping `worker-target:shared`. In production, `YORISHIRO_WORKER_TARGETS` accepts a JSON array, such as `["worker-target:shared","worker-target:official"]`.
+3. Restart the server with that declaration, then assign the workspace through `PUT /api/workspace/worker-class`. See [Enterprise configuration](/wiki/configuration/#worker-class-per-workspace).
+
+The declaration is not a health check. Monitor the processes yourself. To remove or change routing, stop new work and let the old workers finish pending work before replacing them.
+
+One process may serve several targets of the same kind by separating them with commas. Those targets share the process's capacity; they do not each get reserved capacity.
+
+### Worker settings
+
+Change these only after checking [Troubleshooting](/wiki/operations/queue-start-objectives/). Adding workers will not fix an unavailable model or database.
+
+| Production variable                  | Default                               | Use                                              |
+| ------------------------------------ | ------------------------------------- | ------------------------------------------------ |
+| `YORISHIRO_QUEUE_WORKERS`            | `1` for SQLite queues, `2` otherwise  | Concurrent work in each worker process           |
+| `YORISHIRO_QUEUE_REAPER_AGE_MINUTES` | `30`                                  | Recovery age for queue work left in processing   |
+| `DB_MAX_CONNECTIONS`                 | `10` for SQLite, `100` for PostgreSQL | Maximum connections per configured database pool |
+
+With SQLite and PostgreSQL queues, finished jobs are deleted after 7 days (completed or cancelled) or 30 days (failed), checked hourly; queued and processing jobs are never deleted. These ages are set under `queue.retention` in the YAML configuration.
+
+SQLite allows one writer at a time. Prefer PostgreSQL when concurrent writes become a problem rather than increasing SQLite worker counts. Enterprise can also [limit simultaneous work](/wiki/configuration/#plan-policy-and-job-limits).
+
+## Enterprise configuration
+
+Enterprise adds sign-in through an identity provider and a per-workspace embedding provider. Everyday saving and searching work as in Community. Ask your server operator to make the server changes on this page. If you run the server yourself, use an Enterprise (`ee`) image or package and configure the licence required by the features you use.
+
+### Licence
+
+In the production configuration, set `YORISHIRO_LICENSE_KEY`, or edit `initializers.licence_key` in the configuration file. Without a valid, unexpired licence, Enterprise allows only one tenant. SQLite remains limited to one tenant even with a licence.
+
+For packages, keep secrets in the protected `production.yaml`; you do not need an extra environment file. See [Packages](/wiki/installation/packages/#configuration).
+
+### OAuth2 and OIDC sign-in
+
+Register Yorishiro with your identity provider and configure:
+
+| Production variable             | Configuration field                |
+| ------------------------------- | ---------------------------------- |
+| `YORISHIRO_OAUTH_ISSUER_URL`    | `initializers.oauth.issuer_url`    |
+| `YORISHIRO_OAUTH_CLIENT_ID`     | `initializers.oauth.client_id`     |
+| `YORISHIRO_OAUTH_CLIENT_SECRET` | `initializers.oauth.client_secret` |
+| `YORISHIRO_OAUTH_REDIRECT_URI`  | `initializers.oauth.redirect_uri`  |
+
+Set an explicit public redirect URI ending in `/auth/oauth/callback`, and register exactly that URI with the provider. Use HTTPS except for local loopback testing. The default redirect is only for local testing and follows the configured listener; `HOST` does not configure it. MCP clients still use API keys.
+
+To show a sign-in option, the web client checks `GET /auth/oauth/status` for `enabled: true`. Start the browser flow at `/auth/oauth/authorize`. On success, the callback redirects to `/#access_key=...`. The web client reads the temporary key from the fragment, removes it from the URL, and uses it as a Bearer token. A provider-declared failure redirects to `/#/login?error=oauth_failed`. For sign-in problems, see [Sign-in problems](/wiki/operations/queue-start-objectives/#sign-in-problems).
+
+### Per-workspace embedding provider
+
+Use `PUT /api/workspace/embedding-provider` to give a workspace its own service. Supply `base_url`, `model`, `api_key`, and the model's `dimensions`; use `send_dimensions_param` only if the provider expects it. Reading the settings does not return the API key. `get_workspace` reports the model and dimensions in effect, including the deployment default before the workspace stores its first embedding. A workspace provider `base_url` may reach public addresses only; to use a model server on a private network, list that network in `YORISHIRO_PROVIDER_ALLOWED_NETWORKS` (see [Configuration](/wiki/configuration/#request-handling)).
+
+Changing the model requires rebuilding search data. Follow [Embedding](/wiki/configuration/#change-the-embedding-model) and keep the embedding worker running.
+
+### Worker class per workspace
+
+`PUT /api/workspace/worker-class` selects `shared`, `official`, or `tenant_private` with the `worker_class` field. Leave it at `shared` unless you have provisioned dedicated workers.
+
+Before choosing another class, start both kinds of worker for its target and declare the embedding route on the server. See [Worker targets](/wiki/configuration/#worker-targets). Declaring a target does not start or monitor workers.
+
+### Template updates and schema forks
+
+For a schema linked to a template, ask your assistant to use `list_schema_upstream_changes`, then `preview_schema_merge`. Review the preview before `apply_schema_merge`, especially if you changed local fields. Conflicts leave the update pending. See [Built-in templates](/wiki/guides/templates/).
+
+`POST /api/schema-forks` copies an active schema from another workspace in the same tenant. The copy has its own history. Following its source again through `PUT /api/schema-forks/{fork_id}` can discard local changes and requires `force=true` when it would do so; review those changes first.
+
+### Plan policy and job limits
+
+Leave `YORISHIRO_PLAN_POLICY_ENABLED=false` unless you operate plan-based hosting. Enabling it applies plan limits to workspaces, entities, and concurrent work.
+
+Plan-based limits require EE, a currently valid authenticated licence, and `YORISHIRO_PLAN_POLICY_ENABLED=true`. The plan is chosen from a recognized active server licence plan, then tenant billing, then Free. If a manual cap also exists, the stricter of that cap and the plan quota applies. Stripe does not overwrite manual caps. Disabling plan limits does not bypass authentication or explicit operational caps.
+
+| Production variable                           | Default | Limit                                                 |
+| --------------------------------------------- | ------- | ----------------------------------------------------- |
+| `YORISHIRO_WORKER_CLASS_SHARED_LIMIT`         | `1`     | Concurrent shared work                                |
+| `YORISHIRO_WORKER_CLASS_TENANT_PRIVATE_LIMIT` | `1`     | Concurrent private work per tenant                    |
+| `YORISHIRO_WORKER_OFFICIAL_LIMIT`             | By plan | Concurrent Official work: Free `1`, Pro `4`, Team `8` |
+
+Explicit limits must be positive. These settings do not create workers or increase the provider's capacity. In a configuration file, use `initializers.plan_policy_enabled` and `initializers.worker_admission`.
+
+For Stripe integration, configure `YORISHIRO_STRIPE_WEBHOOK_SECRET`, `YORISHIRO_STRIPE_PRICE_PRO`, and `YORISHIRO_STRIPE_PRICE_TEAM`, or the corresponding `initializers.stripe` fields. Keep the webhook secret private.
+
+### Administration through MCP
+
+The REST operations above also have MCP tools: provider and worker-class settings (`update_workspace_embedding_provider`, `update_workspace_worker_class`) and schema forks (`create_schema_fork`, `update_schema_fork`). See [MCP tools](/wiki/reference/mcp-tools/#tools-by-area). Each operation requires the applicable IAM permissions and, where required, a licence.
 
 ## Tenants
 

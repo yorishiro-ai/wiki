@@ -20,8 +20,16 @@ export default defineConfig({
   base,
   // Moved pages keep their old URLs.
   redirects: {
-    "/guides/sqlite": "/wiki/configuration/sqlite/",
-    "/ja/guides/sqlite": "/wiki/ja/configuration/sqlite/",
+    "/guides/sqlite": "/wiki/configuration/",
+    "/ja/guides/sqlite": "/wiki/ja/configuration/",
+    "/configuration/sqlite": "/wiki/configuration/",
+    "/ja/configuration/sqlite": "/wiki/ja/configuration/",
+    "/configuration/embedding": "/wiki/configuration/",
+    "/ja/configuration/embedding": "/wiki/ja/configuration/",
+    "/configuration/workers-and-queues": "/wiki/configuration/",
+    "/ja/configuration/workers-and-queues": "/wiki/ja/configuration/",
+    "/configuration/enterprise": "/wiki/configuration/",
+    "/ja/configuration/enterprise": "/wiki/ja/configuration/",
     "/installation/build": "/wiki/installation/",
     "/ja/installation/build": "/wiki/ja/installation/",
     "/reference/rest-api": "/wiki/configuration/",

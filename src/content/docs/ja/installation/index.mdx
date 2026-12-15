@@ -15,17 +15,17 @@ sidebar:
 | [パッケージ（deb / rpm）](/wiki/ja/installation/packages/) | systemdで管理するLinuxホストで動かします。 |
 | [Docker](/wiki/ja/installation/docker/)                    | コンテナを個別に管理します。               |
 
-個人で使う場合はSQLiteから始められます。複数のテナントや別のマシンで動くワーカーが必要ならPostgreSQLを選んでください。[SQLiteモード](/wiki/ja/configuration/sqlite/)を参照してください。
+個人で使う場合はSQLiteから始められます。複数のテナントや別のマシンで動くワーカーが必要ならPostgreSQLを選んでください。[SQLiteモード](/wiki/ja/configuration/#sqliteモード)を参照してください。
 
 導入後は[最初のアカウントを作成し、AIアシスタントを接続](/wiki/ja/installation/first-run/)します。
 
 ## 起動するサービス
 
-サーバー、埋め込みワーカー、アプリケーションジョブ、スケジューラーを起動したままにしてください。Composeの例にはすべて含まれ、パッケージには4つのsystemdユニットが用意されています。各サービスの役割とコマンドは[ワーカーとキュー](/wiki/ja/configuration/workers-and-queues/)を参照してください。
+サーバー、埋め込みワーカー、アプリケーションジョブ、スケジューラーを起動したままにしてください。Composeの例にはすべて含まれ、パッケージには4つのsystemdユニットが用意されています。各サービスの役割とコマンドは[ワーカーとキュー](/wiki/ja/configuration/#ワーカーとキュー)を参照してください。
 
 ## エディションとバージョン
 
-Community（`ce`）はライセンスなしで1つのテナントを利用できます。Enterprise（`ee`）では外部の認証サービスによるログインやワークスペースごとのプロバイダー設定などが加わります。[Enterprise設定](/wiki/ja/configuration/enterprise/)を参照してください。
+Community（`ce`）はライセンスなしで1つのテナントを利用できます。Enterprise（`ee`）では外部の認証サービスによるログインやワークスペースごとのプロバイダー設定などが加わります。[Enterprise設定](/wiki/ja/configuration/#enterprise設定)を参照してください。
 
 コマンドの`<VERSION>`には[Releases](https://github.com/yorishiro-ai/yorishiro/releases)から選んだタグを指定します。このwikiはYorishiro `20261210-1`の内容です。
 

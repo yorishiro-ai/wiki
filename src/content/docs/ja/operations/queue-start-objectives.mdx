@@ -44,7 +44,7 @@ sudo journalctl -u yorishiro-worker -n 100 --no-pager
 
 初回起動時のモデルのダウンロード中なら完了を待ちます。空き容量、モデルの読み取り権限、外部の埋め込みサービスへの接続も確認してください。`none`で無効にしている場合は、意味による検索の前にプロバイダーを有効にします。
 
-再インデックス中はRESTの検索が`503`を返し、MCPでは`backend_unavailable`になります。正常に完了するまで待ってください。プロバイダーの障害を直したあとは[埋め込みの回復手順](/wiki/ja/configuration/embedding/#埋め込みモデルを変更する)を参照してください。
+再インデックス中はRESTの検索が`503`を返し、MCPでは`backend_unavailable`になります。正常に完了するまで待ってください。プロバイダーの障害を直したあとは[埋め込みの回復手順](/wiki/ja/configuration/#埋め込みモデルを変更する)を参照してください。
 
 ## 保存した項目が検索に出ない
 
@@ -71,7 +71,7 @@ sudo journalctl -u yorishiro-jobs -u yorishiro-scheduler -n 100 --no-pager
 
 `start --worker=job-target:shared`が動き、すべてのサービスでデータベースとキューがそろっているか確認します。インポートは繰り返し投入せず、返された`import_job_id`で`get_import_job`を呼び出してください。
 
-Enterpriseの専用プールでは、[対象の宣言とワーカーの起動](/wiki/ja/configuration/workers-and-queues/#ワーカーの対象)を両方確認します。宣言があってもワーカーが動いているとは限りません。制限が有効なら、実行中の処理が終わるまで待機する場合があります。
+Enterpriseの専用プールでは、[対象の宣言とワーカーの起動](/wiki/ja/configuration/#ワーカーの対象)を両方確認します。宣言があってもワーカーが動いているとは限りません。制限が有効なら、実行中の処理が終わるまで待機する場合があります。
 
 ## サービスが再起動できない
 

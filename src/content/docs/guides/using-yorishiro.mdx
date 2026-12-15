@@ -57,7 +57,7 @@ The `general-notes` template includes `references`. The assistant can use `creat
 
 After a schema change, items saved against an earlier version can lack fields the active version declares. Ask your assistant to use `get_entity_drift` for an item; it reports which fields are missing and whether each is required. The assistant decides values from the item's own content and shows them to you before saving. `update_entity` replaces the whole body, so the new body must contain every existing field as well as the new values.
 
-MCP clients that support prompts can offer `fill_missing_fields`, which carries these instructions. Review the proposed values before they are saved. Schema-change jobs such as `fill_entity_defaults` need the application-job worker running; see [Workers and queues](/wiki/configuration/workers-and-queues/).
+MCP clients that support prompts can offer `fill_missing_fields`, which carries these instructions. Review the proposed values before they are saved. Schema-change jobs such as `fill_entity_defaults` need the application-job worker running; see [Workers and queues](/wiki/configuration/#workers-and-queues).
 
 ## Keep earlier versions
 

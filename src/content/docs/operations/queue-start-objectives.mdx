@@ -44,7 +44,7 @@ sudo journalctl -u yorishiro-worker -n 100 --no-pager
 
 Wait for the first model download to finish. Check available disk space, model file permissions, and connectivity to an external embedding service. If embeddings are disabled with `none`, enable a provider before using semantic search.
 
-During reindexing, REST search returns `503`; MCP reports `backend_unavailable`. Wait for successful completion. After fixing provider failures, use the [embedding recovery instructions](/wiki/configuration/embedding/#change-the-embedding-model).
+During reindexing, REST search returns `503`; MCP reports `backend_unavailable`. Wait for successful completion. After fixing provider failures, use the [embedding recovery instructions](/wiki/configuration/#change-the-embedding-model).
 
 ## A saved item does not appear in search
 
@@ -71,7 +71,7 @@ sudo journalctl -u yorishiro-jobs -u yorishiro-scheduler -n 100 --no-pager
 
 Check that `start --worker=job-target:shared` is running and that all services use the same database and queue. For an import, poll `get_import_job` with the returned `import_job_id` rather than submitting the same import repeatedly.
 
-For dedicated Enterprise pools, check both the [declared target and running workers](/wiki/configuration/workers-and-queues/#worker-targets). A declared target does not prove a worker is running. If limits are enabled, work can wait for existing jobs to finish.
+For dedicated Enterprise pools, check both the [declared target and running workers](/wiki/configuration/#worker-targets). A declared target does not prove a worker is running. If limits are enabled, work can wait for existing jobs to finish.
 
 ## A service will not restart
 
