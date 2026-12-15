@@ -27,7 +27,7 @@ Ask the assistant to confirm that the note was saved, and keep its ID so you can
 
 > Search Yorishiro for how I organize my week.
 
-`search_entities` runs [semantic search](/wiki/reference/mcp-tools/#semantic-search). If `index.indexing` is `true`, results may be partial while embeddings are pending. If `index.has_failed_embeddings` is `true`, at least one item in the workspace failed to embed and is missing from semantic search; see [semantic search](/wiki/reference/mcp-tools/#semantic-search) and [embedding configuration](/wiki/configuration/embedding/). If results still seem incomplete, list items or read a known UUID. Lists return all matches unless you pass `limit`.
+`search_entities` runs [semantic search](/wiki/reference/mcp-tools/#semantic-search). If `index.indexing` is `true`, results may be partial while embeddings are pending. If `index.has_failed_embeddings` is `true`, some items failed to embed and are missing from semantic search; see [semantic search](/wiki/reference/mcp-tools/#semantic-search). If results still seem incomplete, list items or read a known UUID. Lists return all matches unless you pass `limit`.
 
 Saved values must match their schema field formats, such as `date`; a write that does not match is rejected.
 
@@ -52,6 +52,12 @@ Create another note, then ask:
 > Connect these two notes with the references relation. Then show the information related to the first note.
 
 The `general-notes` template includes `references`. The assistant can use `create_relation` and `recall_entity_context`. Other templates have different relation names; ask for the schema before creating a relation.
+
+## Fill missing fields after a schema change
+
+After a schema change, items saved against an earlier version can lack fields the active version declares. Ask your assistant to use `get_entity_drift` for an item; it reports which fields are missing and whether each is required. The assistant decides values from the item's own content and shows them to you before saving. `update_entity` replaces the whole body, so the new body must contain every existing field as well as the new values.
+
+MCP clients that support prompts can offer `fill_missing_fields`, which carries these instructions. Review the proposed values before they are saved. Schema-change jobs such as `fill_entity_defaults` need the application-job worker running; see [Workers and queues](/wiki/configuration/#workers-and-queues).
 
 ## Keep earlier versions
 

@@ -9,36 +9,24 @@ If someone already runs Yorishiro for you, ask them for the server URL and an AP
 
 ## Choose an installation method
 
-| Method                                               | When to use it                                      |
-| ---------------------------------------------------- | --------------------------------------------------- |
-| [Docker Compose](/wiki/installation/docker-compose/) | Includes all required services.                     |
-| [Packages (deb / rpm)](/wiki/installation/packages/) | Run on a Linux host managed with systemd.           |
-| [Docker](/wiki/installation/docker/)                 | Manage individual containers yourself.              |
-| [Build from source](/wiki/installation/build/)       | Build a version that is not available as a release. |
+| Method                                               | When to use it                            |
+| ---------------------------------------------------- | ----------------------------------------- |
+| [Docker Compose](/wiki/installation/docker-compose/) | Includes all required services.           |
+| [Packages (deb / rpm)](/wiki/installation/packages/) | Run on a Linux host managed with systemd. |
+| [Docker](/wiki/installation/docker/)                 | Manage individual containers yourself.    |
 
-Start with SQLite for a personal installation. Choose PostgreSQL when you need several tenants or workers on different machines. See [SQLite mode](/wiki/configuration/sqlite/).
+Start with SQLite for a personal installation. Choose PostgreSQL when you need several tenants or workers on different machines. See [SQLite mode](/wiki/configuration/#sqlite-mode).
 
 After installation, [create the first account and connect your AI assistant](/wiki/installation/first-run/).
 
 ## What runs
 
-Keep these four services running. The Compose examples include all four; the packages provide four systemd units.
-
-| Service          | What you need it for                                                                  | Command                                         |
-| ---------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| Server           | API and MCP connections                                                               | `yorishiro start`                               |
-| Embedding worker | Search by meaning and updating search data                                            | `yorishiro start --worker=worker-target:shared` |
-| Application jobs | Imports, filling defaults, and undo                                                   | `yorishiro start --worker=job-target:shared`    |
-| Scheduler        | Recovering interrupted background work, search index maintenance, and scheduled tasks | `yorishiro scheduler`                           |
+Keep the server, embedding worker, application jobs, and scheduler running. The Compose examples include all four; the packages provide four systemd units. See [Workers and queues](/wiki/configuration/#workers-and-queues) for what each service handles and its command.
 
 ## Editions and versions
 
-Community (`ce`) runs without a licence and supports one tenant. Enterprise (`ee`) adds features such as external identity-provider sign-in and per-workspace providers. See [Enterprise configuration](/wiki/configuration/enterprise/).
+Community (`ce`) runs without a licence and supports one tenant. Enterprise (`ee`) adds features such as external identity-provider sign-in and per-workspace providers. See [Enterprise configuration](/wiki/configuration/#enterprise-configuration).
 
 Choose a tag from [Releases](https://github.com/yorishiro-ai/yorishiro/releases) wherever a command shows `<VERSION>`. This wiki documents Yorishiro `20261210-1`.
-
-:::note
-Some guides describe behavior that first ships after `20261210-1`, such as resource tags in first-run requests and fixed schema names. The install commands and embedded product files here stay on the latest published tag until the next release is tagged.
-:::
 
 Images are `ghcr.io/yorishiro-ai/yorishiro:<VERSION>-ce` and `ghcr.io/yorishiro-ai/yorishiro:<VERSION>-ee`. There is no `latest` tag. Images and packages are available for `amd64` and `arm64`.

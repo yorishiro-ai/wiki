@@ -119,4 +119,4 @@ models/multilingual-e5-base/tokenizer.json
 
 SQLiteの例では`x-yorishiro.volumes`の`models:/app/models`、製品のComposeファイルでは`worker.volumes`の`modeldata:/app/models`を`./models:/app/models:ro`に置き換えます。他のボリュームはそのままにし、`docker compose up -d worker`を実行してください。
 
-コンテナのユーザーが両方のファイルを読める必要があります。片方だけだと埋め込みワーカーが起動しません。プロバイダーの選択は[埋め込み](/wiki/ja/configuration/embedding/)を参照してください。
+コンテナのユーザーが両方のファイルを読める必要があります。片方だけだと埋め込みワーカーが起動しません。プロバイダーの選択は[埋め込み](/wiki/ja/configuration/#埋め込み)を参照してください。

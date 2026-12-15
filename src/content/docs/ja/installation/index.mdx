@@ -14,31 +14,19 @@ sidebar:
 | [Docker Compose](/wiki/ja/installation/docker-compose/)    | 必要なサービスがすべて含まれます。         |
 | [パッケージ（deb / rpm）](/wiki/ja/installation/packages/) | systemdで管理するLinuxホストで動かします。 |
 | [Docker](/wiki/ja/installation/docker/)                    | コンテナを個別に管理します。               |
-| [ソースからビルド](/wiki/ja/installation/build/)           | リリースにないバージョンをビルドします。   |
 
-個人で使う場合はSQLiteから始められます。複数のテナントや別のマシンで動くワーカーが必要ならPostgreSQLを選んでください。[SQLiteモード](/wiki/ja/configuration/sqlite/)を参照してください。
+個人で使う場合はSQLiteから始められます。複数のテナントや別のマシンで動くワーカーが必要ならPostgreSQLを選んでください。[SQLiteモード](/wiki/ja/configuration/#sqliteモード)を参照してください。
 
 導入後は[最初のアカウントを作成し、AIアシスタントを接続](/wiki/ja/installation/first-run/)します。
 
 ## 起動するサービス
 
-次の4つを起動したままにしてください。Composeの例にはすべて含まれ、パッケージには4つのsystemdユニットが用意されています。
-
-| サービス               | 用途                                           | コマンド                                        |
-| ---------------------- | ---------------------------------------------- | ----------------------------------------------- |
-| サーバー               | APIとMCPの接続                                 | `yorishiro start`                               |
-| 埋め込みワーカー       | 意味による検索と検索データの更新               | `yorishiro start --worker=worker-target:shared` |
-| アプリケーションジョブ | インポート、デフォルト値の補完、取り消し       | `yorishiro start --worker=job-target:shared`    |
-| スケジューラー         | 中断した処理の回復、検索用索引の維持、定期処理 | `yorishiro scheduler`                           |
+サーバー、埋め込みワーカー、アプリケーションジョブ、スケジューラーを起動したままにしてください。Composeの例にはすべて含まれ、パッケージには4つのsystemdユニットが用意されています。各サービスの役割とコマンドは[ワーカーとキュー](/wiki/ja/configuration/#ワーカーとキュー)を参照してください。
 
 ## エディションとバージョン
 
-Community（`ce`）はライセンスなしで1つのテナントを利用できます。Enterprise（`ee`）では外部の認証サービスによるログインやワークスペースごとのプロバイダー設定などが加わります。[Enterprise設定](/wiki/ja/configuration/enterprise/)を参照してください。
+Community（`ce`）はライセンスなしで1つのテナントを利用できます。Enterprise（`ee`）では外部の認証サービスによるログインやワークスペースごとのプロバイダー設定などが加わります。[Enterprise設定](/wiki/ja/configuration/#enterprise設定)を参照してください。
 
 コマンドの`<VERSION>`には[Releases](https://github.com/yorishiro-ai/yorishiro/releases)から選んだタグを指定します。このwikiはYorishiro `20261210-1`の内容です。
-
-:::note
-一部のガイドは、初回起動時のリクエストでのリソースタグやスキーマの固定名など、`20261210-1`より後に出荷される動作を説明しています。ここに載せるインストールコマンドと製品ファイルは、次のリリースにタグが付くまで、公開済みの最新タグを使います。
-:::
 
 イメージ名は`ghcr.io/yorishiro-ai/yorishiro:<VERSION>-ce`と`ghcr.io/yorishiro-ai/yorishiro:<VERSION>-ee`です。`latest`タグはありません。イメージとパッケージは`amd64`と`arm64`向けに提供されています。

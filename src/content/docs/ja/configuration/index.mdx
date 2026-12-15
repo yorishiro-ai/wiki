@@ -1,6 +1,6 @@
 ---
 title: 設定
-description: 接続先、保存先、アクセス設定、タイムゾーンを変更します。
+description: 接続先、保存先、埋め込み、ワーカー、Enterprise、タイムゾーンの設定をまとめます。
 sidebar:
   order: 1
 ---
@@ -15,7 +15,6 @@ import ProductFile from "../../../../components/ProductFile.astro";
 | ---------- | ------------------------------------------------------------------------------------------ |
 | Docker     | `compose.yml`の隣の`.env`ファイル、または`/app/config/production.yaml`                     |
 | パッケージ | `/etc/yorishiro/production.yaml.example`を`/etc/yorishiro/production.yaml`にコピーして編集 |
-| ソース     | `config/development.yaml`。`LOCO_ENV=production`なら`config/production.yaml`               |
 
 productionの例はこのページに示す環境変数を読み込みます。YAMLの値を固定値に置き換えると、その項目は環境変数を参照しなくなります。変更後は対象のサービスを再起動し、データベースとキューの設定を4つのサービスでそろえてください。
 
@@ -46,6 +45,308 @@ productionの例はこのページに示す環境変数を読み込みます。Y
 SQLiteと別ファイルのSQLiteキュー、PostgreSQLとPostgreSQLキュー、またはどちらかのデータベースとValkeyを使います。SQLiteのデータベースとキューは同じファイルにしないでください。別ホストのワーカーにSQLiteファイルを共有する構成は使いません。
 
 PostgreSQLには`vector`拡張が必要です。[PostgreSQLの準備手順](/wiki/ja/installation/docker-compose/#postgresqlとvalkey)を参照してください。接続先を変えても既存のデータは移動しません。[エクスポートとインポート](/wiki/ja/guides/import-export/)を参照してください。
+
+## SQLiteモード
+
+個人で使う場合は、既定のSQLiteから始められます。1つのホストと1つのテナントで動き、別のデータベースは要りません。ガイドの機能は、下の制限を除いてSQLiteでもすべて使えます。
+
+### 確認する制限
+
+- Enterpriseも含めて1テナントです。複数のテナントにはPostgreSQLを使います。
+- 検索や一覧のデータの項目の`filter`は、PostgreSQLと同じ包含のルールで使えます。
+- 同時に1つしか書き込めないため、多数の書き込みがあると待ち時間が生じる場合があります。
+- 類似検索はベクトルを走査するため、大きなワークスペースでは遅くなる場合があります。
+- テンプレートマーケットプレイスの閲覧と、テンプレートのバージョン公開は使えません。
+
+### ファイルを同じホストに置く
+
+productionの既定のデータファイルは`/var/lib/yorishiro/yorishiro.sqlite3`、キューは別の`/var/lib/yorishiro/yorishiro_queue.sqlite3`です。両方のURLに同じファイルを指定しないでください。2つのパスが同じファイルへのハードリンクになっている設定も、起動時に拒否されます。書き込みが集中すると、SQLiteはロックの競合を`503`で返します。呼び出しをやり直してください。
+
+サーバーとワーカーを同じホストで動かし、同じファイルパスを使います。キューをValkeyに変えても、別ホストのワーカーからSQLiteのデータベースを使えるようにはなりません。
+
+### SQLiteから移行する
+
+複数テナント、別ホストのワーカー、同時書き込みが必要ならPostgreSQLを使います。`DATABASE_URL`を変えても情報はコピーされません。新しい環境への[エクスポートとインポート](/wiki/ja/guides/import-export/)を試し、確認が終わるまで[全体のバックアップ](/wiki/ja/operations/queue-publisher-cutover/)を残してください。
+
+## 埋め込み
+
+検索では、単語が違っていても意味が近いメモを探せます。このために使うのが埋め込みです。標準構成はローカルモデルを使うため、外部サービスのAPIキーは不要です。ほかの方がサーバーを運用している場合は、このページのサービス選択や変更を運用者に依頼してください。自分で運用する場合は[埋め込みワーカー](/wiki/ja/configuration/#ワーカーとキュー)を起動しておきます。
+
+### プロバイダーを選ぶ
+
+| 選択肢             | productionの環境変数                                              | 結果                                                                                  |
+| ------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| ローカルモデル     | `YORISHIRO_EMBEDDING_PROVIDER=local`                              | 既定の構成。埋め込みワーカーでmultilingual-e5-baseを実行します。                      |
+| OpenAI互換サービス | `YORISHIRO_EMBEDDING_BASE_URL`と`YORISHIRO_EMBEDDING_MODEL`の両方 | 指定した接続先とモデルを使います。必要なら`YORISHIRO_EMBEDDING_API_KEY`も指定します。 |
+| 無効               | `YORISHIRO_EMBEDDING_PROVIDER=none`                               | モデルを読み込まず保存と取得を試せます。意味による検索は使えません。                  |
+
+外部の接続先とモデルを両方指定すると、`none`を含めてプロバイダーの値より優先されます。外部プロバイダーを無効にする場合は、この2つの値も取り除いてください。
+
+Docker Composeでは共有の`x-yorishiro.environment`に追加します。パッケージでは`/etc/yorishiro/production.yaml`の`settings.embedding`を編集します。変更後はサービスを再起動してください。
+
+### ローカルモデル
+
+既定のモデルは日本語を含む複数の言語に対応しています。埋め込みワーカーの初回起動時に約1 GiBをダウンロードし、作業ディレクトリの`models/multilingual-e5-base/`に保存します。Dockerでは`/app/models/`、パッケージでは`/var/lib/yorishiro/models/`です。再ダウンロードを避けるには、このディレクトリを残してください。
+
+オフラインでは`model.safetensors`と`tokenizer.json`を両方配置します。ワーカーが読める権限が必要です。片方だけでは起動できません。[Composeのマウント手順](/wiki/ja/installation/docker-compose/#ローカルモデルをオフラインで使う)を参照してください。
+
+`YORISHIRO_LOCAL_MODEL`の既定値は対応するローカルモデルの`multilingual-e5-base`です。YAML設定の`settings.embedding.local_max_sequence_length`の既定値は`512`で、`16`〜`512`を指定できます。入力長を制限する必要がなければ変更は不要です。
+
+### 外部サービス
+
+OpenAI互換の埋め込みサービスを使えます。対応する設定のOllama、LM Studio、vLLM、OpenAIなどです。URL、モデル名、認証情報、出力サイズをそろえて設定してください。
+
+| 環境変数                                    | 用途                                                                            |
+| ------------------------------------------- | ------------------------------------------------------------------------------- |
+| `YORISHIRO_EMBEDDING_BASE_URL`              | 埋め込みワーカーから接続できるサービスのURL                                     |
+| `YORISHIRO_EMBEDDING_MODEL`                 | サービスの埋め込みモデル名                                                      |
+| `YORISHIRO_EMBEDDING_API_KEY`               | 認証情報。不要なら空にします                                                    |
+| `YORISHIRO_EMBEDDING_DIMENSIONS`            | 出力ベクトルのサイズ。既定値は`768`。モデルに合わせます                         |
+| `YORISHIRO_EMBEDDING_SEND_DIMENSIONS_PARAM` | 既定値は`false`。サービスが`dimensions`フィールドを要求する場合だけ有効にします |
+| `YORISHIRO_EMBEDDING_QUERY_INSTRUCTION`     | 埋め込む前に各検索文の先頭へ付ける文字列。既定値は空                            |
+| `YORISHIRO_EMBEDDING_DOCUMENT_PREFIX`       | 埋め込む前に保存する各項目の先頭へ付ける文字列。既定値は空                      |
+
+Docker内の`localhost`はそのコンテナ自身を指します。ホストやほかのサービスではありません。コンテナから接続できるアドレスを使ってください。Enterpriseでは[ワークスペースごとのプロバイダー](/wiki/ja/configuration/#ワークスペースごとの埋め込みプロバイダー)も設定できます。
+
+#### 長い文書
+
+保存する各項目は1つのベクトルとして埋め込みます。モデルのコンテキストより長い項目はプロバイダーに拒否され（HTTP 400）、ベクトルが保存されません。正確な上限はモデルとそのトークナイザーによって変わります。長いテキストは別の項目に分けるか、より大きなコンテキストのモデルを使ってください。
+
+失敗した項目は意味による検索に出てきません。埋め込みが成功するかワークスペースを再インデックスするまで、`search_entities`は`index.has_failed_embeddings: true`を返します。ワーカーのログにはプロバイダーの応答本文が入ります。原因を直したあとに、ワークスペースを再インデックスするか、対象の項目を再同期してください。
+
+#### Ollama
+
+[Ollama](https://ollama.com/)をインストールしてサーバーを起動し、チャット用ではなく埋め込み用のモデルを取得します。
+
+```sh
+ollama pull nomic-embed-text
+curl --fail-with-body http://localhost:11434/v1/embeddings \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"nomic-embed-text","input":["A test note"]}'
+```
+
+Yorishiroも同じホストで動く場合は、次を使います。
+
+```yaml
+YORISHIRO_EMBEDDING_PROVIDER: openai
+YORISHIRO_EMBEDDING_BASE_URL: http://localhost:11434/v1
+YORISHIRO_EMBEDDING_MODEL: nomic-embed-text
+YORISHIRO_EMBEDDING_API_KEY: ""
+YORISHIRO_EMBEDDING_DIMENSIONS: "768"
+YORISHIRO_EMBEDDING_SEND_DIMENSIONS_PARAM: "false"
+```
+
+これは環境変数の設定例で、Yorishiroの完全な設定ファイルではありません。例のモデルは768次元を出力します。別のモデルでは出力サイズを確認して変更してください。[OllamaのOpenAI互換API](https://docs.ollama.com/api/openai-compatibility)も参照してください。
+
+#### LM Studio
+
+[LM Studio](https://lmstudio.ai/)で埋め込みモデルをダウンロードして読み込み、DeveloperからローカルAPIサーバーを起動します。通常のポートは`1234`ですが、サーバーに表示されたアドレスを使ってください。モデルの正確な識別子を取得します。
+
+```sh
+curl --fail-with-body http://localhost:1234/v1/models
+```
+
+その識別子とモデルの出力次元数を設定します。
+
+```yaml
+YORISHIRO_EMBEDDING_PROVIDER: openai
+YORISHIRO_EMBEDDING_BASE_URL: http://localhost:1234/v1
+YORISHIRO_EMBEDDING_MODEL: <embedding-model-id>
+YORISHIRO_EMBEDDING_API_KEY: ""
+YORISHIRO_EMBEDDING_DIMENSIONS: "<model-output-dimensions>"
+YORISHIRO_EMBEDDING_SEND_DIMENSIONS_PARAM: "false"
+```
+
+2つのプレースホルダーを置き換えてください。LM StudioのAPI認証を有効にしている場合は、空のキーではなくトークンを指定します。Ollamaのcurl例のポートとモデルを変更し、必要ならBearerヘッダーを付けて動作を確認します。[LM Studioの埋め込みAPI](https://lmstudio.ai/docs/developer/openai-compat/embeddings)も参照してください。
+
+#### 外部APIやほかのOpenAI互換サーバー
+
+たとえばOpenAIの`text-embedding-3-small`は1536次元のベクトルを返せます。
+
+```yaml
+YORISHIRO_EMBEDDING_PROVIDER: openai
+YORISHIRO_EMBEDDING_BASE_URL: https://api.openai.com/v1
+YORISHIRO_EMBEDDING_MODEL: text-embedding-3-small
+YORISHIRO_EMBEDDING_API_KEY: ${EMBEDDING_API_KEY}
+YORISHIRO_EMBEDDING_DIMENSIONS: "1536"
+YORISHIRO_EMBEDDING_SEND_DIMENSIONS_PARAM: "true"
+```
+
+Composeではデプロイ環境の秘密情報の管理方法で`EMBEDDING_API_KEY`を渡し、値をコミットしないでください。外部サービスには埋め込み対象の本文が送られ、リクエストに料金がかかる場合があります。vLLMなどでも、埋め込みモデル、URL、認証情報、出力サイズをそろえます。チャット補完のエンドポイントだけでは使えません。
+
+YorishiroはベースURLの末尾に`/embeddings`を追加します。サービスが必要とする場合は`/v1`を含めますが、`/embeddings`自体は含めません。この例は`/v1/embeddings`を使い、Ollama独自の`/api/embed`は使いません。
+
+#### 設定を反映する
+
+Composeでは選んだ環境変数を既存の`x-yorishiro.environment`に追加し、データベースやキューの設定は残してください。`docker compose up -d`でサービスを新しい設定で作り直します。`docker compose restart`だけでは環境変数の変更は反映されません。
+
+OllamaやLM StudioがDockerのホストで動く場合は、`localhost`を`host.docker.internal`に変えます。LinuxのDocker Engineでは`x-yorishiro`に次も追加します。
+
+```yaml
+extra_hosts:
+  - "host.docker.internal:host-gateway"
+```
+
+モデルのサーバーはループバックだけでなく、コンテナから接続できるアドレスで待ち受ける必要があります。Ollamaの`OLLAMA_HOST`やLM Studioのネットワーク公開設定を使い、ファイアウォールで接続元を制限してください。別のComposeサービスなら、そのサービス名とコンテナ内のポートを使います。
+
+パッケージでは`production.yaml`の既存の`settings.embedding`を、環境変数名ではなく設定の項目名で編集します。同じホストのOllamaなら次のとおりです。
+
+```yaml
+settings:
+  embedding:
+    provider: openai
+    base_url: http://localhost:11434/v1
+    model: nomic-embed-text
+    api_key: ""
+    dimensions: 768
+    send_dimensions_param: false
+```
+
+ファイル全体を置き換えたり、ほかの`settings`を削除したりせず、既存の設定に反映してください。パッケージの4サービスを再起動します。`yorishiro.env`は不要です。既存の埋め込みがある場合は次のモデル変更手順に従い、検索と埋め込みワーカーのログを確認してください。
+
+### 埋め込みモデルを変更する
+
+プロバイダー、モデル、文書の接頭辞を変更する前にバックアップを取ってください。新しい設定で再起動し、埋め込みワーカーとスケジューラーを動かしておきます。既存の埋め込みに使ったモデルや文書の接頭辞が現在の設定と異なる場合、Yorishiroは再インデックスを予約します。`YORISHIRO_EMBEDDING_QUERY_INSTRUCTION`だけを変更した場合は、保存済みの埋め込みを作り直す必要はありません。
+
+手動で全件を再インデックスする場合は、対象のワークスペースを確認してからアシスタントに`reindex_workspace`を依頼してください。
+
+再インデックス中は、RESTの検索は`503`、MCPの検索はツールエラー`backend_unavailable`を返します。正常に完了すると検索を再開できます。インポート後やプロバイダーの障害後に埋め込みが不足する場合は、原因を直してから`yorishiro task resync_embeddings workspace_id:<uuid>`を実行してください。
+
+### 検索までの待ち時間
+
+保存や更新をした項目が類似検索に出るまで時間がかかる場合があります。IDを指定した取得はできます。時間内に検索文の埋め込みを作れない場合はエラーになり、テキスト検索には切り替わりません。
+
+待ち時間は`production.yaml`の`settings.embedding.query_timeout_ms`で設定します。既定値は`15000`で、`1`〜`120000`を指定できます。`YORISHIRO_REQUEST_TIMEOUT_MS`はこの値より大きくしてください。延長する前にワーカーのログとプロバイダーへの接続を確認してください。
+
+### PostgreSQLでの検索の速さ
+
+PostgreSQLでは埋め込みが2,000件に達すると、スケジューラーが作る検索索引の対象になります。索引の有無にかかわらず、検索は最大1,000件の候補を選び、フィールド条件は候補の選択後に適用されるため、条件付きの検索でも一致する項目が漏れることがあります。SQLiteは厳密なベクトル距離で候補を選びます。
+
+## ワーカーとキュー
+
+保存したメモが検索に出るまでの処理やインポートは、サーバー上のワーカーが担当します。通常の利用では自分で起動する必要はありません。処理が進まない場合は運用者に確認してください。以下は自分でサーバーを運用する方向けの手順です。
+
+[Composeの例](/wiki/ja/installation/docker-compose/)や[パッケージ](/wiki/ja/installation/packages/)を使う場合は、4つのサービスを起動してください。個人利用では専用のワーカープールは不要です。
+
+### プロセス
+
+| サービス               | コマンド                                        | 担当する処理                                     |
+| ---------------------- | ----------------------------------------------- | ------------------------------------------------ |
+| サーバー               | `yorishiro start`                               | APIとMCPのリクエスト                             |
+| 埋め込みワーカー       | `yorishiro start --worker=worker-target:shared` | 埋め込みの更新、検索文の埋め込み、再インデックス |
+| アプリケーションジョブ | `yorishiro start --worker=job-target:shared`    | インポート、デフォルト値の補完、取り消し         |
+| スケジューラー         | `yorishiro scheduler`                           | 回復、検索用索引のメンテナンス、定期処理         |
+
+2種類のワーカーは別々のプロセスで動かします。1つのコマンドに`worker-target:*`と`job-target:*`を混在させないでください。対象のない`--worker`、`--all`、`--server-and-worker`は使えません。
+
+すべてのサービスでデータベース、キュー、処理に必要なプロバイダーの設定をそろえてください。データベースかキューがSQLiteなら、同じホストで同じファイルの絶対パスを使います。別マシンのワーカーにはPostgreSQLのデータベースと、PostgreSQLかValkeyのキューが必要です。
+
+### 索引の定期メンテナンス
+
+スケジューラーは`embedding_index_maintenance`タスクを実行し、PostgreSQLでワークスペースごとの検索用索引を作成・削除します。SQLiteでは何もしません。詳しくは[PostgreSQLでの検索の速さ](/wiki/ja/configuration/#postgresqlでの検索の速さ)を参照してください。
+
+スケジューラーは`reindex_scheduler`（実行時期になった再インデックスの開始）、`recover_worker_dispatches`（中断したディスパッチの回復）、`purge_audit_events`、`purge_expired_sessions`（10分ごと）、`purge_query_embeddings`も実行します。各スケジュールは[productionの設定](/wiki/ja/configuration/#製品の設定ファイル)を参照してください。以前の`YORISHIRO_REINDEX_SCHEDULE`変数はなくなりました。
+
+`recover_worker_dispatches`は索引のメンテナンスを実行しません。このタスクを名前で指定したスケジュールには、`embedding_index_maintenance`のジョブが別に必要です。
+
+### ワーカーの対象
+
+Enterpriseのワークスペースに専用の処理能力を割り当てたい場合だけ変更します。対象はワーカーが処理する仕事を指定するもので、ワーカーを自動起動する設定ではありません。
+
+| プール        | 埋め込みワーカーの引数                      | アプリケーションジョブの引数             |
+| ------------- | ------------------------------------------- | ---------------------------------------- |
+| 共有          | `--worker=worker-target:shared`             | `--worker=job-target:shared`             |
+| Official      | `--worker=worker-target:official`           | `--worker=job-target:official`           |
+| 1つのテナント | `--worker=worker-target:tenant:<tenant-id>` | `--worker=job-target:tenant:<tenant-id>` |
+
+IDには小文字とハイフンで表したテナントのUUIDを使います。ワークスペースのIDではありません。検索文の埋め込みには共有サービスが必要なため、共有ワーカーも残してください。
+
+専用プールを割り当てる前に、次を行います。
+
+1. サーバーと同じ設定で、対応する埋め込みワーカーとアプリケーションジョブを起動します。
+2. サーバーの`settings.worker_targets`に埋め込みの対象を追加し、`worker-target:shared`も残します。productionの`YORISHIRO_WORKER_TARGETS`には`["worker-target:shared","worker-target:official"]`のようなJSON配列を指定できます。
+3. 対象を宣言した設定でサーバーを再起動し、`PUT /api/workspace/worker-class`でワークスペースに割り当てます。[Enterprise設定](/wiki/ja/configuration/#ワークスペースごとのワーカークラス)を参照してください。
+
+この宣言では稼働状態を確認しません。プロセスの監視は別途必要です。割り当てを削除、変更する場合は、新しい処理の受付を止め、古いワーカーの処理が完了してから置き換えてください。
+
+同じ種類の対象なら、カンマで区切って1つのプロセスに指定できます。その場合は処理能力を共有し、対象ごとには確保されません。
+
+### ワーカーの設定
+
+変更する前に[トラブルシューティング](/wiki/ja/operations/queue-start-objectives/)を確認してください。モデルやデータベースに接続できない問題は、ワーカーの数を増やしても解決しません。
+
+| productionの環境変数                 | 既定値                           | 用途                                               |
+| ------------------------------------ | -------------------------------- | -------------------------------------------------- |
+| `YORISHIRO_QUEUE_WORKERS`            | SQLiteキューは`1`、それ以外は`2` | ワーカープロセスごとの同時処理数                   |
+| `YORISHIRO_QUEUE_REAPER_AGE_MINUTES` | `30`                             | 処理中のまま残ったキューの仕事を回収するまでの分数 |
+| `DB_MAX_CONNECTIONS`                 | SQLiteは`10`、PostgreSQLは`100`  | 設定したデータベースプールごとの最大接続数         |
+
+SQLiteとPostgreSQLのキューでは、終了した仕事を、完了・取り消しは7日後、失敗は30日後に削除します。確認は1時間ごとで、待機中と処理中の仕事は削除されません。この期間はYAML設定の`queue.retention`で変更できます。
+
+SQLiteは同時に1つしか書き込めません。同時書き込みが問題になる場合は、ワーカーを増やすよりPostgreSQLを選んでください。Enterpriseでは[同時実行数の制限](/wiki/ja/configuration/#プランポリシーとジョブの制限)も設定できます。
+
+## Enterprise設定
+
+Enterpriseを使うと、外部の認証サービスでのログインや、ワークスペースごとの埋め込みサービスの選択ができます。日常の保存・検索はCommunityと同じです。このページのサーバー設定は運用者に依頼してください。自分で運用する場合はEnterprise（`ee`）のイメージかパッケージを使い、対象の機能に必要なライセンスを設定します。
+
+### ライセンス
+
+productionでは`YORISHIRO_LICENSE_KEY`を指定するか、設定ファイルの`initializers.licence_key`を編集します。有効で期限内のライセンスがなければ、利用できるのは1テナントです。SQLiteはライセンスがあっても1テナントに限られます。
+
+パッケージでは秘密の値を保護した`production.yaml`に書きます。追加の環境ファイルは不要です。[パッケージ](/wiki/ja/installation/packages/#設定)を参照してください。
+
+### OAuth2とOIDCのログイン
+
+認証プロバイダーにYorishiroを登録し、次を設定します。
+
+| productionの環境変数            | 設定ファイルの項目                 |
+| ------------------------------- | ---------------------------------- |
+| `YORISHIRO_OAUTH_ISSUER_URL`    | `initializers.oauth.issuer_url`    |
+| `YORISHIRO_OAUTH_CLIENT_ID`     | `initializers.oauth.client_id`     |
+| `YORISHIRO_OAUTH_CLIENT_SECRET` | `initializers.oauth.client_secret` |
+| `YORISHIRO_OAUTH_REDIRECT_URI`  | `initializers.oauth.redirect_uri`  |
+
+公開するリダイレクトURIを`/auth/oauth/callback`で終わる値として明示し、プロバイダーにも同じURIを登録してください。ローカルのループバックで試す場合を除きHTTPSを使います。既定のリダイレクト先はローカルの試用向けで、待受設定に従います。`HOST`では設定できません。MCPクライアントは引き続きAPIキーを使います。
+
+Webクライアントは`GET /auth/oauth/status`で`enabled: true`を確認し、ブラウザーで`/auth/oauth/authorize`を開きます。成功時、コールバックは`/#access_key=...`へリダイレクトします。クライアントは一時キーをフラグメントから読み取り、URLから取り除いてBearerトークンとして使います。プロバイダーが失敗を返した場合は`/#/login?error=oauth_failed`へ遷移します。
+
+### ワークスペースごとの埋め込みプロバイダー
+
+`PUT /api/workspace/embedding-provider`でワークスペース専用のサービスを指定できます。`base_url`、`model`、`api_key`、モデルの`dimensions`を設定し、`send_dimensions_param`はプロバイダーが必要とする場合だけ使います。設定を読み取ってもAPIキーは返りません。`get_workspace`は、ワークスペースが最初の埋め込みを保存する前も含め、実際に使うモデルと次元数を返します。ワークスペースのプロバイダーの`base_url`が到達できるのはパブリックアドレスだけです。プライベートネットワーク上のモデルサーバーを使うには、そのネットワークを`YORISHIRO_PROVIDER_ALLOWED_NETWORKS`に指定してください（[設定](/wiki/ja/configuration/#リクエストの処理)を参照）。
+
+モデルを変えると検索データの作り直しが必要です。[埋め込み](/wiki/ja/configuration/#埋め込みモデルを変更する)に従い、埋め込みワーカーを起動しておいてください。
+
+### ワークスペースごとのワーカークラス
+
+`PUT /api/workspace/worker-class`の`worker_class`に`shared`、`official`、`tenant_private`を指定します。専用ワーカーを用意していなければ`shared`のままにしてください。
+
+ほかのクラスを選ぶ前に、対象の2種類のワーカーを起動し、サーバーにも埋め込みの経路を宣言します。[ワーカーの対象](/wiki/ja/configuration/#ワーカーの対象)を参照してください。宣言してもワーカーは起動されず、監視もされません。
+
+### テンプレートの更新とスキーマのフォーク
+
+テンプレートに連携するスキーマでは、アシスタントに`list_schema_upstream_changes`、続けて`preview_schema_merge`を依頼します。特にローカルの項目を変更している場合は、`apply_schema_merge`の前に内容を確認してください。競合があると更新は保留のままです。[組み込みテンプレート](/wiki/ja/guides/templates/)を参照してください。
+
+`POST /api/schema-forks`では、同じテナントの別ワークスペースから有効なスキーマをコピーします。コピーは独立した履歴を持ちます。`PUT /api/schema-forks/{fork_id}`で元に追従し直すとローカルの変更が失われる場合があり、その場合は`force=true`が必要です。先に差分を確認してください。
+
+### プランポリシーとジョブの制限
+
+プラン別のサービスを運用しなければ`YORISHIRO_PLAN_POLICY_ENABLED=false`のままで構いません。有効にするとワークスペース、エンティティ、同時処理数のプラン制限が適用されます。
+
+プラン別の制限にはEEと現在有効で認証済みのライセンス、`YORISHIRO_PLAN_POLICY_ENABLED=true`が必要です。利用するプランは認識できる有効なサーバーのライセンスプラン、テナントの課金プラン、Freeの順に選ばれます。手動の上限も設定されている場合は、プランの上限と比べて厳しい方が適用されます。Stripeとの連携で手動上限が上書きされることはありません。プランの制限を無効にしても、認証や明示的な運用上限は引き続き必要です。
+
+| productionの環境変数                          | 既定値   | 制限                                                 |
+| --------------------------------------------- | -------- | ---------------------------------------------------- |
+| `YORISHIRO_WORKER_CLASS_SHARED_LIMIT`         | `1`      | 共有の同時処理数                                     |
+| `YORISHIRO_WORKER_CLASS_TENANT_PRIVATE_LIMIT` | `1`      | テナントごとの専用処理数                             |
+| `YORISHIRO_WORKER_OFFICIAL_LIMIT`             | プラン別 | Officialの同時処理数。Freeは`1`、Proは`4`、Teamは`8` |
+
+明示する値は正の整数です。ワーカーの起動数やプロバイダーの処理能力は増えません。設定ファイルでは`initializers.plan_policy_enabled`と`initializers.worker_admission`を使います。
+
+Stripeと連携する場合は`YORISHIRO_STRIPE_WEBHOOK_SECRET`、`YORISHIRO_STRIPE_PRICE_PRO`、`YORISHIRO_STRIPE_PRICE_TEAM`、または対応する`initializers.stripe`の項目を設定します。Webhookの秘密の値は公開しないでください。
+
+### MCPによる管理
+
+上のREST操作にはMCPツールもあります。プロバイダーとワーカークラスの設定(`update_workspace_embedding_provider`、`update_workspace_worker_class`)と、スキーマのfork(`create_schema_fork`、`update_schema_fork`)です。[MCPツール](/wiki/ja/reference/mcp-tools/#分野別のツール)を参照してください。ツールを実行するには、操作に対応するIAM権限と、機能に応じたライセンスが必要です。
 
 ## テナント
 
@@ -93,7 +394,7 @@ CommunityとライセンスのないEnterpriseは1テナントです。有効な
 | `DB_AUTO_MIGRATE`    | `true`  | 起動時にデータベースのマイグレーションを適用。複数のインスタンスを動かす場合や、マイグレーションを別の手順で行う場合は`false` |
 | `DB_LOGGING`         | `false` | SQL文をログに出力                                                                                                             |
 
-忙しい瞬間に呼び出しが失敗しないよう、これらの既定値は引き上げられています。PostgreSQLでは1プロセスが2つのプール（identityとtenant）を開き、それぞれ最大`DB_MAX_CONNECTIONS`まで使うため、データベースの接続数の上限に余裕を持たせてください。SQLiteの書き込み競合は`503`で返ります。負荷ガードが解除するのは自身が有効にしたメンテナンスだけで、運用者が設定したメンテナンスのロックは残ります。
+PostgreSQLでは1プロセスが2つのプール（identityとtenant）を開き、それぞれ最大`DB_MAX_CONNECTIONS`まで使うため、データベースの接続数の上限に余裕を持たせてください。SQLiteの書き込み競合は`503`で返ります。負荷ガードが解除するのは自身が有効にしたメンテナンスだけで、運用者が設定したメンテナンスのロックは残ります。
 
 ## ログ
 

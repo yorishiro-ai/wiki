@@ -15,7 +15,7 @@ sidebar:
 | rootユーザー           | `POST /auth/root/login`に`email`と`password`を指定                                      |
 | テナントユーザー       | `POST /auth/tenant/login`に`tenant_id`、`user_name`、`password`を指定                   |
 
-新規登録ではテナントとrootユーザーが作成されます。`resource_tags`の`Name`タグは、テナントとrootユーザーの表示名になります。ログインに成功すると、一時的な`access_key`と`expires_in`が返されます。テナントユーザーは`duration_seconds`（`900`〜`129600`、既定は`43200`）を指定できます。rootのサインインは1時間有効です。接続し続けるクライアントには長期キーを発行してください。[アクセスキー](/wiki/ja/guides/api-keys/)を参照してください。ワークスペースの作成と接続は[初回起動](/wiki/ja/installation/first-run/)を参照してください。
+新規登録ではテナントとrootユーザーが作成されます。`resource_tags`の`Name`タグは、テナントとrootユーザーの表示名になります。ログインに成功すると、一時的な`access_key`と`expires_in`が返されます。有効期間と長期キーについては[アクセスキー](/wiki/ja/guides/api-keys/)を参照してください。ワークスペースの作成と接続は[初回起動](/wiki/ja/installation/first-run/)を参照してください。
 
 ## ユーザーを追加する
 
@@ -35,4 +35,4 @@ sidebar:
 
 - `delete_user`はテナントユーザーを削除し、そのユーザーのキーを失効させます。テナント内の操作ではrootユーザーを削除できません。
 - サーバー全体の管理とテナントの完全削除は、サーバー運用者の作業です。[テナントの廃止](/wiki/ja/operations/tenant-retirement/)を参照してください。
-- MCPの操作は[MCPツール一覧](/wiki/ja/reference/mcp-tools/)、RESTの操作は[REST APIリファレンス](/wiki/ja/reference/rest-api/)で確認してください。
+- MCPの操作は[MCPツール一覧](/wiki/ja/reference/mcp-tools/)、RESTの操作はインストール先が提供するAPIドキュメント（`/docs`）で確認してください。有効化は[設定](/wiki/ja/configuration/#リクエストの処理)の`YORISHIRO_DOCS_ENABLED`です。

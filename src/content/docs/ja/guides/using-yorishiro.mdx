@@ -27,7 +27,7 @@ sidebar:
 
 > Yorishiroから、1週間の予定を整理する方法を探してください。
 
-`search_entities`は[意味による検索](/wiki/ja/reference/mcp-tools/#意味による検索)を行います。`index.indexing`が`true`なら埋め込みを待っているため、結果が一部の可能性があります。`index.has_failed_embeddings`が`true`なら、ワークスペース内の一部の項目が埋め込みに失敗し、意味による検索に出てきません。[意味による検索](/wiki/ja/reference/mcp-tools/#意味による検索)と[埋め込みの設定](/wiki/ja/configuration/embedding/)を参照してください。`false`でも不足が疑われるときは、一覧やUUIDで確認してください。一覧は`limit`を省略すると全件を返します。
+`search_entities`は[意味による検索](/wiki/ja/reference/mcp-tools/#意味による検索)を行います。`index.indexing`が`true`なら埋め込みを待っているため、結果が一部の可能性があります。`index.has_failed_embeddings`が`true`なら、一部の項目が埋め込みに失敗し、意味による検索に出てきません。[意味による検索](/wiki/ja/reference/mcp-tools/#意味による検索)を参照してください。`false`でも不足が疑われるときは、一覧やUUIDで確認してください。一覧は`limit`を省略すると全件を返します。
 
 保存する値はスキーマの項目の形式（`date`など）に合っている必要があります。合わない書き込みは拒否されます。
 
@@ -52,6 +52,12 @@ sidebar:
 > この2つのメモをreferencesでつないでください。そのあと、最初のメモに関連する情報を見せてください。
 
 `general-notes`には`references`というリレーションが含まれます。操作には`create_relation`と`recall_entity_context`を使います。テンプレートごとに名前が異なるため、ほかのテンプレートでは先にスキーマを確認してください。
+
+## スキーマ変更後に不足する項目を補完する
+
+スキーマを変更すると、以前のバージョンで保存した項目に、現在のバージョンが定義する項目が足りない場合があります。アシスタントに`get_entity_drift`を使ってもらうと、不足している項目と、それぞれが必須かどうかが分かります。値は項目の内容から判断し、保存前に提示してもらってください。`update_entity`は項目全体を置き換えるため、新しい値だけでなく既存の項目もすべて含めます。
+
+MCPのプロンプトに対応したクライアントでは、同じ手順を`fill_missing_fields`として選べます。提案された値を確認してから保存してください。`fill_entity_defaults`などのスキーマ変更ジョブにはアプリケーションジョブのワーカーが必要です。[ワーカーとキュー](/wiki/ja/configuration/#ワーカーとキュー)を参照してください。
 
 ## 以前の状態を残す
 
