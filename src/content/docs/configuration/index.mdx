@@ -93,7 +93,7 @@ A workspace provider `base_url` may reach public addresses only. List private ne
 | `DB_AUTO_MIGRATE`    | `true`  | Apply database migrations at start. Set `false` when you run several instances or migrate as a separate release step |
 | `DB_LOGGING`         | `false` | Log SQL statements                                                                                                   |
 
-These were raised so that a busy moment no longer fails a call. On PostgreSQL each process opens two pools (identity and tenant), each up to `DB_MAX_CONNECTIONS`, so allow for that in the database's connection limit. SQLite write contention is reported as `503`. The load guard only clears maintenance that it turned on itself; a maintenance lock set by an operator is left in place.
+On PostgreSQL each process opens two pools (identity and tenant), each up to `DB_MAX_CONNECTIONS`, so allow for that in the database's connection limit. SQLite write contention is reported as `503`. The load guard only clears maintenance that it turned on itself; a maintenance lock set by an operator is left in place.
 
 ## Logging
 

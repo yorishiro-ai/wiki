@@ -45,9 +45,9 @@ Inside Docker, `localhost` means that container, not the host or another service
 
 ### Long documents
 
-Each saved item is embedded as one vector. Yorishiro sends the whole text built from the item's `x-embed` fields in one request, so an item longer than the model's context is rejected by the provider (HTTP 400) and gets no vector. The exact limit depends on the model and its tokenizer. Keep embedded documents within the model's context, split long text into separate items, or use a model with a larger context. The local provider truncates input to `settings.embedding.local_max_sequence_length` (512 tokens by default); an external provider does not truncate.
+Each saved item is embedded as one vector. An item longer than the model's context is rejected by the provider (HTTP 400) and gets no vector; the exact limit depends on the model and its tokenizer. Split long text into separate items or use a model with a larger context.
 
-A failed item is missing from semantic search. `search_entities` reports `index.has_failed_embeddings: true` until the item is embedded successfully or the workspace is reindexed. The embedding worker log includes the provider's response body for a rejected request. After fixing the cause, reindex the workspace or resync the affected item.
+A failed item is missing from semantic search, and `search_entities` reports `index.has_failed_embeddings: true` until it is embedded successfully or the workspace is reindexed. The worker log includes the provider's response body. After fixing the cause, reindex the workspace or resync the affected item.
 
 ### Ollama
 
@@ -155,4 +155,4 @@ Set `settings.embedding.query_timeout_ms` in `production.yaml`. It defaults to `
 
 ## Search speed on PostgreSQL
 
-On PostgreSQL, 2,000 embedded items makes a workspace eligible for scheduled HNSW index creation. With or without that index, PostgreSQL selects at most 1,000 candidates. Candidate selection uses full precision through 2,000 dimensions, normalized half precision from 2,001 through 4,000, and normalized half precision on the first 4,000 dimensions above that. The final ranking uses the original vectors and the content filter applies after candidate selection, so an unindexed scan can also omit matches. SQLite uses exact vector distances for candidate selection without HNSW.
+On PostgreSQL, 2,000 embedded items makes a workspace eligible for the search index that the scheduler creates. With or without that index, search considers at most 1,000 candidates, and the content filter applies after candidate selection, so a filtered search can also omit matches. SQLite uses exact vector distances for candidate selection.
