@@ -16,15 +16,16 @@ sidebar:
 | `game-dev-lore`           | ゲームで共有する設定資料。キャラクター、場所、勢力、アイテム、イベント、用語集の項目、アセット         | character, location, faction, item, event, term, asset                      |
 | `creative-writing`        | 長編の執筆。キャラクター、場所、組織、アイテム、章、シーン、プロットスレッド、イベント                 | character, location, organization, item, chapter, scene, plot_thread, event |
 | `trpg-campaign`           | TRPGキャンペーンの運営。キャラクター、場所、勢力、アイテム、セッション、クエスト、遭遇                 | character, location, faction, item, session, quest, encounter               |
-| `worldbuilding`           | 非推奨。キャラクター、場所、勢力、アイテム                                                             | character, location, faction, item                                          |
+| `agent-memory`            | エージェントの記憶、調査結果、判断、タスク、引き継ぎ                                                   | memory_card, finding, note, decision, task, handoff                         |
+| `content-cms`             | 記事、ページ、カテゴリ、著者                                                                           | article, page, category, author                                             |
+| `learning-journal`        | 講座、トピック、ノート、復習                                                                           | course, topic, note, review                                                 |
+| `meeting-assistant`       | 会議、判断、アクション項目、調査                                                                       | meeting, note, decision, action_item, research, claim, diagram              |
+| `operations-runbook`      | サービス、運用手順、インシデント、変更                                                                 | service, runbook, incident, change                                          |
+| `support-knowledge`       | サポート記事、問い合わせ、製品                                                                         | article, inquiry, product                                                   |
 
 各テンプレートはエンティティ間のリレーションタイプも定義しています。
 
 テンプレートの題名はテナント間で一意ではないため、題名だけでは公式テンプレートを特定できません。題名と作者`Yorishiro`（または所有する`tenant_id`）の組、または`template_id`で特定し、その`template_id`を`create_schema`に指定してください。テナント独自のライブラリにあるテンプレートも同じ一覧に表示されます。使いたいテンプレートのUUIDを指定してください。一覧に公式テンプレートがない場合は、サーバーのログでテンプレートの起動時処理の失敗を確認し、サーバーを再起動してください。保存の前にスキーマを確認し、実際の項目名とリレーションの型を使うよう依頼してください。
-
-## 非推奨のテンプレート
-
-`worldbuilding` は非推奨です。新しく作成する場合は、`creative-writing`、`trpg-campaign`、`game-dev-lore` のいずれかを使ってください。既存のスキーマは変更されません。
 
 ## スキーマのバージョンとarchive
 
@@ -56,6 +57,8 @@ sidebar:
 
 EnterpriseのライセンスとPostgreSQLがあれば、Marketplaceでテナント間でテンプレートを共有できます。`list_marketplace_templates`で掲載を探し、`list_marketplace_versions`で公開版を確認します。特定の版を読むには、`get_marketplace_version`の`template_id`に掲載のUUID、`version`に整数の版番号を指定します。
 
-テナント内のスキーマの有効な版を公開するには、`publish_marketplace_version`の`template_id`に掲載のUUID、`source_schema_name`にスキーマの固定名を指定します。掲載に版を追加する権限と、公開元のワークスペースで有効なスキーマを読む権限が必要です。`source_schema_name`と`definition`はどちらか一方を指定してください。固定名を指定して公開した版には、公開元のテナントUUIDとスキーマの固定名が記録されます。公開元を削除したり同じ名前で作り直したりしても、公開済みの版は変わりません。
+テナント内のスキーマの有効な版を公開するには、`publish_marketplace_version`の`template_id`に掲載のUUID、`source_schema_name`にスキーマの固定名を指定します。掲載に版を追加する権限と、公開元のワークスペースで有効なスキーマを読む権限が必要です。`source_schema_name`と`definition`はどちらか一方を指定してください。`status`の既定値は`draft`で、ほかのテナントは読めません。版を共有するには`stable`か`pre`を指定してください。固定名を指定して公開した版には、公開元のテナントUUIDとスキーマの固定名が記録されます。公開元を削除したり同じ名前で作り直したりしても、公開済みの版は変わりません。
 
 `fork_marketplace_template`で公開版を自分のライブラリにforkできます。ワークスペースのスキーマを作るときは、そのコピーのUUIDを`template_id`に指定します。forkしたテンプレートはロケールを保持します。一覧にはレビュー数、平均評価、コピーされた回数が表示されます。バージョンは公開またはforkの前に検証されます。SQLiteとCommunityにはMarketplaceがありません。
+
+公開範囲は`tenant`（テナント内）、`community`（一覧に掲載）、`unlisted`（一覧に掲載せず、直接リンクで共有）から選びます。掲載用の説明とタグはライブラリ項目とは別に管理します。

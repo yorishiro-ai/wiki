@@ -52,6 +52,8 @@ sudo journalctl -u yorishiro-worker -n 100 --no-pager
 
 IDを指定した取得や一覧をアシスタントに依頼してください。検索データはバックグラウンドで更新されるため、保存成功直後に類似検索できるとは限りません。長く続く場合は埋め込みワーカーのログを確認します。
 
+`list_failed_embeddings`で失敗した項目と理由を確認します。原因を直したら、`retry_failed_embeddings`で失敗分を再投入できます。既定（`include_permanent=false`）で再投入するのは、内容を変えずに再試行して成功する可能性がある失敗だけです。`provider_rejected`や`dimension_mismatch`の原因となるプロバイダー設定を直した場合は、`include_permanent=true`を指定してください。埋め込みを使わずに探すには`mode=keyword`を指定します。
+
 ## インポートなどが待機中のまま
 
 対象環境の設定で`yorishiro task inspect_queue_job job_id:<UUID>`を実行します。キュージョブのUUIDはジョブの状態やワーカーログで確認します。リースがなくても、待機中のワーカーがいないとは限りません。

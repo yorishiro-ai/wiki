@@ -29,6 +29,10 @@ sidebar:
 名前で指定する場合は、`get_workspace`が返す固定の`name`を使います。テナント内では大文字小文字を区別せず一意で、表示用の`Name`タグを変更しても変わりません。
 ポリシーの版を保存すると、名前付きYRNはワークスペースのUUIDを使ったYRNに置き換わります。ワークスペースを削除して同じ名前で作り直しても、保存済みの版は元のUUIDを指したままです。作り直したワークスペースへのアクセスを許可するには、新しいポリシーの版を保存します。
 
+## IAMロールで連携する
+
+OIDCで認証する連携にはIAMロールを使います。`create_role`に`assume_role_policy`、発行元の公開鍵`public_key_pem`、操作を許可する`policy`を指定します。`session_seconds`は3,600〜43,200秒（既定3,600秒）です。ポリシーを追加するには`attach_role_policy`を使います。接続に必要な操作を調べるには、MCPの`recommended_permissions`プロンプトを参照してください。
+
 ## 管理操作の境界
 
 `WorkspaceViewerAccess`はワークスペースとコンテンツの読み取りを、`WorkspaceContributorAccess`はコンテンツの書き込みも許可します。対象のワークスペースを絞るには、カスタムポリシーで対象のYRNを指定してください。

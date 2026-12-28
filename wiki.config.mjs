@@ -1,5 +1,4 @@
-// Single place that defines the wiki structure, used by astro.config.mjs and scripts/.
-// To add a section, add one entry to `groups`.
+// Site settings and sidebar navigation.
 
 export const title = "Yorishiro Wiki";
 export const description = "User guide, configuration, and operations for Yorishiro (依り代).";
@@ -7,7 +6,7 @@ export const site = "https://yorishiro-ai.github.io";
 export const base = "/wiki";
 export const repo = "https://github.com/yorishiro-ai/wiki";
 export const productRepo = "https://github.com/yorishiro-ai/yorishiro";
-export const productVersion = "20261210-1";
+export const productVersion = "20261227-1";
 export const docsDir = "src/content/docs";
 
 // The root locale is served without a URL prefix. Every other locale lives under `/<code>/`.
@@ -18,18 +17,43 @@ export const locales = {
 };
 export const translatedLocales = Object.keys(locales).filter((l) => l !== "root");
 
-// Sidebar sections, in display order. `dir` is the folder under src/content/docs.
-// Pages inside are listed by `sidebar.order` in their frontmatter, then by name.
-export const groups = [
-  { dir: "installation", label: "Installation", translations: { ja: "インストール" } },
-  { dir: "configuration", label: "Configuration", translations: { ja: "設定" } },
-  { dir: "guides", label: "Guides", translations: { ja: "ガイド" } },
-  { dir: "operations", label: "Operations", translations: { ja: "運用" } },
-  { dir: "reference", label: "Reference", translations: { ja: "リファレンス" } },
+export const sidebar = [
+  {
+    label: "For users",
+    translations: { ja: "利用者向け" },
+    items: [
+      { slug: "guides/connect" },
+      { slug: "guides/using-yorishiro" },
+      { slug: "guides/templates" },
+      { slug: "guides/import-export" },
+    ],
+  },
+  {
+    label: "For tenant administrators",
+    translations: { ja: "テナント管理者向け" },
+    items: [
+      { slug: "guides/access-management" },
+      { slug: "guides/api-keys" },
+      { slug: "operations/tenant-retirement" },
+    ],
+  },
+  {
+    label: "For server operators",
+    translations: { ja: "サーバー運用者向け" },
+    items: [
+      {
+        label: "Installation",
+        translations: { ja: "インストール" },
+        items: [{ autogenerate: { directory: "installation" } }],
+      },
+      { slug: "configuration" },
+      { slug: "operations/queue-publisher-cutover" },
+      { slug: "operations/queue-start-objectives" },
+    ],
+  },
+  {
+    label: "Reference",
+    translations: { ja: "リファレンス" },
+    items: [{ autogenerate: { directory: "reference" } }],
+  },
 ];
-
-export const sidebar = groups.map((g) => ({
-  label: g.label,
-  translations: g.translations,
-  items: [{ autogenerate: { directory: g.dir } }],
-}));

@@ -29,6 +29,10 @@ In a custom policy’s `Resource`, use the workspace’s UUID-based YRN or `yrn:
 Use the fixed `name` returned by `get_workspace`. It is unique within the tenant regardless of case and stays the same if you change the `Name` display tag.
 Saving the policy version replaces the named YRN with the workspace’s UUID-based YRN. If you delete the workspace and create another with the same name, the policy version still points to the original UUID. To grant access to the replacement, save a new policy version.
 
+## Use an IAM role for an integration
+
+Use an IAM role for an integration that authenticates through OIDC. Pass its `assume_role_policy`, the issuer’s `public_key_pem`, and its permissions `policy` to `create_role`. Set `session_seconds` between 3,600 and 43,200 seconds (default 3,600). Use `attach_role_policy` to add a policy. The MCP prompt `recommended_permissions` helps identify the actions a client needs.
+
 ## Management boundaries
 
 `WorkspaceViewerAccess` allows workspace and content reads; `WorkspaceContributorAccess` also allows content writes. These policies restrict operations. To restrict the target workspace, use a custom policy with its YRN.

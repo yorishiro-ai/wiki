@@ -27,7 +27,7 @@ Ask the assistant to confirm that the note was saved, and keep its ID so you can
 
 > Search Yorishiro for how I organize my week.
 
-`search_entities` runs [semantic search](/wiki/reference/mcp-tools/#semantic-search). If `index.indexing` is `true`, results may be partial while embeddings are pending. If `index.has_failed_embeddings` is `true`, some items failed to embed and are missing from semantic search; see [semantic search](/wiki/reference/mcp-tools/#semantic-search). If results still seem incomplete, list items or read a known UUID. Lists return all matches unless you pass `limit`.
+Use `search_entities` to find records by meaning (`mode=semantic`) or by words in the data (`mode=keyword`). With `mode=auto`, the service falls back to keyword search when semantic search is unavailable. To browse a large list, use `list_entity_page` and pass its `next_cursor` as the next request’s `cursor`. See the [search reference](/wiki/reference/mcp-tools/#semantic-search).
 
 Saved values must match their schema field formats, such as `date`; a write that does not match is rejected.
 
@@ -39,7 +39,7 @@ Saved values must match their schema field formats, such as `date`; a write that
 
 > Read my Weekly planning note, keep its existing fields, and add that I review priorities on Friday. Show me the change before saving.
 
-`update_entity` replaces the entire entity body. Fields missing from the new body are removed.
+`update_entity` replaces the entire entity body. Use `patch_entity` to change selected fields. Use `bulk_patch_entities` for the same patch across records, or `patch_each_entity` for a different patch per record.
 
 To avoid overwriting someone else's edit, ask:
 
@@ -79,6 +79,6 @@ With versioning enabled, deleting an entity leaves a delete marker: `get_entity`
 
 ## Delete and export
 
-Ask the assistant to identify an item before deleting it with `delete_entity` or `delete_relation`. These tools change stored information, not just the chat history.
+Use `preview_delete_entity` or `preview_delete_entity_version` to check the effect before deleting. Ask the assistant to identify an item before deleting it with `delete_entity` or `delete_relation`. These tools change stored information, not just the chat history.
 
 For moving saved content to another workspace, see [Export and import](/wiki/guides/import-export/). See also the [MCP tool list](/wiki/reference/mcp-tools/) and [Access management](/wiki/guides/access-management/).

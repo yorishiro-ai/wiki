@@ -21,6 +21,10 @@ Temporary and legacy keys use `Bearer <access-key>`. See [key types](/wiki/guide
 
 If the tenant has several workspaces, also set `X-Workspace-Id` to the workspace UUID. With one workspace, it is selected automatically. Selecting a workspace does not grant permission to use it.
 
+## Approve a connection in the browser
+
+For an OAuth-capable MCP client, add the server’s `/mcp` URL after the operator configures [MCP OAuth](/wiki/configuration/#mcp-oauth). Open the authorization page from the client, check the destination and request, and approve it. For clients configured with custom headers, use the method above.
+
 ## Check the connection
 
 Identity and successful reads confirm connectivity, not write readiness. Check the target workspace’s active schema. If you cannot check your write grant, report write permission as unverified. An empty workspace field in caller identity means no explicit selection; unscoped lists can span permitted workspaces, and ID-based operations can resolve their own workspace.
