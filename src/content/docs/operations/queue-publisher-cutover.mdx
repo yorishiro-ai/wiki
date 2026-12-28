@@ -17,9 +17,6 @@ Before updating, read the chosen release's notes and back up your database and c
 
 Record the image or package version alongside the backup. Model files can be downloaded again, but preserving them avoids a large download.
 
-If your installation uses `production.local.yaml`, back up the file and move its settings into `production.yaml` or supported environment variables shared by all four services.
-Remove the overlay from the active configuration directory before starting the new version: startup fails while that file is present.
-
 ## Update Docker Compose
 
 1. Stop clients from submitting new work and let pending jobs finish where possible.
@@ -39,7 +36,7 @@ Check `/_ping` and an authenticated read before resuming clients. If semantic se
 ## Update packages
 
 Stop clients from submitting new work and let pending jobs finish where possible.
-Stop all four services before installing the package, so no process from the old version can use the database while the new version migrates it.
+Stop all four services before installing the package to prevent service connections during database updates.
 
 ```sh
 sudo systemctl stop yorishiro yorishiro-worker yorishiro-jobs yorishiro-scheduler

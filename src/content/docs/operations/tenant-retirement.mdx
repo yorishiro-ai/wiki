@@ -39,6 +39,8 @@ The operator selects the intended installation's configuration and uses the oper
 
 Actual cleanup releases the occupied tenant capacity. It removes API-key history too, but preserves shared user accounts and secret-free retirement records.
 
+To remove only a workspace, use `preview_delete_workspace` to check the affected counts and whether deletion is allowed.
+
 ## Delete an account
 
 Leaving a tenant and deleting an account are different. Removing membership revokes the person's attributed tenant keys; a tenant user's account is deleted with its membership. Tenant administrators cannot delete the root user's account, which may belong to other tenants.

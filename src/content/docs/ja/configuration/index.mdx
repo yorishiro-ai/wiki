@@ -22,17 +22,21 @@ productionの例はこのページに示す環境変数を読み込みます。Y
 
 ## サーバーのアドレス
 
-| productionの環境変数          | 既定値             | 設定する場合                                                                |
-| ----------------------------- | ------------------ | --------------------------------------------------------------------------- |
-| `BINDING`                     | `localhost`        | ホストやコンテナの外から接続する場合は`0.0.0.0`                             |
-| `PORT`                        | `5150`             | 待受ポートを変更する場合                                                    |
-| `HOST`                        | `http://localhost` | 利用者向けの完全なURL。必要ならポートも含めます                             |
-| `YORISHIRO_MCP_ALLOWED_HOSTS` | 未設定             | 限定した待受アドレスを別のホスト名経由で使う場合のMCPホスト名。カンマ区切り |
-| `YORISHIRO_ALLOWED_ORIGINS`   | `[]`               | ブラウザーから許可する接続元をJSON配列で指定                                |
+| productionの環境変数          | 既定値             | 設定する場合                                          |
+| ----------------------------- | ------------------ | ----------------------------------------------------- |
+| `BINDING`                     | `localhost`        | ホストやコンテナの外から接続する場合は`0.0.0.0`       |
+| `PORT`                        | `5150`             | 待受ポートを変更する場合                              |
+| `HOST`                        | `http://localhost` | 利用者向けの完全なURL。必要ならポートも含めます       |
+| `YORISHIRO_MCP_ALLOWED_HOSTS` | `[]`               | 許可するMCPホスト名をJSON配列で指定。空ならすべて許可 |
+| `YORISHIRO_ALLOWED_ORIGINS`   | `[]`               | ブラウザーから許可する接続元をJSON配列で指定          |
 
 `HOST`は待受アドレスを変更しません。[Dockerの例](/wiki/ja/installation/docker-compose/)では`BINDING=0.0.0.0`と`HOST=http://localhost:5150`を明示しています。
 
 別のオリジンのブラウザークライアントには`YORISHIRO_ALLOWED_ORIGINS`を`["https://assistant.example.com"]`のように設定します。MCPのホスト名検証とは別の設定で、APIキーの代わりにはなりません。`0.0.0.0`や`::`で待ち受ける場合は任意のMCP Hostを受け付けます。限定したアドレスではループバック、待受アドレス、明示的に許可したホストを受け付けます。
+
+## MCP OAuth
+
+ブラウザーでのMCP接続を有効にするには、公開オリジンを`YORISHIRO_MCP_OAUTH_ORIGIN`に設定します。パスは含めません。`YORISHIRO_MCP_OAUTH_CLIENTS`には、追加のコールバックを`[{"name":"example","url":"https://example.com/callback"}]`の形式で指定します。`YORISHIRO_MCP_OAUTH_CLIENTS_EXCLUSIVE=true`では、この一覧のコールバックだけを許可します。接続手順は[アシスタントを接続する](/wiki/ja/guides/connect/)を参照してください。
 
 ## データベースとキュー
 
@@ -206,7 +210,7 @@ settings:
 
 ### 埋め込みモデルを変更する
 
-プロバイダー、モデル、文書の接頭辞を変更する前にバックアップを取ってください。新しい設定で再起動し、埋め込みワーカーとスケジューラーを動かしておきます。既存の埋め込みに使ったモデルや文書の接頭辞が現在の設定と異なる場合、Yorishiroは再インデックスを予約します。`YORISHIRO_EMBEDDING_QUERY_INSTRUCTION`だけを変更した場合は、保存済みの埋め込みを作り直す必要はありません。
+プロバイダー、モデル、文書の接頭辞を変更する前にバックアップを取ってください。新しい設定で再起動し、埋め込みワーカーとスケジューラーを動かしておきます。既存の埋め込みに使った接続先、モデル、文書の接頭辞が現在の設定と異なる場合、Yorishiroは再インデックスを予約します。`YORISHIRO_EMBEDDING_QUERY_INSTRUCTION`だけを変更した場合は、保存済みの埋め込みを作り直す必要はありません。
 
 手動で全件を再インデックスする場合は、対象のワークスペースを確認してからアシスタントに`reindex_workspace`を依頼してください。
 
@@ -245,7 +249,7 @@ PostgreSQLでは埋め込みが2,000件に達すると、スケジューラー�
 
 スケジューラーは`embedding_index_maintenance`タスクを実行し、PostgreSQLでワークスペースごとの検索用索引を作成・削除します。SQLiteでは何もしません。詳しくは[PostgreSQLでの検索の速さ](/wiki/ja/configuration/#postgresqlでの検索の速さ)を参照してください。
 
-スケジューラーは`reindex_scheduler`（実行時期になった再インデックスの開始）、`recover_worker_dispatches`（中断したディスパッチの回復）、`purge_audit_events`、`purge_expired_sessions`（10分ごと）、`purge_query_embeddings`も実行します。各スケジュールは[productionの設定](/wiki/ja/configuration/#製品の設定ファイル)を参照してください。以前の`YORISHIRO_REINDEX_SCHEDULE`変数はなくなりました。
+スケジューラーは`reindex_scheduler`（実行時期になった再インデックスの開始）、`recover_worker_dispatches`（中断したディスパッチの回復）、`purge_audit_events`、`purge_expired_sessions`（10分ごと）、`purge_query_embeddings`、`purge_oauth_clients`、`purge_queue_lifecycles`も実行します。各スケジュールは[productionの設定](/wiki/ja/configuration/#製品の設定ファイル)を参照してください。
 
 `recover_worker_dispatches`は索引のメンテナンスを実行しません。このタスクを名前で指定したスケジュールには、`embedding_index_maintenance`のジョブが別に必要です。
 
@@ -275,11 +279,11 @@ IDには小文字とハイフンで表したテナントのUUIDを使います�
 
 変更する前に[トラブルシューティング](/wiki/ja/operations/queue-start-objectives/)を確認してください。モデルやデータベースに接続できない問題は、ワーカーの数を増やしても解決しません。
 
-| productionの環境変数                 | 既定値                           | 用途                                               |
-| ------------------------------------ | -------------------------------- | -------------------------------------------------- |
-| `YORISHIRO_QUEUE_WORKERS`            | SQLiteキューは`1`、それ以外は`2` | ワーカープロセスごとの同時処理数                   |
-| `YORISHIRO_QUEUE_REAPER_AGE_MINUTES` | `30`                             | 処理中のまま残ったキューの仕事を回収するまでの分数 |
-| `DB_MAX_CONNECTIONS`                 | SQLiteは`10`、PostgreSQLは`100`  | 設定したデータベースプールごとの最大接続数         |
+| productionの環境変数                 | 既定値                           | 用途                                                                                     |
+| ------------------------------------ | -------------------------------- | ---------------------------------------------------------------------------------------- |
+| `YORISHIRO_QUEUE_WORKERS`            | SQLiteキューは`1`、それ以外は`2` | ワーカープロセスごとの同時処理数                                                         |
+| `YORISHIRO_QUEUE_REAPER_AGE_MINUTES` | `30`                             | 処理中のまま残ったキューの仕事を回収するまでの分数                                       |
+| `DB_MAX_CONNECTIONS`                 | `10`                             | プールごとの最大接続数。配布Composeとsystemdではワーカーとスケジューラーに個別の値を指定 |
 
 SQLiteとPostgreSQLのキューでは、終了した仕事を、完了・取り消しは7日後、失敗は30日後に削除します。確認は1時間ごとで、待機中と処理中の仕事は削除されません。この期間はYAML設定の`queue.retention`で変更できます。
 
@@ -306,7 +310,7 @@ productionでは`YORISHIRO_LICENSE_KEY`を指定するか、設定ファイル�
 | `YORISHIRO_OAUTH_CLIENT_SECRET` | `initializers.oauth.client_secret` |
 | `YORISHIRO_OAUTH_REDIRECT_URI`  | `initializers.oauth.redirect_uri`  |
 
-公開するリダイレクトURIを`/auth/oauth/callback`で終わる値として明示し、プロバイダーにも同じURIを登録してください。ローカルのループバックで試す場合を除きHTTPSを使います。既定のリダイレクト先はローカルの試用向けで、待受設定に従います。`HOST`では設定できません。MCPクライアントは引き続きAPIキーを使います。
+公開するリダイレクトURIを`/auth/oauth/callback`で終わる値として明示し、プロバイダーにも同じURIを登録してください。ローカルのループバックで試す場合を除きHTTPSを使います。既定のリダイレクト先はローカルの試用向けで、待受設定に従います。`HOST`では設定できません。
 
 Webクライアントは`GET /auth/oauth/status`で`enabled: true`を確認し、ブラウザーで`/auth/oauth/authorize`を開きます。成功時、コールバックは`/#access_key=...`へリダイレクトします。クライアントは一時キーをフラグメントから読み取り、URLから取り除いてBearerトークンとして使います。プロバイダーが失敗を返した場合は`/#/login?error=oauth_failed`へ遷移します。
 
@@ -364,14 +368,14 @@ CommunityとライセンスのないEnterpriseは1テナントです。有効な
 
 ## プロキシの背後でのクライアントアドレス
 
-サーバーはログインの制限、ネットワークの許可リスト、監査記録に呼び出し元のアドレスを使います。既定では転送ヘッダーを無視する（`YORISHIRO_CLIENT_IP_SOURCE=ConnectInfo`）ため、リバースプロキシの背後ではすべての呼び出し元がプロキシに見えます。Yorishiroの前に信頼できるプロキシがちょうど1台ある場合は、そのプロキシが設定するヘッダー（`RightmostXForwardedFor`、`CfConnectingIp`、`XRealIp`のいずれか）を`YORISHIRO_CLIENT_IP_SOURCE`に指定します。クライアントがYorishiroへ直接接続できる場合は設定しないでください。アドレスを偽装されるおそれがあります。IPv6の呼び出し元は制限の集計時にネットワーク単位でまとめられます。
+既定の`YORISHIRO_CLIENT_IP_SOURCE=ConnectInfo`は直接の接続元を使います。転送ヘッダーを使う場合は、`YORISHIRO_TRUSTED_PROXIES`に信頼するプロキシのCIDRをJSON配列で設定し、`YORISHIRO_CLIENT_IP_SOURCE`で`RightmostXForwardedFor`、`CfConnectingIp`、`XRealIp`のいずれかを選びます。リストにない接続元の転送ヘッダーは無視します。
 
 ## リクエストの処理
 
 | productionの環境変数                  | 既定値    | 意味                                                                                           |
 | ------------------------------------- | --------- | ---------------------------------------------------------------------------------------------- |
 | `YORISHIRO_BODY_LIMIT`                | `2000000` | リクエスト本文の上限（バイト）。インポートのルートは8 MiBまで                                  |
-| `YORISHIRO_COMPRESSION`               | `true`    | クライアントが求めた場合に、32バイト以上のRESTレスポンスをgzip圧縮                             |
+| `YORISHIRO_COMPRESSION`               | `false`   | クライアントが求めた場合に、32バイト以上のRESTレスポンスをgzip圧縮                             |
 | `YORISHIRO_REQUEST_TIMEOUT_MS`        | `150000`  | 最初のレスポンスバイトまでに許す時間。検索の待ち時間より大きくします                           |
 | `YORISHIRO_DOCS_ENABLED`              | `false`   | APIドキュメントのページを配信                                                                  |
 | `YORISHIRO_MCP_SSE_KEEP_ALIVE`        | `15`      | MCPのイベントストリームでkeep-aliveを送る間隔（秒）                                            |
@@ -382,6 +386,8 @@ CommunityとライセンスのないEnterpriseは1テナントです。有効な
 | `YORISHIRO_DB_LOAD_GUARD_THRESHOLD`   | `0`       | 持続するとread-onlyのメンテナンスを有効にするPostgreSQLの接続数。`0`で無効                     |
 
 ワークスペースのプロバイダーの`base_url`が到達できるのはパブリックアドレスだけです。自前のモデルサーバーなどプライベートネットワークは`YORISHIRO_PROVIDER_ALLOWED_NETWORKS`に指定します。サーバーはレスポンスにセキュリティヘッダー（`Strict-Transport-Security`、`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`）を付けます。
+
+署名付きリクエストで使う認証情報のシークレットを保存するには、`YORISHIRO_CREDENTIAL_SECRET_KEY`に32バイトの鍵をBase64で設定します。すべてのサービスで同じ値を使い、データベースと合わせて保護されたバックアップに保存してください。
 
 ## データベース接続の待ち時間
 

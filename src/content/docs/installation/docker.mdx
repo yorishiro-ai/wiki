@@ -45,7 +45,7 @@ Keep all four containers running. Continue with [First run](/wiki/installation/f
 
 The example uses SQLite. All containers share the data volume; only the embedding worker needs the model volume. Do not delete the data volume when replacing containers.
 
-For PostgreSQL, set the same `DATABASE_URL` on all four containers. For a Valkey queue, also set `YORISHIRO_QUEUE_KIND=Redis` and `QUEUE_URL` on all four. The [Compose guide](/wiki/installation/docker-compose/#postgresql-and-valkey) includes a complete example with database extensions.
+For PostgreSQL, set the same `DATABASE_URL` on all four containers. For a Valkey queue, also set `YORISHIRO_QUEUE_KIND=Redis` and `QUEUE_URL` on all four. The [Compose guide](/wiki/installation/docker-compose/#postgresql-and-valkey) shows how to prepare the database.
 
 The image reads `/app/config/production.yaml`. Mount a complete configuration there if needed. A replacement file is not merged with the image's file. Set `HOST` to the URL your users connect to; `BINDING=0.0.0.0` lets the published port reach the server inside the container.
 

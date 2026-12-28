@@ -22,17 +22,21 @@ A replacement `production.yaml` must be complete. Without it, the built-in confi
 
 ## Server address
 
-| Production variable           | Default            | Set it when                                                                                          |
-| ----------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------- |
-| `BINDING`                     | `localhost`        | Use `0.0.0.0` to accept connections from outside the host or container                               |
-| `PORT`                        | `5150`             | You need another listening port                                                                      |
-| `HOST`                        | `http://localhost` | Set the full URL users connect to, including port if needed                                          |
-| `YORISHIRO_MCP_ALLOWED_HOSTS` | Unset              | Add allowed MCP hostnames, comma-separated, when using a restricted listener behind another hostname |
-| `YORISHIRO_ALLOWED_ORIGINS`   | `[]`               | Allow browser clients from exact origins, as a JSON array                                            |
+| Production variable           | Default            | Set it when                                                            |
+| ----------------------------- | ------------------ | ---------------------------------------------------------------------- |
+| `BINDING`                     | `localhost`        | Use `0.0.0.0` to accept connections from outside the host or container |
+| `PORT`                        | `5150`             | You need another listening port                                        |
+| `HOST`                        | `http://localhost` | Set the full URL users connect to, including port if needed            |
+| `YORISHIRO_MCP_ALLOWED_HOSTS` | `[]`               | Allowed MCP hosts as a JSON array. Empty accepts every Host.           |
+| `YORISHIRO_ALLOWED_ORIGINS`   | `[]`               | Allow browser clients from exact origins, as a JSON array              |
 
 `HOST` does not change where the server listens. The [Docker examples](/wiki/installation/docker-compose/) explicitly set `BINDING=0.0.0.0` and `HOST=http://localhost:5150`.
 
-For browser clients on another origin, set `YORISHIRO_ALLOWED_ORIGINS`, for example `["https://assistant.example.com"]`. This is separate from MCP hostname validation and does not replace an API key. A wildcard listener (`0.0.0.0` or `::`) accepts any MCP Host; a restricted listener accepts loopback and its bind address plus explicitly allowed hosts.
+For browser clients on another origin, set `YORISHIRO_ALLOWED_ORIGINS`, for example `["https://assistant.example.com"]`. This is separate from MCP hostname validation and does not replace an API key.
+
+## MCP OAuth
+
+To enable browser authorization for MCP clients, set `YORISHIRO_MCP_OAUTH_ORIGIN` to the public origin without a path. To add callbacks, set `YORISHIRO_MCP_OAUTH_CLIENTS` to a JSON list such as `[{"name":"example","url":"https://example.com/callback"}]`. Set `YORISHIRO_MCP_OAUTH_CLIENTS_EXCLUSIVE=true` to allow only callbacks in that list. See [Connect your assistant](/wiki/guides/connect/) for the client steps.
 
 ## Database and queue
 
@@ -206,7 +210,7 @@ Merge this into the existing configuration; do not replace the whole file or rem
 
 ### Change the embedding model
 
-Back up your data before changing the provider, model, or document prefix. Restart with the new settings and keep the embedding worker and scheduler running. If Yorishiro detects that existing embeddings used a different model or document prefix, it schedules a reindex. Changing only `YORISHIRO_EMBEDDING_QUERY_INSTRUCTION` does not require rebuilding saved embeddings.
+Back up your data before changing the provider, model, or document prefix. Restart with the new settings and keep the embedding worker and scheduler running. If Yorishiro detects that existing embeddings used a different endpoint, model, or document prefix, it schedules a reindex. Changing only `YORISHIRO_EMBEDDING_QUERY_INSTRUCTION` does not require rebuilding saved embeddings.
 
 To request a full reindex manually, confirm the target workspace and ask your assistant to use `reindex_workspace`.
 
@@ -245,7 +249,7 @@ Use the same database, queue, and relevant provider settings on every service. I
 
 The scheduler runs the `embedding_index_maintenance` task, which creates and removes per-workspace search indexes on PostgreSQL. It does nothing on SQLite. Details are in [Search speed on PostgreSQL](/wiki/configuration/#search-speed-on-postgresql).
 
-The scheduler also runs `reindex_scheduler` (starts due reindexes), `recover_worker_dispatches` (recovers interrupted dispatches), `purge_audit_events`, `purge_expired_sessions` (every 10 minutes), and `purge_query_embeddings`. See the [production configuration](/wiki/configuration/#production-configuration-file) for each schedule. The old `YORISHIRO_REINDEX_SCHEDULE` variable is gone.
+The scheduler also runs `reindex_scheduler` (starts due reindexes), `recover_worker_dispatches` (recovers interrupted dispatches), `purge_audit_events`, `purge_expired_sessions` (every 10 minutes), and `purge_query_embeddings`, `purge_oauth_clients`, and `purge_queue_lifecycles`. See the [production configuration](/wiki/configuration/#production-configuration-file) for each schedule.
 
 `recover_worker_dispatches` does not run index maintenance. A schedule that runs it by name needs its own `embedding_index_maintenance` job.
 
@@ -275,11 +279,11 @@ One process may serve several targets of the same kind by separating them with c
 
 Change these only after checking [Troubleshooting](/wiki/operations/queue-start-objectives/). Adding workers will not fix an unavailable model or database.
 
-| Production variable                  | Default                               | Use                                              |
-| ------------------------------------ | ------------------------------------- | ------------------------------------------------ |
-| `YORISHIRO_QUEUE_WORKERS`            | `1` for SQLite queues, `2` otherwise  | Concurrent work in each worker process           |
-| `YORISHIRO_QUEUE_REAPER_AGE_MINUTES` | `30`                                  | Recovery age for queue work left in processing   |
-| `DB_MAX_CONNECTIONS`                 | `10` for SQLite, `100` for PostgreSQL | Maximum connections per configured database pool |
+| Production variable                  | Default                              | Use                                                                                                                        |
+| ------------------------------------ | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `YORISHIRO_QUEUE_WORKERS`            | `1` for SQLite queues, `2` otherwise | Concurrent work in each worker process                                                                                     |
+| `YORISHIRO_QUEUE_REAPER_AGE_MINUTES` | `30`                                 | Recovery age for queue work left in processing                                                                             |
+| `DB_MAX_CONNECTIONS`                 | `10`                                 | Maximum connections per pool. The supplied Compose file and systemd units set smaller pools for workers and the scheduler. |
 
 With SQLite and PostgreSQL queues, finished jobs are deleted after 7 days (completed or cancelled) or 30 days (failed), checked hourly; queued and processing jobs are never deleted. These ages are set under `queue.retention` in the YAML configuration.
 
@@ -306,7 +310,7 @@ Register Yorishiro with your identity provider and configure:
 | `YORISHIRO_OAUTH_CLIENT_SECRET` | `initializers.oauth.client_secret` |
 | `YORISHIRO_OAUTH_REDIRECT_URI`  | `initializers.oauth.redirect_uri`  |
 
-Set an explicit public redirect URI ending in `/auth/oauth/callback`, and register exactly that URI with the provider. Use HTTPS except for local loopback testing. The default redirect is only for local testing and follows the configured listener; `HOST` does not configure it. MCP clients still use API keys.
+Set an explicit public redirect URI ending in `/auth/oauth/callback`, and register exactly that URI with the provider. Use HTTPS except for local loopback testing. The default redirect is only for local testing and follows the configured listener; `HOST` does not configure it.
 
 To show a sign-in option, the web client checks `GET /auth/oauth/status` for `enabled: true`. Start the browser flow at `/auth/oauth/authorize`. On success, the callback redirects to `/#access_key=...`. The web client reads the temporary key from the fragment, removes it from the URL, and uses it as a Bearer token. A provider-declared failure redirects to `/#/login?error=oauth_failed`. For sign-in problems, see [Sign-in problems](/wiki/operations/queue-start-objectives/#sign-in-problems).
 
@@ -364,14 +368,14 @@ The values must be positive. The search budget estimates query size. REST return
 
 ## Client address behind a proxy
 
-The server uses the caller's address for the sign-in limit, the network allow-list, and the audit trail. By default it ignores forwarding headers (`YORISHIRO_CLIENT_IP_SOURCE=ConnectInfo`), so behind a reverse proxy every caller looks like the proxy. If exactly one trusted proxy sits in front of Yorishiro, set `YORISHIRO_CLIENT_IP_SOURCE` to the header that proxy sets: `RightmostXForwardedFor`, `CfConnectingIp`, or `XRealIp`. Do not set it when clients can reach Yorishiro directly, because they could then forge their address. IPv6 callers are grouped by network when limits are counted.
+By default, `YORISHIRO_CLIENT_IP_SOURCE=ConnectInfo` uses the direct peer address. To use a forwarded header, set `YORISHIRO_TRUSTED_PROXIES` to a JSON array of trusted proxy CIDRs and choose `RightmostXForwardedFor`, `CfConnectingIp`, or `XRealIp` as the source. The server ignores forwarded headers from other peers.
 
 ## Request handling
 
 | Production variable                   | Default   | Meaning                                                                                                   |
 | ------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------- |
 | `YORISHIRO_BODY_LIMIT`                | `2000000` | Largest request body, in bytes. Import routes allow 8 MiB                                                 |
-| `YORISHIRO_COMPRESSION`               | `true`    | gzip REST responses of 32 bytes or more when the client asks for it                                       |
+| `YORISHIRO_COMPRESSION`               | `false`   | gzip REST responses of 32 bytes or more when the client asks for it                                       |
 | `YORISHIRO_REQUEST_TIMEOUT_MS`        | `150000`  | Time allowed before the first response byte; keep it above the search wait                                |
 | `YORISHIRO_DOCS_ENABLED`              | `false`   | Serve the API documentation pages                                                                         |
 | `YORISHIRO_MCP_SSE_KEEP_ALIVE`        | `15`      | Seconds between keep-alive messages on an MCP event stream                                                |
@@ -382,6 +386,8 @@ The server uses the caller's address for the sign-in limit, the network allow-li
 | `YORISHIRO_DB_LOAD_GUARD_THRESHOLD`   | `0`       | PostgreSQL connection count that, when sustained, turns on read-only maintenance; `0` turns the guard off |
 
 A workspace provider `base_url` may reach public addresses only. List private networks, such as a self-hosted model server, in `YORISHIRO_PROVIDER_ALLOWED_NETWORKS`. The server sets security headers (`Strict-Transport-Security`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`) on responses.
+
+To store credential secrets for signed requests, configure `YORISHIRO_CREDENTIAL_SECRET_KEY` with a base64-encoded 32-byte key. Use the same value across services and keep a protected backup of it with the database backup.
 
 ## Database connection waits
 

@@ -16,15 +16,16 @@ Choose a template that matches what you want to save. Every tenant sees the offi
 | `game-dev-lore`           | Shared canon for a game: characters, locations, factions, items, events, glossary terms, and assets            | character, location, faction, item, event, term, asset                      |
 | `creative-writing`        | Long-form writing: characters, places, organizations, items, chapters, scenes, plot threads, and events        | character, location, organization, item, chapter, scene, plot_thread, event |
 | `trpg-campaign`           | Running a TRPG campaign: characters, locations, factions, items, sessions, quests, and encounters              | character, location, faction, item, session, quest, encounter               |
-| `worldbuilding`           | Deprecated: characters, locations, factions, and items                                                         | character, location, faction, item                                          |
+| `agent-memory`            | Agent memory, findings, decisions, tasks, and handoffs                                                         | memory_card, finding, note, decision, task, handoff                         |
+| `content-cms`             | Articles, pages, categories, and authors                                                                       | article, page, category, author                                             |
+| `learning-journal`        | Courses, topics, notes, and reviews                                                                            | course, topic, note, review                                                 |
+| `meeting-assistant`       | Meetings, decisions, action items, and research                                                                | meeting, note, decision, action_item, research, claim, diagram              |
+| `operations-runbook`      | Services, runbooks, incidents, and changes                                                                     | service, runbook, incident, change                                          |
+| `support-knowledge`       | Support articles, inquiries, and products                                                                      | article, inquiry, product                                                   |
 
 Each template also defines relation types between its entities.
 
 Template titles are not unique across tenants, so a title alone does not identify an official template. Identify it by its title together with the author `Yorishiro` (or the owning `tenant_id`), or by its `template_id`, and pass that `template_id` to `create_schema`. Templates saved in your tenant's own library appear in the same list; pass the UUID of the one you want. If the list has no official templates, check the server log for a failed template start-up step and restart the server. Inspect the schema before saving items so the assistant uses its actual field names and relation types.
-
-## Deprecated template
-
-`worldbuilding` is deprecated. For new work, use `creative-writing`, `trpg-campaign`, or `game-dev-lore`. Existing schemas stay unchanged.
 
 ## Schema versions and archival
 
@@ -59,3 +60,5 @@ With an Enterprise licence and PostgreSQL, the marketplace lets tenants share te
 To publish the active version of a schema in your tenant, call `publish_marketplace_version` with the listing's `template_id` and the schema's fixed name as `source_schema_name`. You need permission to publish on the listing and to read the source workspace's active schema. Give either `source_schema_name` or `definition`. A version published from a named schema includes its source tenant UUID and fixed name. Deleting the schema or creating another with the same name does not change what was already published.
 
 Fork a published version into your library with `fork_marketplace_template`, then use the copy's UUID as `template_id` when creating a workspace schema. A forked template keeps its locale. A listing shows its review count, average rating, and how many times it has been copied. A version is validated before it is published or forked. SQLite and Community have no marketplace.
+
+Set visibility to `tenant` for your tenant, `community` to appear in the marketplace list, or `unlisted` to share by direct link. The marketplace listing has its own description and tags.

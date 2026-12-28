@@ -68,7 +68,7 @@ Use the returned IAM user session key to issue your assistant’s long-term key:
 curl --fail-with-body -X POST http://localhost:5150/api/access-keys \
   -H 'Authorization: Bearer <iam-session-key>' \
   -H 'Content-Type: application/json' \
-  -d '{"resource_tags":{"Name":"my-assistant"},"lifetime":365}'
+  -d '{"resource_tags":{"Name":"my-assistant"}}'
 ```
 
 Save `YORISHIRO_ACCESS_KEY_ID` and `YORISHIRO_SECRET_ACCESS_KEY`; they are shown only once. See [Access keys](/wiki/guides/api-keys/) for key types and lifetimes.

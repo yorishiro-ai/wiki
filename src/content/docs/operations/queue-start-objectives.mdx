@@ -52,6 +52,8 @@ Check the [workspace selection and indexing status](/wiki/reference/mcp-tools/#s
 
 Ask your assistant to retrieve it by ID or list the entities. Search data updates in the background, so a successful save does not mean similarity search is ready immediately. If the delay persists, inspect the embedding worker logs.
 
+Use `list_failed_embeddings` to inspect affected entities and failure reasons. After addressing the cause, use `retry_failed_embeddings` to requeue failed items. To search without embeddings, use `mode=keyword`.
+
 ## Import or other work stays queued
 
 Using the installation’s configuration, run `yorishiro task inspect_queue_job job_id:<UUID>` with the queue job UUID from the job status or worker logs. A missing lease means no worker currently holds the job; it does not rule out an idle worker.

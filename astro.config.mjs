@@ -41,6 +41,7 @@ export default defineConfig({
       description,
       defaultLocale: "root",
       locales,
+      routeMiddleware: "./src/social-preview.ts",
       lastUpdated: true,
       customCss: ["./src/styles/custom.css"],
       editLink: { baseUrl: `${repo}/edit/main/` },
