@@ -15,12 +15,11 @@
     "verify": "pnpm check && pnpm build"
   },
   "dependencies": {
-    "@astrojs/starlight": "0.43.2",
-    "@fontsource-variable/inter": "^5.3.1",
-    "@fontsource-variable/jetbrains-mono": "^5.3.1",
-    "@lunariajs/core": "^0.1.1",
+    "@astrojs/starlight": "0.43.4",
+    "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
     "@lunariajs/starlight": "^0.1.1",
-    "astro": "7.4.14",
+    "astro": "7.5.3",
     "sharp": "^0.35.6",
     "starlight-group-pages": "0.2.1",
     "starlight-kbd": "^0.4.0",
@@ -28,14 +27,14 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "@astrojs/ts-plugin": "^1.11.0",
+    "@astrojs/ts-plugin": "^1.11.1",
     "@types/mdx": "^2.0.14",
-    "oxfmt": "^0.82.0",
-    "oxlint": "^1.97.0",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
     "typescript": "^6.0.3"
   },
   "engines": {
     "node": ">=24"
   },
-  "packageManager": "pnpm@12.15.0"
+  "packageManager": "pnpm@12.31.0"
 }

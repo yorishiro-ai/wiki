@@ -1,5 +1,4 @@
 {
-  "$schema": "./node_modules/@lunariajs/core/config.schema.json",
   "repository": {
     "name": "yorishiro-ai/wiki",
     "branch": "main"
