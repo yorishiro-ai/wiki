@@ -17,6 +17,8 @@ Before updating, read the chosen release's notes and back up your database and c
 
 Record the image or package version alongside the backup. Model files can be downloaded again, but preserving them avoids a large download.
 
+Startup fails if the active configuration directory contains `production.local.yaml`. Back up the file, move its settings into `production.yaml` or environment variables shared by all four services, and remove it from the directory before starting them.
+
 ## Update Docker Compose
 
 1. Stop clients from submitting new work and let pending jobs finish where possible.

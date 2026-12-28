@@ -32,7 +32,7 @@ productionの例はこのページに示す環境変数を読み込みます。Y
 
 `HOST`は待受アドレスを変更しません。[Dockerの例](/wiki/ja/installation/docker-compose/)では`BINDING=0.0.0.0`と`HOST=http://localhost:5150`を明示しています。
 
-別のオリジンのブラウザークライアントには`YORISHIRO_ALLOWED_ORIGINS`を`["https://assistant.example.com"]`のように設定します。MCPのホスト名検証とは別の設定で、APIキーの代わりにはなりません。`0.0.0.0`や`::`で待ち受ける場合は任意のMCP Hostを受け付けます。限定したアドレスではループバック、待受アドレス、明示的に許可したホストを受け付けます。
+別のオリジンのブラウザークライアントには`YORISHIRO_ALLOWED_ORIGINS`を`["https://assistant.example.com"]`のように設定します。MCPのホスト名検証とは別の設定で、APIキーの代わりにはなりません。
 
 ## MCP OAuth
 

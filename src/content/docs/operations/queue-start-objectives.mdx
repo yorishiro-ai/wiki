@@ -52,7 +52,7 @@ Check the [workspace selection and indexing status](/wiki/reference/mcp-tools/#s
 
 Ask your assistant to retrieve it by ID or list the entities. Search data updates in the background, so a successful save does not mean similarity search is ready immediately. If the delay persists, inspect the embedding worker logs.
 
-Use `list_failed_embeddings` to inspect affected entities and failure reasons. After addressing the cause, use `retry_failed_embeddings` to requeue failed items. To search without embeddings, use `mode=keyword`.
+Use `list_failed_embeddings` to inspect affected entities and failure reasons. After addressing the cause, use `retry_failed_embeddings` to requeue failed items. By default (`include_permanent=false`) it queues only failures that can succeed unchanged. After fixing provider settings for `provider_rejected` or `dimension_mismatch`, pass `include_permanent=true`. To search without embeddings, use `mode=keyword`.
 
 ## Import or other work stays queued
 

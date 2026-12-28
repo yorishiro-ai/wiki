@@ -88,7 +88,7 @@ sudoedit /etc/yorishiro/production.yaml
 
 サービスの`yorishiro`ユーザーが読めるようにしてください。この権限なら、ほかのユーザーはパスワードを読めません。既存の設定は編集前にバックアップします。独自のファイルはパッケージの設定を置き換えるため、アップグレード後は新しい例と比較してください。
 
-完全な`production.yaml`を使うか、対応する環境変数を4つのsystemdサービスに同じように設定します。
+完全な`production.yaml`を使うか、対応する環境変数を4つのsystemdサービスに同じように設定します。`/etc/yorishiro/production.local.yaml`があると起動に失敗するため、ファイルで指定する設定は`production.yaml`にまとめてください。
 
 PostgreSQLでは`database.uri`に接続URIを指定します。`database.uri`だけを変えても使われるキューは変わらないため、キューも設定します。`queue.kind: Postgres`と`queue.uri`を追加してください。Valkeyでは代わりに`kind: Redis`と`redis://`または`rediss://`のURIを使います。
 サービスを起動する前に、`database.uri`のログインロールについて[PostgreSQLの拡張とマイグレーションロールの要件](/wiki/ja/installation/docker-compose/#postgresqlとvalkey)を確認してください。

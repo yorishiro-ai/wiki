@@ -43,6 +43,6 @@ description: YorishiroがMCPクライアントに公開するツールの一覧�
 
 ## プロンプト
 
-プロンプトを取得するだけではデータは変わりません。指示に従うと、`design_schema`は`create_schema`でスキーマの版を作成し、`fill_missing_fields`は`get_entity_drift`で違いを調べ、確認後に`update_entity`でエンティティのデータ全体を置き換えます。ツールの呼び出しには通常どおり権限が必要で、監査証跡が残ります。
+プロンプトを取得するだけではデータは変わりません。指示に従うと、`design_schema`は`create_schema`でスキーマの版を作成し、`fill_missing_fields`は`get_entity_drift`で違いを調べ、確認後に変更を適用します。ツールの呼び出しには通常どおり権限が必要で、監査証跡が残ります。
 
 `recommended_permissions`では、`profile`に`memory_operation`または`template_reader`を指定すると、その用途に必要な権限を確認できます。省略すると両方を表示します。
