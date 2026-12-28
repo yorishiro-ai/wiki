@@ -36,7 +36,7 @@ productionの例はこのページに示す環境変数を読み込みます。Y
 
 ## MCP OAuth
 
-ブラウザーでのMCP接続を有効にするには、公開オリジンを`YORISHIRO_MCP_OAUTH_ORIGIN`に設定します。パスは含めません。`YORISHIRO_MCP_OAUTH_CLIENTS`には、追加のコールバックを`[{"name":"example","url":"https://example.com/callback"}]`の形式で指定します。`YORISHIRO_MCP_OAUTH_CLIENTS_EXCLUSIVE=true`では、この一覧のコールバックだけを許可します。接続手順は[アシスタントを接続する](/wiki/ja/guides/connect/)を参照してください。
+ブラウザーでのMCP接続を有効にするには、パスを含まない公開オリジンを`YORISHIRO_MCP_OAUTH_ORIGIN`に設定します。コールバックを追加するには、`YORISHIRO_MCP_OAUTH_CLIENTS`に`[{"name":"example","url":"https://example.com/callback"}]`の形式で指定します。`YORISHIRO_MCP_OAUTH_CLIENTS_EXCLUSIVE=true`を指定すると、この一覧のコールバックだけを許可します。接続手順は[ブラウザーで接続を承認する](/wiki/ja/guides/connect/#ブラウザーで接続を承認する)を参照してください。
 
 ## データベースとキュー
 
@@ -368,7 +368,7 @@ CommunityとライセンスのないEnterpriseは1テナントです。有効な
 
 ## プロキシの背後でのクライアントアドレス
 
-既定の`YORISHIRO_CLIENT_IP_SOURCE=ConnectInfo`は直接の接続元を使います。転送ヘッダーを使う場合は、`YORISHIRO_TRUSTED_PROXIES`に信頼するプロキシのCIDRをJSON配列で設定し、`YORISHIRO_CLIENT_IP_SOURCE`で`RightmostXForwardedFor`、`CfConnectingIp`、`XRealIp`のいずれかを選びます。リストにない接続元の転送ヘッダーは無視します。
+既定の`YORISHIRO_CLIENT_IP_SOURCE=ConnectInfo`では、Yorishiroは直接の接続元のアドレスを使います。転送ヘッダーを使う場合は、信頼するプロキシのCIDRを`YORISHIRO_TRUSTED_PROXIES`にJSON配列で指定し、`YORISHIRO_CLIENT_IP_SOURCE`で`RightmostXForwardedFor`、`CfConnectingIp`、`XRealIp`のいずれかを選びます。Yorishiroはリストにない接続元からの転送ヘッダーを無視します。
 
 ## リクエストの処理
 
@@ -387,7 +387,7 @@ CommunityとライセンスのないEnterpriseは1テナントです。有効な
 
 ワークスペースのプロバイダーの`base_url`が到達できるのはパブリックアドレスだけです。自前のモデルサーバーなどプライベートネットワークは`YORISHIRO_PROVIDER_ALLOWED_NETWORKS`に指定します。サーバーはレスポンスにセキュリティヘッダー（`Strict-Transport-Security`、`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`）を付けます。
 
-署名付きリクエストで使う認証情報のシークレットを保存するには、`YORISHIRO_CREDENTIAL_SECRET_KEY`に32バイトの鍵をBase64で設定します。すべてのサービスで同じ値を使い、データベースと合わせて保護されたバックアップに保存してください。
+署名付きリクエストで使う認証情報のシークレットを保存するには、32バイトの鍵をBase64でエンコードし、`YORISHIRO_CREDENTIAL_SECRET_KEY`に設定します。すべてのサービスで同じ値を使い、その値とデータベースを保護されたバックアップに保存してください。
 
 ## データベース接続の待ち時間
 

@@ -27,7 +27,9 @@ sidebar:
 
 > Yorishiroから、1週間の予定を整理する方法を探してください。
 
-検索には`search_entities`を使います。`mode=semantic`は意味、`mode=keyword`はデータに含まれる単語で検索します。`mode=auto`では、意味による検索を使えない場合にキーワード検索へ切り替えます。大量の項目を一覧するには`list_entity_page`を使い、返された`next_cursor`を次の`cursor`に指定します。詳しくは[検索のリファレンス](/wiki/ja/reference/mcp-tools/#意味による検索)を参照してください。
+検索には`search_entities`を使います。`mode=semantic`は意味で検索し、`mode=keyword`はデータに含まれる単語で検索します。`mode=auto`では、意味による検索を使えない場合にキーワード検索へ切り替わります。
+
+大量の項目を一覧するには`list_entity_page`を使います。次のページを取得するときは、レスポンスの`next_cursor`を次のリクエストの`cursor`に指定します。検索の詳しい仕様は[リファレンス](/wiki/ja/reference/mcp-tools/#意味による検索)を参照してください。
 
 保存する値はスキーマの項目の形式（`date`など）に合っている必要があります。合わない書き込みは拒否されます。
 

@@ -14,12 +14,14 @@ hero:
 
 AIアシスタントをMCPで接続し、用途に合うテンプレートを選んで、情報の保存や検索を依頼します。情報は自分で運用するYorishiroに保存されます。
 
-**Yorishiroを使う方**(サーバーのURLとキーがある)
+## 利用者向け
 
-- [アシスタントを接続](/wiki/ja/guides/connect/)し、[AIアシスタントで使う](/wiki/ja/guides/using-yorishiro/)に進みます。
-- ツールは[MCPツール](/wiki/ja/reference/mcp-tools/)で調べられます。
+管理者からサーバーのURLと認証情報を受け取ったら、[アシスタントを接続](/wiki/ja/guides/connect/)します。接続したら[メモの保存と検索](/wiki/ja/guides/using-yorishiro/)を試したり、保存する情報に合う[テンプレート](/wiki/ja/guides/templates/)を選んだりできます。
 
-**サーバーを運用する方**
+## テナント管理者向け
 
-- [Docker Compose](/wiki/ja/installation/docker-compose/)または[パッケージ](/wiki/ja/installation/packages/)で導入し、[初回セットアップ](/wiki/ja/installation/first-run/)を行います。
-- 設定は[設定](/wiki/ja/configuration/)、問題の対処は[トラブルシューティング](/wiki/ja/operations/queue-start-objectives/)を参照してください。
+テナントのメンバーや権限を管理するには[アクセス管理](/wiki/ja/guides/access-management/)を参照してください。キーの発行や交換は[アクセスキー](/wiki/ja/guides/api-keys/)で確認できます。
+
+## サーバー運用者向け
+
+サーバーを運用する場合は[インストール方法を選び](/wiki/ja/installation/)、[初回セットアップ](/wiki/ja/installation/first-run/)を行います。稼働中のサーバーについては[設定](/wiki/ja/configuration/)、[更新とバックアップ](/wiki/ja/operations/queue-publisher-cutover/)、[トラブルシューティング](/wiki/ja/operations/queue-start-objectives/)を参照してください。

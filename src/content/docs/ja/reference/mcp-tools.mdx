@@ -39,7 +39,7 @@ description: YorishiroがMCPクライアントに公開するツールの一覧�
 
 `search_entities`は1つのワークスペースを検索します。対象が一意に決まらない場合は`workspace_id`にUUIDを指定します。`index.indexing`は埋め込みジョブが待機中であることを示します。`index.has_failed_embeddings`は、ワークスペース内に未解消の文書埋め込み失敗があり、そのエンティティが意味による検索に出てこないことを示します。検索条件に関係なくワークスペース全体の状態を表します。どちらかが`true`なら結果は不完全な可能性があります。原因を直してから、ワークスペースを再インデックスするか対象のエンティティを再同期してください。`false`でも全件が検索対象である保証はありません。不足が疑われる場合は`list_entities`、既知のUUIDなら`get_entity`で確認してください。
 
-`mode`は`semantic`（既定）、`keyword`、`auto`から選びます。`auto`でキーワード検索に切り替わると`search.degraded`に示されます。型の既定フィルターは、型を指定し明示的な`filter`がない場合に適用されます。`search.default_filter_excluded_count`で除外件数を確認し、`default_filter=false`で既定フィルターを外せます。`omit_data=true`で結果からデータ本体を省けます。
+`mode`は`semantic`（既定）、`keyword`、`auto`から選びます。`auto`でキーワード検索に切り替わったかどうかは`search.degraded`で確認できます。型を指定して`filter`を省略すると、その型の既定フィルターが適用されます。既定フィルターで除外した件数は`search.default_filter_excluded_count`に入ります。適用を外すには`default_filter=false`を指定します。`omit_data=true`で結果からデータ本体を省けます。
 
 ## プロンプト
 
