@@ -5,7 +5,7 @@ sidebar:
   order: 6
 ---
 
-アクセスキーは、MCPクライアントやRESTのリクエストが認証に使う情報です。発行先のユーザーとして扱われ、そのユーザーの[IAM権限](/wiki/ja/guides/access-management/)の範囲で操作できます。キーの送り方は[認証方法](/wiki/ja/guides/authentication/)を参照してください。
+アクセスキーはMCPクライアントやRESTのリクエストが認証に使う情報です。発行先のユーザーとして扱われ、そのユーザーの[IAM権限](/wiki/ja/guides/access-management/)の範囲で操作できます。キーの送り方は[認証方法](/wiki/ja/guides/authentication/)を参照してください。
 
 ## キーの種類
 
@@ -33,9 +33,9 @@ curl --fail-with-body -X POST http://localhost:5150/auth/tenant/login \
   -d '{"tenant_id":"<tenant-uuid>","user_name":"<user>","password":"<password>"}'
 ```
 
-rootユーザーは`POST /auth/root/login`に`email`と`password`を送ります。レスポンスには、一度だけ表示されるBearerトークン`access_key`と、秒単位の`expires_in`が含まれます。そのトークンで`POST /auth/logout`を呼ぶと無効になります。
+rootユーザーは`POST /auth/root/login`に`email`と`password`を送ります。レスポンスには一度だけ表示されるBearerトークン`access_key`と、秒単位の`expires_in`が含まれます。そのトークンで`POST /auth/logout`を呼ぶと無効になります。
 
-HTTPSで接続するサーバーでは、`yorishiro login https://<server>`でブラウザーからサインインすることもできます。画面のワンタイムコードを貼り付けると、最長15分有効なBearerトークンが出力されます。
+HTTPSで接続するサーバーでは`yorishiro login https://<server>`でブラウザーからサインインすることもできます。画面のワンタイムコードを貼り付けると、最長15分有効なBearerトークンが出力されます。
 
 ### 有効期間
 
@@ -44,11 +44,11 @@ HTTPSで接続するサーバーでは、`yorishiro login https://<server>`で�
 | rootユーザー     | 1時間                                                                                          |
 | テナントユーザー | ユーザーの`session_seconds`、未設定なら12時間。`duration_seconds`で`900`〜`129600`を指定できる |
 
-ユーザーの`session_seconds`は上限でもあります。それより長い指定は、この値に短縮されます。
+ユーザーの`session_seconds`は上限でもあります。それより長い指定はこの値に短縮されます。
 
 ### 長期キーを交換する
 
-`POST /auth/token`は長期キーを一時認証情報に交換します。交換後のリクエストでは、長期キーのシークレットを送らずに済みます。
+`POST /auth/token`は長期キーを一時認証情報に交換します。交換後のリクエストでは長期キーのシークレットを送らずに済みます。
 
 ```sh
 curl --fail-with-body -X POST http://localhost:5150/auth/token \
@@ -64,7 +64,7 @@ curl --fail-with-body -X POST http://localhost:5150/auth/token \
 | `access_key_id`、`secret_access_key`、`session_token` | [署名付きリクエスト](/wiki/ja/guides/authentication/#sigv4) |
 | `expires_in`、`token_type`                            | 実際の有効期間（秒）と`Bearer`                              |
 
-交換した認証情報の期限は、元の長期キーの期限を超えません。残りが900秒未満なら交換できません。
+交換した認証情報の期限は元の長期キーの期限を超えません。残りが900秒未満なら交換できません。
 
 ## 長期キーを発行する
 
@@ -89,7 +89,7 @@ curl --fail-with-body -X POST http://localhost:5150/api/access-keys \
 
 テナントのrootは長期キーを発行できません。[OAuth](/wiki/ja/guides/authentication/#oauth)で得たセッションからも発行できません。IAMユーザーが持てる未失効のキーは2本までで、無効化したキーや期限切れのキーも数えます。
 
-新しいキーの期限は、発行に使う認証情報で決まります。
+新しいキーの期限は発行に使う認証情報で決まります。
 
 | 発行に使う認証情報             | 新しいキーの期限   |
 | ------------------------------ | ------------------ |

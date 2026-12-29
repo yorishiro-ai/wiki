@@ -35,15 +35,15 @@ curl --fail-with-body -H 'Authorization: Bearer <token>' \
   http://localhost:5150/api/caller-identity
 ```
 
-トークンには、サインインで得た`access_key`、トークン交換で得た`access_token`、`ysr_`で始まるレガシーキーを指定します。
+トークンにはサインインで得た`access_key`、トークン交換で得た`access_token`、`ysr_`で始まるレガシーキーを指定します。
 
 ## SigV4
 
-署名付きリクエストは、シークレットを送らずに持ち主であることを示します。RESTだけで使えます。
+署名付きリクエストはシークレットを送らずに持ち主であることを示します。RESTだけで使えます。
 
 サーバー側で[運用者](/wiki/ja/configuration/#リクエストの処理)が`YORISHIRO_CREDENTIAL_SECRET_KEY`を設定している必要があります。署名に使えるのは、この値を設定した状態で発行した認証情報です。
 
-リクエストには、本文のSHA-256を`x-amz-content-sha256`ヘッダーで付けます。`x-amz-date`とサーバーの時刻のずれは15分まで許されます。本文のないリクエストを`curl`で送る例です。
+リクエストには本文のSHA-256を`x-amz-content-sha256`ヘッダーで付けます。`x-amz-date`とサーバーの時刻のずれは15分まで許されます。本文のないリクエストを`curl`で送る例です。
 
 ```sh
 curl --fail-with-body --aws-sigv4 'aws:amz:us-east-1:yorishiro' \
@@ -52,7 +52,7 @@ curl --fail-with-body --aws-sigv4 'aws:amz:us-east-1:yorishiro' \
   http://localhost:5150/api/caller-identity
 ```
 
-一時認証情報では、`-H 'x-amz-security-token: <session-token>'`も指定します。
+一時認証情報では`-H 'x-amz-security-token: <session-token>'`も指定します。
 
 ## OAuth
 

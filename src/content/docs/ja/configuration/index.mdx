@@ -85,7 +85,7 @@ productionの既定のデータファイルは`/var/lib/yorishiro/yorishiro.sqli
 
 標準構成はローカルモデルを使うため、外部サービスのAPIキーは不要です。意味による検索には[埋め込みワーカー](/wiki/ja/configuration/#ワーカーとキュー)の起動が必要です。
 
-検索に使う埋め込みモデルは、扱う言語、ハードウェア、予算に合わせて選べます。組み込みのモデルを使うほか、Ollama、LM Studio、llama.cpp、vLLMで好きなモデルを動かすことも、外部のAPIを呼ぶこともできます。OpenAI互換の`/embeddings`を持つサービスなら使えます。モデルを自分のマシンで動かせば、保存する情報と検索文は外部に送られません。
+検索に使う埋め込みモデルは扱う言語、ハードウェア、予算に合わせて選べます。組み込みのモデルを使うほか、Ollama、LM Studio、llama.cpp、vLLMで好きなモデルを動かすことも、外部のAPIを呼ぶこともできます。OpenAI互換の`/embeddings`を持つサービスなら使えます。モデルを自分のマシンで動かせば、保存する情報と検索文は外部に送られません。
 
 | 実行環境                                            | 通常のベースURL                  | 向いている用途                  |
 | --------------------------------------------------- | -------------------------------- | ------------------------------- |
@@ -435,7 +435,7 @@ CommunityとライセンスのないEnterpriseは1テナントです。有効な
 
 サーバーはレスポンスにセキュリティヘッダー（`Strict-Transport-Security`、`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`）を付けます。
 
-[署名付きリクエスト](/wiki/ja/guides/authentication/#sigv4)には、Base64にした32バイトの鍵`YORISHIRO_CREDENTIAL_SECRET_KEY`が必要です。既定は空です。すべてのサービスで同じ値を使い、データベースのバックアップと合わせて安全に保管してください。
+[署名付きリクエスト](/wiki/ja/guides/authentication/#sigv4)にはBase64にした32バイトの鍵`YORISHIRO_CREDENTIAL_SECRET_KEY`が必要です。既定は空です。すべてのサービスで同じ値を使い、データベースのバックアップと合わせて安全に保管してください。
 
 ## データベース接続の待ち時間
 

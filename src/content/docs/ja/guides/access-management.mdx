@@ -15,7 +15,7 @@ sidebar:
 | rootユーザー           | `POST /auth/root/login`に`email`と`password`を指定                                      |
 | テナントユーザー       | `POST /auth/tenant/login`に`tenant_id`、`user_name`、`password`を指定                   |
 
-新規登録ではテナントとrootユーザーが作成されます。`resource_tags`の`Name`タグは、テナントとrootユーザーの表示名になります。サインインで返る内容は[アクセスキー](/wiki/ja/guides/api-keys/#サインインして一時キーを得る)、ワークスペースの作成と接続は[初回セットアップ](/wiki/ja/installation/first-run/)を参照してください。
+新規登録ではテナントとrootユーザーが作成されます。`resource_tags`の`Name`タグはテナントとrootユーザーの表示名になります。サインインで返る内容は[アクセスキー](/wiki/ja/guides/api-keys/#サインインして一時キーを得る)、ワークスペースの作成と接続は[初回セットアップ](/wiki/ja/installation/first-run/)を参照してください。
 
 ## ユーザーを追加する
 
@@ -33,7 +33,7 @@ sidebar:
 
 ## IAMロール
 
-ロールは、OIDCで認証する連携に向けた権限を保持します。`create_role`に`assume_role_policy`、発行元のRSA公開鍵`public_key_pem`、操作を許可する`policy`を指定して作ります。`session_seconds`は3,600〜43,200秒（既定3,600秒）です。ポリシーを追加するには`attach_role_policy`を使います。このサーバーにはロールの認証情報を発行するエンドポイントがないため、連携にはIAMユーザーと[アクセスキー](/wiki/ja/guides/api-keys/)を使ってください。
+ロールはOIDCで認証する連携に向けた権限を保持します。`create_role`に`assume_role_policy`、発行元のRSA公開鍵`public_key_pem`、操作を許可する`policy`を指定して作ります。`session_seconds`は3,600〜43,200秒（既定3,600秒）です。ポリシーを追加するには`attach_role_policy`を使います。このサーバーにはロールの認証情報を発行するエンドポイントがないため、連携にはIAMユーザーと[アクセスキー](/wiki/ja/guides/api-keys/)を使ってください。
 
 ## 管理操作の境界
 
