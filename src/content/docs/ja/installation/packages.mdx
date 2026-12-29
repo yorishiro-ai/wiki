@@ -75,7 +75,7 @@ Enterpriseには`/etc/yorishiro/LICENSE.enterprise`も含まれます。
 
 4つのサービスは同じ設定を使います。独自のファイルも環境変数での上書きもなければ、組み込みの既定値でSQLiteを使います。
 
-設定を変更する場合は`/etc/yorishiro/production.yaml`を作り、変更する項目だけを書きます。項目名と既定値は`production.yaml.example`で確認します。
+設定を変更する場合は`/etc/yorishiro/production.yaml`を作り、変更する項目だけを書きます。項目名と既定値は`production.yaml.example`で確認します。設定が1つもないファイルがあるとYorishiroは起動しないため、1つ以上書いて保存するか、ファイルを削除してください。
 
 ```sh
 sudo touch /etc/yorishiro/production.yaml

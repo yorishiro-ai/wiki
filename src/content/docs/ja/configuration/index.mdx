@@ -60,6 +60,8 @@ queue:
 
 SQLiteと別ファイルのSQLiteキュー、PostgreSQLとPostgreSQLキュー、またはどちらかのデータベースとValkeyを使います。
 
+<span id="sqliteから移行する"></span>
+
 PostgreSQLには`vector`拡張が必要です。[PostgreSQLの準備手順](/wiki/ja/installation/docker-compose/#postgresqlとvalkey)を参照してください。接続先を変えても既存のデータは移動しません。新しい環境への[エクスポートとインポート](/wiki/ja/guides/import-export/)を試し、確認が終わるまで[全体のバックアップ](/wiki/ja/operations/queue-publisher-cutover/)を残してください。
 
 ## SQLiteモード
@@ -69,7 +71,7 @@ PostgreSQLには`vector`拡張が必要です。[PostgreSQLの準備手順](/wik
 ### 確認する制限
 
 - Enterpriseも含めて1テナントです。複数のテナントにはPostgreSQLを使います。
-- 検索や一覧のデータの項目の`filter`は、PostgreSQLと同じ包含のルールで使えます。
+- 検索や一覧のデータのフィールドの`filter`は、PostgreSQLと同じ包含のルールで使えます。
 - 類似検索はベクトルを走査するため、大きなワークスペースでは遅くなる場合があります。
 - テンプレートマーケットプレイスの閲覧と、テンプレートのバージョン公開は使えません。
 
@@ -219,7 +221,7 @@ settings:
 
 手動で全件を再インデックスする場合は、対象のワークスペースを確認してからアシスタントに`reindex_workspace`を依頼してください。
 
-再インデックス中は、RESTの検索は`503`、MCPの検索はツールエラー`backend_unavailable`を返します。正常に完了すると検索を再開できます。インポート後やプロバイダーの障害後に埋め込みが不足する場合は、原因を直してから`yorishiro task resync_embeddings workspace_id:<uuid>`を実行してください。
+再インデックスが完了するまで検索は使えません。[検索が503になる](/wiki/ja/operations/queue-start-objectives/#検索が503になる)を参照してください。インポート後やプロバイダーの障害後に埋め込みが不足する場合は、原因を直してから`yorishiro task resync_embeddings workspace_id:<uuid>`を実行してください。
 
 ### 検索までの待ち時間
 
@@ -306,7 +308,9 @@ SQLiteは同時に1つしか書き込めません。同時書き込みが問題�
 
 ## Enterprise設定
 
-Enterpriseを使うと、外部の認証サービスでのログインや、ワークスペースごとの埋め込みサービスの選択ができます。Enterprise（`ee`）のイメージかパッケージを使い、対象の機能に必要なライセンスを設定します。
+<span id="mcpによる管理"></span>
+
+Enterprise（`ee`）のイメージかパッケージを使い、対象の機能に必要なライセンスを設定します。
 
 ### ライセンス
 
@@ -341,7 +345,7 @@ Webクライアントは`GET /auth/oauth/status`で`enabled: true`を確認し�
 
 ### テンプレートの更新とスキーマのフォーク
 
-テンプレートに連携するスキーマでは、アシスタントに`list_schema_upstream_changes`、続けて`preview_schema_merge`を依頼します。特にローカルの項目を変更している場合は、`apply_schema_merge`の前に内容を確認してください。競合があると更新は保留のままです。[組み込みテンプレート](/wiki/ja/guides/templates/)を参照してください。
+テンプレートに連携するスキーマでは、アシスタントに`list_schema_upstream_changes`、続けて`preview_schema_merge`を依頼します。特にローカルのフィールドを変更している場合は、`apply_schema_merge`の前に内容を確認してください。競合があると更新は保留のままです。[組み込みテンプレート](/wiki/ja/guides/templates/)を参照してください。
 
 `POST /api/schema-forks`では、同じテナントの別ワークスペースから有効なスキーマをコピーします。コピーは独立した履歴を持ちます。`PUT /api/schema-forks/{fork_id}`で元に追従し直すとローカルの変更が失われる場合があり、その場合は`force=true`が必要です。先に差分を確認してください。
 

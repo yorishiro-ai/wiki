@@ -60,6 +60,8 @@ To enable browser authorization for MCP clients, set `YORISHIRO_MCP_OAUTH_ORIGIN
 
 Use SQLite with a separate SQLite queue file, PostgreSQL with a PostgreSQL queue, or either database with Valkey.
 
+<span id="move-beyond-sqlite"></span>
+
 PostgreSQL needs the `vector` extension. See [PostgreSQL preparation](/wiki/installation/docker-compose/#postgresql-and-valkey). Changing a connection URL does not move existing data: try an [export and import](/wiki/guides/import-export/) into the new installation, and keep a [full backup](/wiki/operations/queue-publisher-cutover/) until you have verified it.
 
 ## SQLite mode
@@ -219,7 +221,7 @@ Back up your data before changing the provider, model, or document prefix. Resta
 
 To request a full reindex manually, confirm the target workspace and ask your assistant to use `reindex_workspace`.
 
-During reindexing, REST search returns `503` and MCP search returns the tool error `backend_unavailable`. Search resumes after successful completion. For missing embeddings after an import or a provider failure, run `yorishiro task resync_embeddings workspace_id:<uuid>` after fixing the cause.
+Search is unavailable until reindexing succeeds; see [Search returns 503](/wiki/operations/queue-start-objectives/#search-returns-503). For missing embeddings after an import or a provider failure, run `yorishiro task resync_embeddings workspace_id:<uuid>` after fixing the cause.
 
 ### Search timing
 
@@ -306,7 +308,9 @@ SQLite allows one writer at a time, so prefer PostgreSQL over more workers when 
 
 ## Enterprise configuration
 
-Enterprise adds sign-in through an identity provider and a per-workspace embedding provider. Use an Enterprise (`ee`) image or package and configure the licence required by the features you use.
+<span id="administration-through-mcp"></span>
+
+Use an Enterprise (`ee`) image or package and configure the licence required by the features you use.
 
 ### Licence
 
