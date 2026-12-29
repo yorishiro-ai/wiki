@@ -1,4 +1,4 @@
-/* The front page only: its hero carries the list of records (.ys-feed). */
+/* The front page only: its intro carries the list of records (.ys-feed). */
 
 :root {
   --ys-agent: #056e94;
@@ -26,7 +26,7 @@ main:has(.ys-feed) {
   inset: -1rem calc(50% - 50vw) 0;
   background: url("../assets/starfield.svg") right center / cover no-repeat;
   /* Keep the text side calm. */
-  mask-image: linear-gradient(105deg, rgb(0 0 0 / 0.25) 30%, #000 70%);
+  mask-image: linear-gradient(105deg, rgb(0 0 0 / 0.12) 45%, #000 80%);
 }
 
 .hero:has(.ys-feed) > .stack,
@@ -48,6 +48,7 @@ main:has(.ys-feed) {
 .hero:has(.ys-feed) > .hero-html {
   order: 2;
   justify-self: end;
+  margin-inline: auto 0;
   width: min(100%, 28rem);
 }
 
