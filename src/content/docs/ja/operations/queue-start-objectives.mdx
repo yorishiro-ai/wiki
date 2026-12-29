@@ -54,7 +54,7 @@ IDを指定した取得や一覧をアシスタントに依頼してください
 
 `list_failed_embeddings`で失敗した項目と理由を確認します。原因を直したら、`retry_failed_embeddings`で失敗分を再投入できます。既定（`include_permanent=false`）で再投入するのは、内容を変えずに再試行して成功する可能性がある失敗だけです。`provider_rejected`や`dimension_mismatch`の原因となるプロバイダー設定を直した場合は、`include_permanent=true`を指定してください。埋め込みを使わずに探すには`mode=keyword`を指定します。
 
-検索の問題か、項目がないのかを切り分けるには、その項目のIDを`control_entity_id`に指定してもう一度検索し、応答の`observation`を確認します。[意味による検索](/wiki/ja/reference/mcp-tools/#意味による検索)を参照してください。
+`get_entity`で取得できる項目が検索に出ない場合は、そのIDを`control_entity_id`に指定してもう一度検索します。`observation.control.passed`は、返った結果にその項目が含まれるかを示します。[意味による検索](/wiki/ja/reference/mcp-tools/#意味による検索)を参照してください。
 
 ## インポートなどが待機中のまま
 

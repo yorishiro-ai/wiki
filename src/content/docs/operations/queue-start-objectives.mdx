@@ -54,7 +54,7 @@ Ask your assistant to retrieve it by ID or list the entities. Search data update
 
 Use `list_failed_embeddings` to inspect affected entities and failure reasons. After addressing the cause, use `retry_failed_embeddings` to requeue failed items. By default (`include_permanent=false`) it queues only failures that can succeed unchanged. After fixing provider settings for `provider_rejected` or `dimension_mismatch`, pass `include_permanent=true`. To search without embeddings, use `mode=keyword`.
 
-To tell a search problem from a missing item, search again with its ID as `control_entity_id` and read `observation` in the response. See [Semantic search](/wiki/reference/mcp-tools/#semantic-search).
+If `get_entity` returns the item but search does not, search again with its ID as `control_entity_id`: `observation.control.passed` says whether it is among the returned hits. See [Semantic search](/wiki/reference/mcp-tools/#semantic-search).
 
 ## Import or other work stays queued
 
