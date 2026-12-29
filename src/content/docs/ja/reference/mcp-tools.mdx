@@ -43,7 +43,7 @@ description: YorishiroがMCPクライアントに公開するツールの一覧�
 
 応答の`observation`には、この検索で確認した範囲が入ります。`outcome`は`hits`か`empty`で、`unverified_shapes`はこの検索では確認できない範囲です。結果が空でも、記録が存在しないことの証明にはなりません。次に試すことは`next_check`で確認します。検索そのものを確かめるには、結果に含まれるはずの記録のIDを`control_entity_id`に指定します。返された結果にその記録があるかは`observation.control.passed`に入ります。検索を実行できない場合はエラーになり、`outcome`が`unavailable`の`observation`が付くことがあります。
 
-`recall_entity_context`は、参照した後に参照先が変わったリレーションを`stale`とします。
+`recall_entity_context`は、参照先が参照時点の状態と異なるリレーションを`stale`とします。
 
 ## プロンプト
 

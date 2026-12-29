@@ -43,7 +43,7 @@ Set `mode` to `semantic` (default), `keyword`, or `auto`. When `auto` falls back
 
 Each response carries `observation`, which records what this search covered. `outcome` is `hits` or `empty`, and `unverified_shapes` lists what the search cannot establish; an empty result does not prove that no record exists. Follow `next_check` for what to try next. To test the search itself, pass the ID of a record you expect as `control_entity_id`: `observation.control.passed` says whether it is among the returned hits. A search that cannot run returns an error, which can carry `observation` with `outcome` set to `unavailable`.
 
-`recall_entity_context` marks a relation `stale` when its target changed after it was referenced.
+`recall_entity_context` marks a relation `stale` when its target differs from the referenced state.
 
 ## Prompts
 

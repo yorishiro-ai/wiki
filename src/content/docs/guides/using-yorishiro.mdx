@@ -64,7 +64,7 @@ The `general-notes` template includes `references`. The assistant can use `creat
 | `reason`        | Why the record holds that authority                                                           |
 | `checks`        | Who compared it (`by`), with what (`compared_with`), when (`at`), how much (`scope`), `quote` |
 
-Raising `authority` or `permitted_use` on an update takes a new check, and so does saving a new record with `apply`. A `quote` must be text the record's data holds. Reads add `precedent`, true only for `agreed`, and `lapsed_quotes`, the quoted sentences the data no longer holds.
+Raising `authority` or `permitted_use` on an update takes a new check, and so does saving a new record with `apply`. A `quote` must be text the record's data holds. Reads add `precedent`, true only for `agreed`, and `lapsed_quotes`, the quoted sentences missing from the data.
 
 Before replacing a record with a summary, ask:
 
@@ -74,9 +74,9 @@ Before replacing a record with a summary, ask:
 
 ## Check what needs attention
 
-> Show the relations whose target changed, and why.
+> Show the relations whose target differs from what they reference, and why.
 
-`list_stale_relations` reports relations whose target changed after they were referenced. Pass `relation_type` to report one type. The reasons and changed fields also need `entity:GetEntityVersion` permission, and versions from the time of the reference.
+`list_stale_relations` reports relations whose target differs from the referenced state. Pass `relation_type` to report one type. The reasons and changed fields also need `entity:GetEntityVersion` permission, and versions from the time of the reference.
 
 > Show what is still undecided among the tasks in this workspace.
 
