@@ -35,7 +35,7 @@ curl -X POST http://localhost:5150/setup \
   -d '{"email":"you@example.com","password":"choose-a-password","resource_tags":{"Name":"You"}}'
 ```
 
-返された`access_key`を保存してください。表示されるのはこのときだけです。セットアップでテナントとrootユーザーが作成されます。このrootの一時キーは、以降の管理操作に使います。
+返された`access_key`と`tenant_id`を保存してください。`access_key`は一度だけ表示されます。セットアップではテナントとrootユーザーが作られます。以降の管理作業にはこのrootの一時キーを使います。
 
 既存テナントがあるためセットアップできない場合は、管理者にアクセスを依頼してください。ライセンスを適用した環境でテナント数を無制限（`YORISHIRO_MAX_TENANTS=0`）に設定している場合は、同じ項目を`POST /auth/signup`に送って登録し、メールアドレスとパスワードを`POST /auth/root/login`に送ってrootの一時キーを取得します。
 
@@ -71,6 +71,6 @@ curl --fail-with-body -X POST http://localhost:5150/api/access-keys \
   -d '{"resource_tags":{"Name":"my-assistant"}}'
 ```
 
-`YORISHIRO_ACCESS_KEY_ID`と`YORISHIRO_SECRET_ACCESS_KEY`を保存してください。表示されるのはこのときだけです。キーの種類と有効期間は[アクセスキー](/wiki/ja/guides/api-keys/)を参照してください。
+レスポンスの`credentials.YORISHIRO_ACCESS_KEY_ID`と`credentials.YORISHIRO_SECRET_ACCESS_KEY`を保存してください。シークレットは一度だけ表示されます。ほかのフィールドと有効期限は[アクセスキー](/wiki/ja/guides/api-keys/)を参照してください。
 
 次に[アシスタントを接続](/wiki/ja/guides/connect/)します。ほかの人を追加するには[アクセス管理](/wiki/ja/guides/access-management/)を参照してください。サインインできない場合は[トラブルシューティング](/wiki/ja/operations/queue-start-objectives/#サインインできない)を参照してください。

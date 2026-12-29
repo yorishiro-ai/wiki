@@ -5,7 +5,7 @@ sidebar:
   order: 1
 ---
 
-サーバーの管理者、または自分で行う[初回セットアップ](/wiki/ja/installation/first-run/)から、サーバーのURLと[アクセスキー](/wiki/ja/guides/api-keys/)を受け取ってください。接続し続ける場合は、長期キー(キーIDとシークレット)を使います。
+サーバーのURLは、サーバーの管理者か、自分で行う[初回セットアップ](/wiki/ja/installation/first-run/)から受け取ります。認証には[アクセスキー](/wiki/ja/guides/api-keys/)を使うか、クライアントとサーバーがOAuthに対応していれば[ブラウザーで接続を承認](#ブラウザーで接続を承認する)します。キーで接続し続ける場合は、長期キー（キーIDとシークレット）を使います。
 
 ## クライアントにサーバーを追加する
 
@@ -17,9 +17,9 @@ sidebar:
 | ヘッダー名   | `Authorization`                                                           |
 | ヘッダーの値 | `Basic `に続けて`<key-id>:<secret>`のBase64エンコード                     |
 
-一時キーとレガシーキーは`Bearer <access-key>`で送ります。3種類の形式は[キーの種類](/wiki/ja/guides/api-keys/#キーの種類)を参照してください。
+一時キーとレガシーキーは`Bearer <access-key>`で送ります。ほかの方法は[認証方法](/wiki/ja/guides/authentication/)を参照してください。
 
-テナントに複数のワークスペースがある場合は、`X-Workspace-Id`にワークスペースのUUIDも設定するか、対応するMCPツールの`workspace_id`に指定します。1つだけなら自動で選ばれます。ワークスペースを選んでも権限は増えません。
+テナントに複数のワークスペースがある場合は、[対象を指定](/wiki/ja/guides/authentication/#ワークスペース)します。
 
 ## ブラウザーで接続を承認する
 

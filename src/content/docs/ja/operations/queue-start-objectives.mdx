@@ -12,7 +12,7 @@ sidebar:
 1. サーバーのホストで`curl http://localhost:5150/_ping`を実行します。ポートを変えている場合はURLも変更してください。
 2. 失敗する場合は、サーバーの起動状態とログを確認します。
 3. ローカルでは接続でき、外部からは失敗する場合は、Dockerの公開ポート、`BINDING`、ファイアウォール、リバースプロキシを確認します。クライアントの`localhost`ではなく、サーバーのアドレスを使ってください。
-4. MCPには`/mcp`と[キーの種類](/wiki/ja/guides/api-keys/#キーの種類)に合う`Authorization`ヘッダーを使います。ホスト名とブラウザーの接続元は[設定](/wiki/ja/configuration/#サーバーのアドレス)を確認してください。
+4. MCPには`/mcp`と[認証方法](/wiki/ja/guides/authentication/)に合う`Authorization`ヘッダーを使います。ホスト名とブラウザーの接続元は[設定](/wiki/ja/configuration/#サーバーのアドレス)を確認してください。
 
 `/_ping`はHTTPプロセスの確認です。検索やジョブの動作までは確認しません。
 
@@ -22,7 +22,7 @@ sidebar:
 
 ## 認証や権限のエラー
 
-RESTの`401`やMCPの`authentication failed`では、キーの失効・期限と[認証形式](/wiki/ja/guides/api-keys/#キーの種類)を確認します。RESTの`403`やMCPのツールエラー`access_denied`では、対象と操作がIAMで許可されているか管理者に確認してください。
+RESTの`401`は、認証情報がないか拒否されたことを示します。MCPの`missing or malformed Authorization header`は、ヘッダーがないか、対応する[形式](/wiki/ja/guides/authentication/)ではないことを示します。`authentication failed`は認証情報が拒否されたことを示すため、期限と失効を確認してください。RESTの`403`やMCPのツールエラー`access_denied`では、対象と操作がIAMで許可されているか管理者に確認してください。
 
 キーの問題は、環境を作り直さず、新しいキーを受け取ってMCPクライアントの設定を更新して直します。
 

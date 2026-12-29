@@ -48,7 +48,7 @@ queue:
 
 ## MCP OAuth
 
-ブラウザーでのMCP接続を有効にするには、パスを含まない公開オリジンを`YORISHIRO_MCP_OAUTH_ORIGIN`に設定します。コールバックを追加するには、`YORISHIRO_MCP_OAUTH_CLIENTS`に`[{"name":"example","url":"https://example.com/callback"}]`の形式で指定します。`YORISHIRO_MCP_OAUTH_CLIENTS_EXCLUSIVE=true`を指定すると、この一覧のコールバックだけを許可します。接続手順は[ブラウザーで接続を承認する](/wiki/ja/guides/connect/#ブラウザーで接続を承認する)を参照してください。
+ブラウザーでのMCP接続を有効にするには、パスを含まない公開オリジンを`YORISHIRO_MCP_OAUTH_ORIGIN`に設定します。コールバックを追加するには、`YORISHIRO_MCP_OAUTH_CLIENTS`に`[{"name":"example","url":"https://example.com/callback"}]`の形式で指定します。`YORISHIRO_MCP_OAUTH_CLIENTS_EXCLUSIVE=true`を指定すると、この一覧のコールバックだけを許可します。接続手順は[ブラウザーで接続を承認する](/wiki/ja/guides/connect/#ブラウザーで接続を承認する)を参照してください。クライアントに示すMCPのアドレスは`<origin>/mcp`です。ほかのホスト名でも接続する場合は、すべてのアドレスを`YORISHIRO_MCP_OAUTH_RESOURCES`に指定します。ホスト名の異なる`https://<host>/mcp`のURLをJSON配列で並べます。
 
 ## データベースとキュー
 
@@ -84,6 +84,16 @@ productionの既定のデータファイルは`/var/lib/yorishiro/yorishiro.sqli
 ## 埋め込み
 
 標準構成はローカルモデルを使うため、外部サービスのAPIキーは不要です。意味による検索には[埋め込みワーカー](/wiki/ja/configuration/#ワーカーとキュー)の起動が必要です。
+
+検索に使う埋め込みモデルは扱う言語、ハードウェア、予算に合わせて選べます。組み込みのモデルを使うほか、Ollama、LM Studio、llama.cpp、vLLMで好きなモデルを動かすことも、外部のAPIを呼ぶこともできます。OpenAI互換の`/embeddings`を持つサービスなら使えます。モデルを自分のマシンで動かせば、保存する情報と検索文は外部に送られません。
+
+| 実行環境                                            | 通常のベースURL                  | 向いている用途                  |
+| --------------------------------------------------- | -------------------------------- | ------------------------------- |
+| [組み込みモデル](#ローカルモデル)                   | 設定不要                         | すぐに使い始める                |
+| [Ollama](#ollama)                                   | `http://localhost:11434/v1`      | モデルを手軽に切り替える        |
+| [LM Studio](#lm-studio)                             | `http://localhost:1234/v1`       | 画面でモデルを管理する          |
+| [llama.cpp](#llamacpp)                              | `http://localhost:8080/v1`       | GGUFファイルを直接動かす        |
+| [vLLMや外部API](#外部apiやほかのopenai互換サーバー) | vLLMは`http://localhost:8000/v1` | GPUサーバーやマネージドサービス |
 
 ### プロバイダーを選ぶ
 
@@ -170,6 +180,36 @@ YORISHIRO_EMBEDDING_SEND_DIMENSIONS_PARAM: "false"
 
 2つのプレースホルダーを置き換えてください。LM StudioのAPI認証を有効にしている場合は、空のキーではなくトークンを指定します。Ollamaのcurl例のポートとモデルを変更し、必要ならBearerヘッダーを付けて動作を確認します。[LM Studioの埋め込みAPI](https://lmstudio.ai/docs/developer/openai-compat/embeddings)も参照してください。
 
+#### llama.cpp
+
+[`llama-server`](https://github.com/ggml-org/llama.cpp/tree/master/tools/server)でGGUF形式の埋め込みモデルを動かせます。`--embeddings`で埋め込みのリクエストを有効にします。`-ub`は1回の入力で扱えるトークン数の上限です。次のコマンドで起動します。
+
+```sh
+llama-server -hf nomic-ai/nomic-embed-text-v1.5-GGUF:Q8_0 \
+  --embeddings --pooling mean -b 2048 -ub 2048 --port 8080
+```
+
+起動したまま、別の端末で応答を確認します。
+
+```sh
+curl --fail-with-body http://localhost:8080/v1/embeddings \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"nomic-embed-text","input":["テスト用のメモ"]}'
+```
+
+```yaml
+YORISHIRO_EMBEDDING_PROVIDER: openai
+YORISHIRO_EMBEDDING_BASE_URL: http://localhost:8080/v1
+YORISHIRO_EMBEDDING_MODEL: nomic-embed-text
+YORISHIRO_EMBEDDING_API_KEY: ""
+YORISHIRO_EMBEDDING_DIMENSIONS: "768"
+YORISHIRO_EMBEDDING_SEND_DIMENSIONS_PARAM: "false"
+YORISHIRO_EMBEDDING_QUERY_INSTRUCTION: "search_query: "
+YORISHIRO_EMBEDDING_DOCUMENT_PREFIX: "search_document: "
+```
+
+検索文や保存する項目の先頭に、決まった文字列を付ける前提のモデルもあります。末尾の2つは`nomic-embed-text`の値です。使うモデルのモデルカードに従ってください。
+
 #### 外部APIやほかのOpenAI互換サーバー
 
 たとえばOpenAIの`text-embedding-3-small`は1536次元のベクトルを返せます。
@@ -191,14 +231,14 @@ YorishiroはベースURLの末尾に`/embeddings`を追加します。サービ�
 
 Composeでは選んだ環境変数を既存の`x-yorishiro.environment`に追加し、データベースやキューの設定は残してください。`docker compose up -d`でサービスを新しい設定で作り直します。`docker compose restart`だけでは環境変数の変更は反映されません。
 
-OllamaやLM StudioがDockerのホストで動く場合は、`localhost`を`host.docker.internal`に変えます。LinuxのDocker Engineでは`x-yorishiro`に次も追加します。
+Ollama、LM Studio、llama.cppがDockerのホストで動く場合は、`localhost`を`host.docker.internal`に変えます。LinuxのDocker Engineでは`x-yorishiro`に次も追加します。
 
 ```yaml
 extra_hosts:
   - "host.docker.internal:host-gateway"
 ```
 
-モデルのサーバーはループバックだけでなく、コンテナから接続できるアドレスで待ち受ける必要があります。Ollamaの`OLLAMA_HOST`やLM Studioのネットワーク公開設定を使い、ファイアウォールで接続元を制限してください。別のComposeサービスなら、そのサービス名とコンテナ内のポートを使います。
+モデルのサーバーはループバックだけでなく、コンテナから接続できるアドレスで待ち受ける必要があります。Ollamaの`OLLAMA_HOST`、LM Studioのネットワーク公開設定、`llama-server --host 0.0.0.0`のいずれかを使い、ファイアウォールで接続元を制限してください。別のComposeサービスなら、そのサービス名とコンテナ内のポートを使います。
 
 パッケージでは`production.yaml`の既存の`settings.embedding`を、環境変数名ではなく設定の項目名で編集します。同じホストのOllamaなら次のとおりです。
 
@@ -302,7 +342,7 @@ settings:
 
 `YORISHIRO_EMBEDDING_PROVIDER_CONCURRENCY`（既定`1`）は、1つのワーカープロセスが埋め込みプロバイダーを同時に呼び出す数です。検索と文書の埋め込みで共有します。
 
-SQLiteとPostgreSQLのキューでは、終了した仕事を、完了・取り消しは7日後、失敗は30日後に削除します。確認は1時間ごとで、待機中と処理中の仕事は削除されません。この期間はYAML設定の`queue.retention`で変更できます。
+SQLiteとPostgreSQLのキューでは、終了した仕事を、完了・取り消しは7日後、失敗は30日後に削除します。確認は1時間ごとで、待機中と処理中の仕事は削除されません。この期間はYAML設定の`queue.retention`で変更できます。また、スケジューラーは完了したジョブの記録を1日1回削除します。保持する日数は`YORISHIRO_QUEUE_RETENTION_DAYS`（既定`30`）です。
 
 SQLiteは同時に1つしか書き込めません。同時書き込みが問題になる場合は、ワーカーを増やすよりPostgreSQLを選んでください。Enterpriseでは[同時実行数の制限](/wiki/ja/configuration/#プランポリシーとジョブの制限)も設定できます。
 
@@ -363,6 +403,8 @@ Webクライアントは`GET /auth/oauth/status`で`enabled: true`を確認し�
 
 明示する値は正の整数です。ワーカーの起動数やプロバイダーの処理能力は増えません。設定ファイルでは`initializers.plan_policy_enabled`と`initializers.worker_admission`を使います。
 
+計算ノードがテナントごとに1日に埋め込むトークン数を制限するには、`YORISHIRO_COMPUTE_DAILY_TOKEN_LIMITS`に、テナントUUIDと上限を対応させたJSONオブジェクトを指定します。例は`{"<tenant-uuid>": 1000000}`です。指定のないテナントには、1日の上限がありません。
+
 Stripeと連携する場合は`YORISHIRO_STRIPE_WEBHOOK_SECRET`、`YORISHIRO_STRIPE_PRICE_PRO`、`YORISHIRO_STRIPE_PRICE_TEAM`、または対応する`initializers.stripe`の項目を設定します。Webhookの秘密の値は公開しないでください。
 
 ## テナント
@@ -400,7 +442,7 @@ CommunityとライセンスのないEnterpriseは1テナントです。有効な
 
 サーバーはレスポンスにセキュリティヘッダー（`Strict-Transport-Security`、`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`）を付けます。
 
-署名付きリクエストで使う認証情報のシークレットを保存するには、32バイトの鍵をBase64でエンコードし、`YORISHIRO_CREDENTIAL_SECRET_KEY`に設定します。すべてのサービスで同じ値を使い、その値とデータベースを保護されたバックアップに保存してください。
+[署名付きリクエスト](/wiki/ja/guides/authentication/#sigv4)にはBase64にした32バイトの鍵`YORISHIRO_CREDENTIAL_SECRET_KEY`が必要です。既定は空です。すべてのサービスで同じ値を使い、データベースのバックアップと合わせて安全に保管してください。
 
 ## データベース接続の待ち時間
 

@@ -48,7 +48,7 @@ For browser clients on another origin, set `YORISHIRO_ALLOWED_ORIGINS`, for exam
 
 ## MCP OAuth
 
-To enable browser authorization for MCP clients, set `YORISHIRO_MCP_OAUTH_ORIGIN` to the public origin without a path. To add callbacks, set `YORISHIRO_MCP_OAUTH_CLIENTS` to a JSON list such as `[{"name":"example","url":"https://example.com/callback"}]`. Set `YORISHIRO_MCP_OAUTH_CLIENTS_EXCLUSIVE=true` to allow only callbacks in that list. See [Connect your assistant](/wiki/guides/connect/) for the client steps.
+To enable browser authorization for MCP clients, set `YORISHIRO_MCP_OAUTH_ORIGIN` to the public origin without a path. To add callbacks, set `YORISHIRO_MCP_OAUTH_CLIENTS` to a JSON list such as `[{"name":"example","url":"https://example.com/callback"}]`. Set `YORISHIRO_MCP_OAUTH_CLIENTS_EXCLUSIVE=true` to allow only callbacks in that list. See [Connect your assistant](/wiki/guides/connect/) for the client steps. The MCP address offered to clients is `<origin>/mcp`. If clients reach the server under other host names, list every address in `YORISHIRO_MCP_OAUTH_RESOURCES`, as a JSON array of `https://<host>/mcp` URLs with a different host each.
 
 ## Database and queue
 
@@ -84,6 +84,16 @@ Keep the server and workers on the same host with the same file paths. Valkey ca
 ## Embedding
 
 The standard installation uses a local model, so you do not need an external API key. Semantic search needs the [embedding worker](/wiki/configuration/#workers-and-queues) running.
+
+You can search with whichever embedding model suits your language, hardware, and budget. Use the built-in model, run your own on Ollama, LM Studio, llama.cpp, or vLLM, or call a hosted API. Any service with an OpenAI-compatible `/embeddings` endpoint works. When the model runs on your own machines, saved information and search text stay there.
+
+| Runtime                                                                 | Usual base URL                      | Good for                          |
+| ----------------------------------------------------------------------- | ----------------------------------- | --------------------------------- |
+| [Built-in model](#local-model)                                          | Nothing to set                      | Starting right away               |
+| [Ollama](#ollama)                                                       | `http://localhost:11434/v1`         | Switching models easily           |
+| [LM Studio](#lm-studio)                                                 | `http://localhost:1234/v1`          | Managing models in a window       |
+| [llama.cpp](#llamacpp)                                                  | `http://localhost:8080/v1`          | Running a GGUF file directly      |
+| [vLLM or a hosted API](#hosted-api-or-another-openai-compatible-server) | `http://localhost:8000/v1` for vLLM | A GPU server or a managed service |
 
 ### Choose a provider
 
@@ -170,6 +180,36 @@ YORISHIRO_EMBEDDING_SEND_DIMENSIONS_PARAM: "false"
 
 Replace both placeholders. If you enabled API authentication in LM Studio, supply its token instead of an empty key. Verify the model with the Ollama curl example, changing the port and model and adding a bearer header if required. See [LM Studio embeddings](https://lmstudio.ai/docs/developer/openai-compat/embeddings).
 
+#### llama.cpp
+
+[`llama-server`](https://github.com/ggml-org/llama.cpp/tree/master/tools/server) serves a GGUF embedding model. `--embeddings` enables embedding requests, and `-ub` caps the number of tokens in one input. Start it:
+
+```sh
+llama-server -hf nomic-ai/nomic-embed-text-v1.5-GGUF:Q8_0 \
+  --embeddings --pooling mean -b 2048 -ub 2048 --port 8080
+```
+
+Leave it running, and check the endpoint from another terminal:
+
+```sh
+curl --fail-with-body http://localhost:8080/v1/embeddings \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"nomic-embed-text","input":["A test note"]}'
+```
+
+```yaml
+YORISHIRO_EMBEDDING_PROVIDER: openai
+YORISHIRO_EMBEDDING_BASE_URL: http://localhost:8080/v1
+YORISHIRO_EMBEDDING_MODEL: nomic-embed-text
+YORISHIRO_EMBEDDING_API_KEY: ""
+YORISHIRO_EMBEDDING_DIMENSIONS: "768"
+YORISHIRO_EMBEDDING_SEND_DIMENSIONS_PARAM: "false"
+YORISHIRO_EMBEDDING_QUERY_INSTRUCTION: "search_query: "
+YORISHIRO_EMBEDDING_DOCUMENT_PREFIX: "search_document: "
+```
+
+Some models expect text before each query and saved item. The last two settings are the ones `nomic-embed-text` uses; follow the model card of yours.
+
 #### Hosted API or another OpenAI-compatible server
 
 For example, OpenAI's `text-embedding-3-small` can return 1536-dimensional vectors:
@@ -191,14 +231,14 @@ Yorishiro appends `/embeddings` to the base URL. Include `/v1` when the service 
 
 For Compose, merge the chosen environment entries into `x-yorishiro.environment`, keeping the existing database and queue entries. Then run `docker compose up -d` to recreate services with the new settings. A plain `docker compose restart` does not apply changed environment values.
 
-If Ollama or LM Studio runs on the Docker host, replace `localhost` with `host.docker.internal`. On Linux Docker Engine, add this to `x-yorishiro`:
+If Ollama, LM Studio, or llama.cpp runs on the Docker host, replace `localhost` with `host.docker.internal`. On Linux Docker Engine, add this to `x-yorishiro`:
 
 ```yaml
 extra_hosts:
   - "host.docker.internal:host-gateway"
 ```
 
-The model server must listen on an address reachable from containers, not only its loopback address. Use Ollama's `OLLAMA_HOST` setting or LM Studio's network-serving option, and restrict access with your firewall. For another Compose service, use its service name and container port instead.
+The model server must listen on an address reachable from containers, not only its loopback address. Use Ollama's `OLLAMA_HOST` setting, LM Studio's network-serving option, or `llama-server --host 0.0.0.0`, and restrict access with your firewall. For another Compose service, use its service name and container port instead.
 
 For packages, edit the existing `settings.embedding` block in `production.yaml`, using fields rather than environment-variable names. For Ollama on the same host:
 
@@ -302,7 +342,7 @@ settings:
 
 `YORISHIRO_EMBEDDING_PROVIDER_CONCURRENCY` (default `1`) sets how many calls to the embedding provider one worker process makes at once. Searches and document embedding share them.
 
-With SQLite and PostgreSQL queues, finished jobs are deleted after 7 days (completed or cancelled) or 30 days (failed), checked hourly; queued and processing jobs are never deleted. These ages are set under `queue.retention` in the YAML configuration.
+With SQLite and PostgreSQL queues, finished jobs are deleted after 7 days (completed or cancelled) or 30 days (failed), checked hourly; queued and processing jobs are never deleted. These ages are set under `queue.retention` in the YAML configuration. The scheduler also deletes the records of finished jobs once a day, after `YORISHIRO_QUEUE_RETENTION_DAYS` days (default `30`).
 
 SQLite allows one writer at a time, so prefer PostgreSQL over more workers when concurrent writes become a problem. Enterprise can also [limit simultaneous work](/wiki/configuration/#plan-policy-and-job-limits).
 
@@ -363,6 +403,8 @@ Plan-based limits require EE, a currently valid authenticated licence, and `YORI
 
 Explicit limits must be positive. These settings do not create workers or increase the provider's capacity. In a configuration file, use `initializers.plan_policy_enabled` and `initializers.worker_admission`.
 
+To cap the tokens that compute nodes embed for a tenant in a day, set `YORISHIRO_COMPUTE_DAILY_TOKEN_LIMITS` to a JSON object of tenant UUIDs and limits, such as `{"<tenant-uuid>": 1000000}`. A tenant not listed has no daily limit.
+
 For Stripe integration, configure `YORISHIRO_STRIPE_WEBHOOK_SECRET`, `YORISHIRO_STRIPE_PRICE_PRO`, and `YORISHIRO_STRIPE_PRICE_TEAM`, or the corresponding `initializers.stripe` fields. Keep the webhook secret private.
 
 ## Tenants
@@ -400,7 +442,7 @@ By default, `YORISHIRO_CLIENT_IP_SOURCE=ConnectInfo` uses the direct peer addres
 
 The server sets security headers (`Strict-Transport-Security`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`) on responses.
 
-To store credential secrets for signed requests, configure `YORISHIRO_CREDENTIAL_SECRET_KEY` with a base64-encoded 32-byte key. Use the same value across services and keep a protected backup of it with the database backup.
+[Signed requests](/wiki/guides/authentication/#sigv4) need `YORISHIRO_CREDENTIAL_SECRET_KEY`, a base64-encoded 32-byte key. It is empty by default. Use the same value across services and keep a protected backup of it with the database backup.
 
 ## Database connection waits
 

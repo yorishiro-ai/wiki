@@ -1,49 +1,116 @@
 ---
 title: Access keys
-description: Get a connection key for your assistant, keep it safe, and replace it when needed.
+description: Get the credentials your assistant or script signs in with, and replace or revoke them.
 sidebar:
   order: 6
 ---
 
-An access key authenticates your MCP client or REST API requests. A key you issue acts with your user's IAM permissions. To restrict operations to a specific workspace, set the resource in an [IAM policy](/wiki/guides/access-management/).
+An access key is what an MCP client or REST request signs in with. It acts as the user it was issued to, within that user's [IAM permissions](/wiki/guides/access-management/). How to send it is covered in [Authentication](/wiki/guides/authentication/).
 
 ## Key types
 
-| Type            | Prefix  | How you send it                                         | Lifetime                                    |
-| --------------- | ------- | ------------------------------------------------------- | ------------------------------------------- |
-| Temporary       | `YSIA…` | `Authorization: Bearer <access_key>`                    | From sign-in or a token exchange; see below |
-| Long-term       | `YKIA…` | HTTP Basic: key ID as the user name, secret as password | Bound by the issuing key’s expiry, if any   |
-| Legacy (`ysr_`) | `ysr_…` | `Authorization: Bearer <access_key>`                    | Fixed when issued                           |
+| You want to                                    | Use                                                   |
+| ---------------------------------------------- | ----------------------------------------------------- |
+| Keep an MCP client or an integration connected | A [long-term key](#issue-a-long-term-key)             |
+| Run a short task or set up the first user      | [Temporary credentials](#sign-in-for-a-temporary-key) |
 
-Use a long-term key for an MCP client or integration that stays connected. Use a temporary key for a short task.
+| Part              | Long-term key                                   | Temporary credentials |
+| ----------------- | ----------------------------------------------- | --------------------- |
+| Access key ID     | Starts with `YKIA`                              | Starts with `YSIA`    |
+| Secret access key | Yes                                             | Token exchange only   |
+| Session token     | No                                              | Token exchange only   |
+| Expiry            | [Depends on the issuer](#issue-a-long-term-key) | Always                |
+
+A sign-in returns temporary credentials as a Bearer token only. A token exchange also returns the access key ID, secret, and session token.
+
+A legacy key starts with `ysr_`, is sent as a Bearer token, and keeps the expiry it was issued with.
 
 ## Sign in for a temporary key
 
-`POST /auth/root/login` and `POST /auth/tenant/login` return a temporary `access_key` and `expires_in` (seconds). A root sign-in lasts 1 hour. A tenant user's sign-in lasts 12 hours by default; send `duration_seconds` between `900` and `129600` to choose another length. Send the key as a Bearer token. After it expires, sign in again.
+Send your user name and password. A tenant user signs in with `POST /auth/tenant/login`:
 
-To exchange a long-term key for a temporary one, send `POST /auth/token` with `grant_type=client_credentials`, using the key ID and secret either as HTTP Basic or as `client_id` and `client_secret` form fields. Add `duration_seconds` to choose the length. The response has `access_token`, `token_type`, and `expires_in`. It also returns `access_key_id`, `secret_access_key`, and `session_token`. For Bearer authentication, use `access_token`.
+```sh
+curl --fail-with-body -X POST http://localhost:5150/auth/tenant/login \
+  -H 'Content-Type: application/json' \
+  -d '{"tenant_id":"<tenant-uuid>","user_name":"<user>","password":"<password>"}'
+```
 
-Token exchange caps the requested duration at the source key’s expiry and rejects the exchange if fewer than 900 seconds would remain. Use the returned `expires_in` as the actual lifetime.
+The root user uses `POST /auth/root/login` with `email` and `password`. The response holds `access_key`, a Bearer token shown only once, and `expires_in` in seconds. `POST /auth/logout` with that token ends it.
+
+On a server reached over HTTPS, `yorishiro login https://<server>` signs you in through the browser instead. It asks you to paste a one-time code and prints a Bearer token that lasts up to 15 minutes.
+
+### Lifetime
+
+| Sign-in     | Lifetime                                                                                        |
+| ----------- | ----------------------------------------------------------------------------------------------- |
+| Root user   | 1 hour                                                                                          |
+| Tenant user | The user's `session_seconds`, or 12 hours if unset. `duration_seconds` asks for `900`–`129600`. |
+
+A user's `session_seconds` is also the upper limit: a longer request is shortened to it.
+
+### Exchange a long-term key
+
+`POST /auth/token` turns a long-term key into temporary credentials, so that the long-term secret is not sent with every request:
+
+```sh
+curl --fail-with-body -X POST http://localhost:5150/auth/token \
+  -u '<access-key-id>:<secret-access-key>' \
+  -d grant_type=client_credentials -d duration_seconds=3600
+```
+
+The response holds these fields:
+
+| Field                                                 | Use                                                   |
+| ----------------------------------------------------- | ----------------------------------------------------- |
+| `access_token`                                        | Bearer authentication                                 |
+| `access_key_id`, `secret_access_key`, `session_token` | [Signed requests](/wiki/guides/authentication/#sigv4) |
+| `expires_in`, `token_type`                            | Actual lifetime in seconds, and `Bearer`              |
+
+The credentials never outlive the long-term key. The exchange fails if less than 900 seconds of it remain.
 
 ## Issue a long-term key
 
-The tenant root cannot issue one. [Create an IAM user and sign in as that user](/wiki/installation/first-run/#4-issue-a-key-for-your-assistant) before issuing a key.
-
-An IAM user with `iam:CreateAccessKey` can issue their own key with `create_access_key` or `POST /api/access-keys`. Set `Name` in `resource_tags` to label it. A key inherits any expiry of its issuing long-term key. A key issued from a password sign-in has no expiry.
-
-The response shows `YORISHIRO_ACCESS_KEY_ID` and `YORISHIRO_SECRET_ACCESS_KEY` once. Save both and configure your [MCP connection](/wiki/guides/connect/). Keep them out of chats and logs.
-
-Send a long-term key with HTTP Basic. For example, with `curl`:
+Sign in as an IAM user who is allowed `iam:CreateAccessKey`, then call `create_access_key` or:
 
 ```sh
-curl --fail-with-body -u '<YORISHIRO_ACCESS_KEY_ID>:<YORISHIRO_SECRET_ACCESS_KEY>' \
-  http://localhost:5150/api/workspaces
+curl --fail-with-body -X POST http://localhost:5150/api/access-keys \
+  -H 'Authorization: Bearer <access_key>' \
+  -H 'Content-Type: application/json' \
+  -d '{"resource_tags":{"Name":"my-assistant"}}'
 ```
 
-If your MCP client cannot send HTTP Basic, set its `Authorization` header to `Basic ` followed by the Base64 encoding of `<id>:<secret>`.
+The response holds these fields:
 
-## Inspect grants and history
+| Field                                     | Meaning                                                        |
+| ----------------------------------------- | -------------------------------------------------------------- |
+| `credentials.YORISHIRO_ACCESS_KEY_ID`     | Access key ID you sign in with. Also listed later as `prefix`  |
+| `credentials.YORISHIRO_SECRET_ACCESS_KEY` | Secret. Shown only once                                        |
+| `access_key_id`                           | UUID for [managing the key](#manage-keys). Not used to sign in |
 
-An IAM user can hold two unrevoked long-term keys. Disabled and expired keys still count. If both slots are occupied, revoke an unused spare and keep your working key until you verify its replacement.
+Keep the secret out of chats and logs.
 
-Use `get_caller_identity` to check the connected user, tenant, and selected workspace. `list_access_keys` lists long-term keys without their secrets; login sessions are not listed. Use `update_access_key` to change a key's `resource_tags` (the `Name` tag is its display name) or enabled state, and `delete_access_key` to remove a key you no longer use. A key keeps the lifetime it was issued with. To replace a key, check that the new key connects before disabling or deleting the old one.
+The tenant root cannot issue a long-term key, and neither can a session obtained through [OAuth](/wiki/guides/authentication/#oauth). An IAM user holds at most two keys that are not revoked, counting disabled and expired ones.
+
+The new key's expiry comes from what you issue it with:
+
+| Issued with                                 | Expiry of the new key     |
+| ------------------------------------------- | ------------------------- |
+| A password sign-in                          | None                      |
+| A long-term key                             | Same as that key          |
+| Temporary credentials from a token exchange | Same as those credentials |
+
+The expiry cannot be changed afterward.
+
+<span id="inspect-grants-and-history"></span>
+
+## Manage keys
+
+| Task                    | MCP tool            | REST                                      | Permission            |
+| ----------------------- | ------------------- | ----------------------------------------- | --------------------- |
+| List long-term keys     | `list_access_keys`  | `GET /api/access-keys`                    | `iam:ListAccessKeys`  |
+| Rename, disable, enable | `update_access_key` | `PATCH /api/access-keys/{access_key_id}`  | `iam:UpdateAccessKey` |
+| Revoke                  | `delete_access_key` | `DELETE /api/access-keys/{access_key_id}` | `iam:DeleteAccessKey` |
+
+The list covers the tenant's long-term keys, including revoked ones, without their secrets. Temporary credentials are not listed. `update_access_key` takes `enabled` and `resource_tags`; a tag set to `null` is removed. Disabling or revoking a key also ends the temporary credentials issued from it.
+
+To replace a key, issue the new one, check that it connects, then revoke the old one. If both slots are full, revoke the one you are not using first. If a secret may have leaked, revoke that key at once.

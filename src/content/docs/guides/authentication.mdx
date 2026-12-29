@@ -1,0 +1,69 @@
+---
+title: Authentication
+description: Send an access key over MCP or REST with HTTP Basic, Bearer, SigV4, or OAuth.
+sidebar:
+  order: 7
+---
+
+Every request carries a credential. [Access keys](/wiki/guides/api-keys/) explains how to get one.
+
+## Which method works where
+
+| Method                                | REST | MCP (`/mcp`) |
+| ------------------------------------- | :--: | :----------: |
+| HTTP Basic with a long-term key       | Yes  |     Yes      |
+| Bearer with a temporary or legacy key | Yes  |     Yes      |
+| SigV4 signature                       | Yes  |      No      |
+| OAuth token issued for MCP            |  No  |     Yes      |
+| OAuth token issued for REST           | Yes  |     Yes      |
+
+## HTTP Basic
+
+Use the access key ID as the user name and the secret as the password:
+
+```sh
+curl --fail-with-body -u '<access-key-id>:<secret-access-key>' \
+  http://localhost:5150/api/caller-identity
+```
+
+In a client that only takes headers, set `Authorization` to `Basic ` followed by the Base64 encoding of `<access-key-id>:<secret-access-key>`. A long-term secret is not accepted as a Bearer token.
+
+## Bearer
+
+```sh
+curl --fail-with-body -H 'Authorization: Bearer <token>' \
+  http://localhost:5150/api/caller-identity
+```
+
+The token is the `access_key` from a sign-in, the `access_token` from a token exchange, or a legacy `ysr_` key.
+
+## SigV4
+
+A signed request proves you hold the secret without sending it. It is for REST only.
+
+The server needs `YORISHIRO_CREDENTIAL_SECRET_KEY`, set by the [server operator](/wiki/configuration/#request-handling). Credentials issued while it is set can sign requests.
+
+The request carries an `x-amz-content-sha256` header with the SHA-256 of its body, and its `x-amz-date` may differ from the server clock by 15 minutes. With `curl`, for a request without a body:
+
+```sh
+curl --fail-with-body --aws-sigv4 'aws:amz:us-east-1:yorishiro' \
+  -u '<access-key-id>:<secret-access-key>' \
+  -H 'x-amz-content-sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855' \
+  http://localhost:5150/api/caller-identity
+```
+
+With temporary credentials, also send `-H 'x-amz-security-token: <session-token>'`.
+
+## OAuth
+
+An OAuth-capable client gets its token by asking you to approve it in the browser, so you do not paste a key. The operator enables this with [MCP OAuth](/wiki/configuration/#mcp-oauth). See [Connect your assistant](/wiki/guides/connect/#approve-a-connection-in-the-browser) for the steps.
+
+Clients of the MCP endpoint use `/auth/mcp/`, and their tokens work only on `/mcp`. REST clients use `/auth/rest/`. A refresh token works only at the endpoint that issued it.
+
+## Workspace
+
+With several workspaces, name the target with the `X-Workspace-Id` header, or with the `workspace_id` argument on MCP tools that accept it. With one workspace, it is selected automatically. Selecting a workspace does not grant permission to use it.
+
+## Errors
+
+See [Authentication or permission errors](/wiki/operations/queue-start-objectives/#authentication-or-permission-errors).

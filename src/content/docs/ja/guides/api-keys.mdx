@@ -1,49 +1,116 @@
 ---
 title: アクセスキー
-description: アシスタントの接続用キーを受け取り、安全に保存・交換します。
+description: アシスタントやスクリプトの認証に使うキーを取得し、交換、失効します。
 sidebar:
   order: 6
 ---
 
-アクセスキーは、MCPクライアントやREST APIからYorishiroに接続するための認証情報です。発行されたキーには発行したユーザーのIAM権限が適用されます。操作を特定のワークスペースに限る場合は、[IAMポリシー](/wiki/ja/guides/access-management/)で対象を指定してください。
+アクセスキーはMCPクライアントやRESTのリクエストが認証に使う情報です。発行先のユーザーとして扱われ、そのユーザーの[IAM権限](/wiki/ja/guides/access-management/)の範囲で操作できます。キーの送り方は[認証方法](/wiki/ja/guides/authentication/)を参照してください。
 
 ## キーの種類
 
-| 種類                 | 接頭辞  | 送り方                                                     | 有効期間                                   |
-| -------------------- | ------- | ---------------------------------------------------------- | ------------------------------------------ |
-| 一時キー             | `YSIA…` | `Authorization: Bearer <access_key>`                       | サインインまたはトークン交換から。下記参照 |
-| 長期キー             | `YKIA…` | HTTP Basic。キーIDをユーザー名、シークレットをパスワードに | 発行元に期限があればその期限まで           |
-| レガシーキー(`ysr_`) | `ysr_…` | `Authorization: Bearer <access_key>`                       | 発行時に確定                               |
+| 用途                                 | 使うもの                                      |
+| ------------------------------------ | --------------------------------------------- |
+| MCPクライアントや連携を接続し続ける  | [長期キー](#長期キーを発行する)               |
+| 短い作業をする、最初のユーザーを作る | [一時認証情報](#サインインして一時キーを得る) |
 
-接続し続けるMCPクライアントや連携には長期キーを使います。短い作業には一時キーを使ってください。
+| 構成要素                 | 長期キー                                      | 一時認証情報           |
+| ------------------------ | --------------------------------------------- | ---------------------- |
+| アクセスキーID           | `YKIA`で始まる                                | `YSIA`で始まる         |
+| シークレットアクセスキー | あり                                          | トークン交換のときだけ |
+| セッショントークン       | なし                                          | トークン交換のときだけ |
+| 有効期限                 | [発行に使う情報で決まる](#長期キーを発行する) | 必ずある               |
+
+サインインで返る一時認証情報は、Bearerトークンだけです。トークン交換では、アクセスキーID、シークレット、セッショントークンも返ります。
+
+レガシーキーは`ysr_`で始まります。Bearerトークンとして送り、有効期限は発行時に決まったままです。
 
 ## サインインして一時キーを得る
 
-`POST /auth/root/login`と`POST /auth/tenant/login`は、一時キーの`access_key`と`expires_in`（秒）を返します。rootのサインインは1時間、テナントユーザーのサインインは既定で12時間有効です。別の長さにするには`duration_seconds`に`900`〜`129600`を指定します。キーはBearerトークンとして送ります。期限が切れたら再度サインインしてください。
+ユーザー名とパスワードを送ります。テナントユーザーは`POST /auth/tenant/login`を使います。
 
-長期キーを一時キーに交換するには、`grant_type=client_credentials`を指定して`POST /auth/token`を呼びます。キーIDとシークレットはHTTP Basicで送るか、それぞれフォームの`client_id`と`client_secret`に指定します。`duration_seconds`で有効期間を指定できます。レスポンスには`access_token`、`token_type`、`expires_in`に加え、`access_key_id`、`secret_access_key`、`session_token`が含まれます。Bearer認証には`access_token`を使います。
+```sh
+curl --fail-with-body -X POST http://localhost:5150/auth/tenant/login \
+  -H 'Content-Type: application/json' \
+  -d '{"tenant_id":"<tenant-uuid>","user_name":"<user>","password":"<password>"}'
+```
 
-トークン交換では、発行元の期限を超えないように有効期間を短縮します。残りが900秒未満なら交換できません。実際の有効期間には返された`expires_in`を使います。
+rootユーザーは`POST /auth/root/login`に`email`と`password`を送ります。レスポンスには一度だけ表示されるBearerトークン`access_key`と、秒単位の`expires_in`が含まれます。そのトークンで`POST /auth/logout`を呼ぶと無効になります。
+
+HTTPSで接続するサーバーでは`yorishiro login https://<server>`でブラウザーからサインインすることもできます。画面のワンタイムコードを貼り付けると、最長15分有効なBearerトークンが出力されます。
+
+### 有効期間
+
+| サインイン       | 有効期間                                                                                       |
+| ---------------- | ---------------------------------------------------------------------------------------------- |
+| rootユーザー     | 1時間                                                                                          |
+| テナントユーザー | ユーザーの`session_seconds`、未設定なら12時間。`duration_seconds`で`900`〜`129600`を指定できる |
+
+ユーザーの`session_seconds`は上限でもあります。それより長い指定はこの値に短縮されます。
+
+### 長期キーを交換する
+
+`POST /auth/token`は長期キーを一時認証情報に交換します。交換後のリクエストでは長期キーのシークレットを送らずに済みます。
+
+```sh
+curl --fail-with-body -X POST http://localhost:5150/auth/token \
+  -u '<access-key-id>:<secret-access-key>' \
+  -d grant_type=client_credentials -d duration_seconds=3600
+```
+
+レスポンスには次のフィールドが含まれます。
+
+| フィールド                                            | 用途                                                        |
+| ----------------------------------------------------- | ----------------------------------------------------------- |
+| `access_token`                                        | Bearer認証                                                  |
+| `access_key_id`、`secret_access_key`、`session_token` | [署名付きリクエスト](/wiki/ja/guides/authentication/#sigv4) |
+| `expires_in`、`token_type`                            | 実際の有効期間（秒）と`Bearer`                              |
+
+交換した認証情報の期限は元の長期キーの期限を超えません。残りが900秒未満なら交換できません。
 
 ## 長期キーを発行する
 
-テナントのrootは長期キーを発行できません。[IAMユーザーを作成し、そのユーザーでサインイン](/wiki/ja/installation/first-run/)してから発行します。
-
-`iam:CreateAccessKey`が許可されたIAMユーザーは`create_access_key`または`POST /api/access-keys`で自分のキーを発行できます。表示名は`resource_tags`の`Name`に指定します。発行元の長期キーに期限があれば、新しいキーにも同じ期限が適用されます。パスワードでサインインして発行するキーは無期限です。
-
-レスポンスの`YORISHIRO_ACCESS_KEY_ID`と`YORISHIRO_SECRET_ACCESS_KEY`は一度しか表示されません。両方を保存し、[接続設定](/wiki/ja/guides/connect/)に登録してください。チャットやログには貼らないでください。
-
-長期キーはHTTP Basicで送ります。`curl`の例です。
+`iam:CreateAccessKey`を許可されたIAMユーザーでサインインし、`create_access_key`を使うか、次のリクエストを送ります。
 
 ```sh
-curl --fail-with-body -u '<YORISHIRO_ACCESS_KEY_ID>:<YORISHIRO_SECRET_ACCESS_KEY>' \
-  http://localhost:5150/api/workspaces
+curl --fail-with-body -X POST http://localhost:5150/api/access-keys \
+  -H 'Authorization: Bearer <access_key>' \
+  -H 'Content-Type: application/json' \
+  -d '{"resource_tags":{"Name":"my-assistant"}}'
 ```
 
-MCPクライアントがHTTP Basicを送れない場合は、`Authorization`ヘッダーを`Basic `に続けて`<id>:<secret>`のBase64文字列に設定します。
+レスポンスには次のフィールドが含まれます。
 
-## 権限と履歴を確認する
+| フィールド                                | 意味                                                       |
+| ----------------------------------------- | ---------------------------------------------------------- |
+| `credentials.YORISHIRO_ACCESS_KEY_ID`     | 認証に使うアクセスキーID。一覧では`prefix`として表示される |
+| `credentials.YORISHIRO_SECRET_ACCESS_KEY` | シークレット。一度だけ表示される                           |
+| `access_key_id`                           | [キーの管理](#キーを管理する)に使うUUID。認証には使わない  |
 
-IAMユーザーが保持できる未失効の長期キーは2本です。無効化済みや期限切れのキーも数えます。2本ある場合は不要な予備キーを失効させ、使用中のキーは新しいキーでの接続を確認するまで残してください。
+シークレットはチャットやログに貼らないでください。
 
-`get_caller_identity`で接続中のユーザー、テナント、選択中のワークスペースを確認できます。`list_access_keys`は長期キーの一覧をシークレットなしで返します。ログインセッションは一覧に含まれません。`update_access_key`では`resource_tags`（`Name`タグが表示名）と有効・無効を変更できます。使わなくなったキーは`delete_access_key`で削除してください。キーの有効期間は発行時に決まり、変更できません。交換するときは新しいキーで接続を確認してから、使わなくなったキーを無効化または削除します。
+テナントのrootは長期キーを発行できません。[OAuth](/wiki/ja/guides/authentication/#oauth)で得たセッションからも発行できません。IAMユーザーが持てる未失効のキーは2本までで、無効化したキーや期限切れのキーも数えます。
+
+新しいキーの期限は発行に使う認証情報で決まります。
+
+| 発行に使う認証情報             | 新しいキーの期限   |
+| ------------------------------ | ------------------ |
+| パスワードでのサインイン       | なし               |
+| 長期キー                       | 元のキーと同じ     |
+| トークン交換で得た一時認証情報 | その認証情報と同じ |
+
+期限は後から変更できません。
+
+<span id="権限と履歴を確認する"></span>
+
+## キーを管理する
+
+| 操作                       | MCPツール           | REST                                      | 必要な権限            |
+| -------------------------- | ------------------- | ----------------------------------------- | --------------------- |
+| 長期キーを一覧する         | `list_access_keys`  | `GET /api/access-keys`                    | `iam:ListAccessKeys`  |
+| 名前の変更、無効化、有効化 | `update_access_key` | `PATCH /api/access-keys/{access_key_id}`  | `iam:UpdateAccessKey` |
+| 失効させる                 | `delete_access_key` | `DELETE /api/access-keys/{access_key_id}` | `iam:DeleteAccessKey` |
+
+一覧にはテナントの長期キーが、失効したものも含めて表示されます。シークレットと一時認証情報は表示されません。`update_access_key`には`enabled`と`resource_tags`を指定し、タグを`null`にすると削除されます。キーを無効化または失効させると、そのキーから発行した一時認証情報も使えなくなります。
+
+キーを交換するときは、新しいキーを発行して接続を確認してから、古いキーを失効させます。2本とも埋まっている場合は、先に使っていない方を失効させてください。シークレットが漏えいした可能性があるときは、そのキーをすぐに失効させてください。

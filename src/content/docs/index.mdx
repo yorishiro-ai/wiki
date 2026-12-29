@@ -1,8 +1,20 @@
 ---
 title: Yorishiro Wiki
-description: Save knowledge with your AI assistant and find it again when you need it.
+description: A place for what your AI agents learn, in a shape you define, that people can check and correct.
+template: splash
 hero:
-  tagline: Give your AI assistant a place to keep notes, structured information, and their connections.
+  title: What your agents learn,<br />people can look over and correct.
+  tagline: Yorishiro is a knowledge store for AI agents. You decide the shape of what it keeps.
+  image:
+    html: |
+      <div class="ys-feed">
+        <div>Records just written (example)</div>
+        <ul>
+          <li><time>02:14</time><span>Reading assistant linked an author to <em>The Lighthouse Town</em></span></li>
+          <li><time>02:14</time><span>Recommender linked Sato to <em>Winter Plants</em></span></li>
+          <li><time>02:13</time><span>Front desk added the question "Where do good questions come from?"</span></li>
+        </ul>
+      </div>
   actions:
     - text: Connect your assistant
       link: /wiki/guides/connect/
@@ -12,16 +24,212 @@ hero:
       variant: minimal
 ---
 
-Connect your AI assistant through MCP, choose a template for your information, and ask it to save or find what you need. Yorishiro keeps that information in your own installation.
+import { LinkCard, CardGrid } from "@astrojs/starlight/components";
+import scattered from "../../assets/scattered.svg";
+import linked from "../../assets/linked.svg";
 
-## For users
+## An agent's memory is hard to see
 
-If your administrator gives you a server URL and credentials, [connect your assistant](/wiki/guides/connect/). Then [save and find your first note](/wiki/guides/using-yorishiro/) or choose a [template](/wiki/guides/templates/) for the information you want to keep.
+Agents learn a great deal every day, yet people can rarely tell what they remember or what an answer was based on. Yorishiro keeps that memory as typed records and relations that people can check.
 
-## For tenant administrators
+<div class="ys-grid">
+<div>
 
-If you manage people and permissions in a tenant, start with [Access management](/wiki/guides/access-management/). See [Access keys](/wiki/guides/api-keys/) for issuing and rotating credentials.
+<img src={scattered.src} width="400" height="112" alt="" />
 
-## For server operators
+<p class="ys-title">When memory is scattered</p>
 
-If you run the server, [choose an installation method](/wiki/installation/) and complete the [first run](/wiki/installation/first-run/). For an existing installation, see [Configuration](/wiki/configuration/), [Update and back up](/wiki/operations/queue-publisher-cutover/), or [Troubleshooting](/wiki/operations/queue-start-objectives/).
+- What was learned sits in separate chats and files, and gets asked again
+- An answer's grounds cannot be traced or checked
+- When something is remembered wrongly, there is nowhere to fix it
+
+</div>
+<div class="ys-lit">
+
+<img src={linked.src} width="400" height="112" alt="" />
+
+<p class="ys-title">With Yorishiro</p>
+
+- It stays as records in your shape, connected by relations
+- With versioning on, you can trace who wrote what and when
+- Fix it once, and agents read the fixed record
+
+</div>
+</div>
+
+## Look, find, and fix
+
+Ask your assistant, or call the REST API. With a reading journal it looks like this.
+
+<div class="ys-grid">
+<div>
+
+<p class="ys-title">Look</p>
+
+> Show what is connected to _The Lighthouse Town_.
+
+- Author → Toru Aoki
+- Quote → "A light is for those who wait"
+- Book club → December meeting
+
+<div class="ys-small">Following relations leads to the grounds of an answer.</div>
+
+</div>
+<div>
+
+<p class="ys-title">Find</p>
+
+> Find a warm story to read in winter.
+
+1. Book: _A Kitchen in Snow Country_
+2. Quote: "Mother stood beyond the steam"
+3. December book club
+
+<div class="ys-small">
+  Results come closest in meaning first, even when the words differ. Word search works too.
+</div>
+
+</div>
+<div>
+
+<p class="ys-title">Fix</p>
+
+> I finished _The Lighthouse Town_. Correct it.
+
+- **v3** Status corrected to "finished"
+- **v2** Summary updated
+- **v1** Created
+
+<div class="ys-small">In a workspace with versioning on, the earlier state is kept.</div>
+
+</div>
+</div>
+
+## You define the shape
+
+A schema decides which kinds of record exist, which fields they have, and how they connect. There is no fixed use.
+
+<div class="ys-grid" style="--ys-min: 14rem">
+  <div>
+    <div class="ys-title">Development decisions</div>
+    <div class="ys-small">Service · Decision · Incident</div>
+    <div class="ys-small">Incident → grounds → Decision</div>
+  </div>
+  <div>
+    <div class="ys-title">Customer support</div>
+    <div class="ys-small">Customer · Ticket · Answer</div>
+    <div class="ys-small">Ticket → resolved by → Answer</div>
+  </div>
+  <div>
+    <div class="ys-title">Research notes</div>
+    <div class="ys-small">Paper · Claim · Experiment</div>
+    <div class="ys-small">Claim → backed by → Experiment</div>
+  </div>
+  <div>
+    <div class="ys-title">Hiring</div>
+    <div class="ys-small">Candidate · Role · Interview</div>
+    <div class="ys-small">Interview → rates → Candidate</div>
+  </div>
+  <div>
+    <div class="ys-title">Fiction bible</div>
+    <div class="ys-small">Character · Place · Faction</div>
+    <div class="ys-small">Character → belongs to → Faction</div>
+  </div>
+  <div>
+    <div class="ys-title">Personal study</div>
+    <div class="ys-small">Topic · Note · Source</div>
+    <div class="ys-small">Note → cites → Source</div>
+  </div>
+  <div>
+    <div class="ys-title">Contracts and duties</div>
+    <div class="ys-small">Contract · Clause · Obligation</div>
+    <div class="ys-small">Clause → imposes → Obligation</div>
+  </div>
+  <div>
+    <div class="ys-title">Home upkeep</div>
+    <div class="ys-small">Appliance · Manual · Repair</div>
+    <div class="ys-small">Repair → for → Appliance</div>
+  </div>
+</div>
+
+Start from a [built-in template](/wiki/guides/templates/), and change the shape later if you need to.
+
+## Choose your own search model
+
+Semantic search works out of the box with a built-in multilingual model. You can swap in any embedding model served through an OpenAI-compatible endpoint, such as Ollama, LM Studio, llama.cpp, vLLM, or a hosted API, to suit your language, speed, and hardware. When the model runs on your own machines, saved information and search text need not leave them.
+
+[See the embedding settings](/wiki/configuration/#embedding)
+
+## Agents write, people check and decide
+
+<div class="ys-grid" style="--ys-min: 14rem">
+  <div class="ys-lit">
+    <div class="ys-title">Agents</div>
+    <div class="ys-small">Write records, connect them, and search by meaning over MCP or REST.</div>
+  </div>
+  <div>
+    <div class="ys-title">Reviewers</div>
+    <div class="ys-small">Look over what was added, trace the grounds, and fix mistakes.</div>
+  </div>
+  <div>
+    <div class="ys-title">Schema owners</div>
+    <div class="ys-small">
+      Decide the kinds of record and their fields, and check migrations after a change.
+    </div>
+  </div>
+  <div>
+    <div class="ys-title">Administrators</div>
+    <div class="ys-small">Set up tenants and workspaces, and decide who may do what.</div>
+  </div>
+</div>
+
+The [MCP tool list](/wiki/reference/mcp-tools/) shows what an agent can call.
+
+## Why "Yorishiro"
+
+A _yorishiro_ (依り代) is an object that a spirit is said to descend into and dwell in. This one holds what your agents learn.
+
+<div class="ys-grid">
+  <div>
+    <div class="ys-title">It dwells</div>
+    <div class="ys-small">
+      What was learned or decided in a conversation is written down as records.
+    </div>
+  </div>
+  <div>
+    <div class="ys-title">It remains</div>
+    <div class="ys-small">
+      After the conversation ends, the knowledge stays in your own installation.
+    </div>
+  </div>
+  <div>
+    <div class="ys-title">It is handed on</div>
+    <div class="ys-small">The next agent or person reads from the same place.</div>
+  </div>
+</div>
+
+## Get started
+
+<CardGrid>
+  <div id="for-users">
+    <LinkCard
+      title="I use an assistant"
+      description="Connect with the address and sign-in method your administrator gives you."
+      href="/wiki/guides/connect/"
+    />
+  </div>
+  <div id="for-tenant-administrators">
+    <LinkCard
+      title="I manage a tenant"
+      description="Add people, set permissions, and issue keys."
+      href="/wiki/guides/access-management/"
+    />
+  </div>
+  <div id="for-server-operators">
+    <LinkCard
+      title="I run a server"
+      description="Install, configure, back up, and troubleshoot."
+      href="/wiki/installation/"
+    />
+  </div>
+</CardGrid>
