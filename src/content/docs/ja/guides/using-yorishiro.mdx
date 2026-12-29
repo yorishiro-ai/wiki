@@ -57,14 +57,14 @@ sidebar:
 
 ## メモの根拠を記録する
 
-`provenance`は、記録をどこまで信頼できるかを表します。保存や更新のときに、アシスタントに設定を依頼します。
+`provenance`は記録をどこまで信頼できるかを表します。保存や更新のときに、アシスタントに設定を依頼します。
 
-| 項目            | 意味                                                                                    |
-| --------------- | --------------------------------------------------------------------------------------- |
-| `authority`     | `unverified`（既定）、`inferred`、`agreed`                                              |
-| `permitted_use` | 読むだけの`open_only`（既定）か、行動の根拠にできる`apply`                              |
-| `reason`        | その`authority`である理由                                                               |
-| `checks`        | 確認した人（`by`）、比較対象（`compared_with`）、日時（`at`）、範囲（`scope`）と`quote` |
+| 項目            | 意味                                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------------- |
+| `authority`     | `unverified`（既定）、`inferred`、`agreed`                                                        |
+| `permitted_use` | 読むだけの`open_only`（既定）か、行動の根拠にできる`apply`                                        |
+| `reason`        | その`authority`である理由                                                                         |
+| `checks`        | 確認した人（`by`）、比較対象（`compared_with`）、日時（`at`）、範囲（`scope`）、引用文（`quote`） |
 
 更新で`authority`か`permitted_use`を引き上げるには、新しい確認記録が必要です。`apply`を指定して新規に保存する場合も同じです。`quote`には記録のデータにある文を指定します。読み取り結果には、`agreed`のときだけ真になる`precedent`と、引用した文のうちデータにないものを示す`lapsed_quotes`が付きます。
 
@@ -78,17 +78,17 @@ sidebar:
 
 > 参照先が参照時点と異なるリレーションと、その理由を見せてください。
 
-`list_stale_relations`は、参照先が参照時点の状態と異なるリレーションを返します。`relation_type`を指定すると、その種類だけを調べます。理由と、値が異なる項目を得るには、`entity:GetEntityVersion`の権限と、参照した時点の版も必要です。
+`list_stale_relations`は参照先が参照時点の状態と異なるリレーションを返します。`relation_type`を指定すると、その種類だけを調べます。理由、および値が異なる項目を得るには、`entity:GetEntityVersion`の権限と、参照した時点の版も必要です。
 
 > このワークスペースのタスクで、まだ決まっていないものを見せてください。
 
-`observe_workspace_inbox`は、1つのエンティティ型の項目を集計します。状態を持つ項目名と、どの値が`undecided`、`decided`、`unchanged`、`closed`にあたるかをアシスタントに伝えます。それ以外の値は未決定として数えます。期限、宛先、段階の項目名も指定できます。変化を調べるには、前回の`snapshot`を`previous`に渡します。1回で調べる項目は1,000件までで、超える場合は`snapshot.exact`がfalseになります。何も変更しません。
+`observe_workspace_inbox`は1つのエンティティ型の項目を集計します。状態を持つ項目名と、どの値が`undecided`、`decided`、`unchanged`、`closed`にあたるかをアシスタントに伝えます。それ以外の値は未決定として数えます。期限、宛先、段階の項目名も指定できます。変化を調べるには、前回の`snapshot`を`previous`に渡します。1回で調べる項目は1,000件までで、超える場合は`snapshot.exact`がfalseになります。何も変更しません。
 
 ## 記録の使われ方を残す
 
-どの記録が役立つかを調べるには、アシスタントが`record_entity_reference`で、記録を`returned`（返した）、`opened`、`extracted`（情報を取り出した）、`compared`、`used`、`changed_decision`（判断を変えた）、`ignored`のいずれかとして申告します。件数は`get_entity_reference_summary`で読みます。
+どの記録が役立つかを調べるには、アシスタントが`record_entity_reference`を使い、記録を`returned`（返した）、`opened`、`extracted`（情報を取り出した）、`compared`、`used`、`changed_decision`（判断を変えた）、`ignored`のいずれかとして申告します。件数は`get_entity_reference_summary`で読みます。
 
-手元に記録がなかった場面も数えるには、結果が分かる前に、1語の`scene`を指定して`record_scene_arrival`を呼びます。返された`arrival_id`を、後で`record_entity_reference`に指定します。`get_scene_arrival_summary`は、記録があった場面となかった場面の回数と、結果が未申告の割合を示します。
+手元に記録がなかった場面も数えるには、結果が分かる前に、1語の`scene`を指定して`record_scene_arrival`を呼びます。返された`arrival_id`を、後で`record_entity_reference`に指定します。`get_scene_arrival_summary`は記録があった場面となかった場面の回数と、結果が未申告の割合を示します。
 
 ## スキーマ変更後に不足する項目を補完する
 
