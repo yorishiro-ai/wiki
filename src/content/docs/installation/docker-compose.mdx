@@ -78,13 +78,13 @@ A non-superuser login with `CREATEROLE` can create the role; if it already exist
 Set `DATABASE_URL` to the application connection URI. Compose starts Valkey and the four Yorishiro services. Set `TAG` to your release tag and `EDITION` to `ce` or `ee`. The port is published on `127.0.0.1` by default; to allow remote clients after setup, set `LISTEN_ADDRESS` and `HOST`.
 
 ```sh
-export TAG=20261227-1 EDITION=ce
+export TAG=20261229-1 EDITION=ce
 curl -fL "https://raw.githubusercontent.com/yorishiro-ai/yorishiro/${TAG}/docker-compose.yaml" -o compose.yml
 ```
 
 <ProductFile path="docker-compose.yaml" />
 
-The released file forwards `.env` to all four Yorishiro services. Explicit `environment` entries take precedence: changing `BINDING`, `YORISHIRO_QUEUE_KIND`, or `QUEUE_URL` requires changing those entries in Compose. The inline SQLite example forwards only variables named under `environment`; add an entry or `env_file` under `x-yorishiro` to pass another [production variable](/wiki/configuration/#production-configuration-file). To share YAML settings instead, mount a complete `production.yaml` from `./operator-config` in all four roles. Repeat the mount under `worker`, which replaces the shared volume list. Apply changes with `docker compose up -d`.
+The released file forwards `.env` to all four Yorishiro services. Explicit `environment` entries take precedence: changing `BINDING`, `YORISHIRO_QUEUE_KIND`, or `QUEUE_URL` requires changing those entries in Compose. The inline SQLite example forwards only variables named under `environment`; add an entry or `env_file` under `x-yorishiro` to pass another [production variable](/wiki/configuration/#production-configuration-file). To share YAML settings instead, put a `production.yaml` containing only those settings beside `compose.yml` and uncomment its mount, which covers all four roles. Repeat the mount under `worker`, which replaces the shared volume list. Apply changes with `docker compose up -d`.
 
 The workers have a 330-second stop grace period, longer than the 5-minute job lease, so `docker compose stop` lets running jobs finish.
 

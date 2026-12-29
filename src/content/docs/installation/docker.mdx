@@ -47,7 +47,7 @@ The example uses SQLite. All containers share the data volume; only the embeddin
 
 For PostgreSQL, set the same `DATABASE_URL` on all four containers. For a Valkey queue, also set `YORISHIRO_QUEUE_KIND=Redis` and `QUEUE_URL` on all four. The [Compose guide](/wiki/installation/docker-compose/#postgresql-and-valkey) shows how to prepare the database.
 
-The image reads `/app/config/production.yaml`. Mount a complete configuration there if needed. A replacement file is not merged with the image's file. Set `HOST` to the URL your users connect to; `BINDING=0.0.0.0` lets the published port reach the server inside the container.
+To change settings in YAML, mount a `production.yaml` containing only those settings at `/app/config/production.yaml` in all four containers. It is merged over the [built-in defaults](/wiki/configuration/#configuration-files). Set `HOST` to the URL your users connect to; `BINDING=0.0.0.0` lets the published port reach the server inside the container.
 
 ## Logs and stopping
 

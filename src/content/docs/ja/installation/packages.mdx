@@ -22,8 +22,8 @@ Ubuntu 26.04かAlmaLinux 10で使えます。glibc 2.39以降が必要です。`
 DebianやUbuntuでは次を実行します。
 
 ```sh
-TAG=20261227-1
-FILE_VERSION=20261227-1
+TAG=20261229-1
+FILE_VERSION=20261229-1
 wget "https://github.com/yorishiro-ai/yorishiro/releases/download/${TAG}/yorishiro-ce-${FILE_VERSION}-amd64.deb"
 sudo apt install ./yorishiro-ce-${FILE_VERSION}-amd64.deb
 ```
@@ -31,8 +31,8 @@ sudo apt install ./yorishiro-ce-${FILE_VERSION}-amd64.deb
 AlmaLinuxでは次を実行します。
 
 ```sh
-TAG=20261227-1
-FILE_VERSION=20261227-1
+TAG=20261229-1
+FILE_VERSION=20261229-1
 wget "https://github.com/yorishiro-ai/yorishiro/releases/download/${TAG}/yorishiro-ce-${FILE_VERSION}-amd64.rpm"
 sudo dnf install ./yorishiro-ce-${FILE_VERSION}-amd64.rpm
 ```
@@ -55,8 +55,8 @@ sudo systemctl status yorishiro yorishiro-worker yorishiro-jobs yorishiro-schedu
 | パス                                     | 内容                                                    |
 | ---------------------------------------- | ------------------------------------------------------- |
 | `/usr/bin/yorishiro`                     | 実行ファイル                                            |
-| `/etc/yorishiro/production.yaml.example` | パッケージとともに更新される設定例                      |
-| `/etc/yorishiro/production.yaml`         | 自分で用意する完全な設定。省略可能                      |
+| `/etc/yorishiro/production.yaml.example` | 全設定と既定値。パッケージとともに更新される            |
+| `/etc/yorishiro/production.yaml`         | 既定値から変更する項目。省略可能                        |
 | `/var/lib/yorishiro`                     | SQLiteのデータとキューのファイル、`models/`ディレクトリ |
 
 Enterpriseには`/etc/yorishiro/LICENSE.enterprise`も含まれます。
@@ -75,20 +75,20 @@ Enterpriseには`/etc/yorishiro/LICENSE.enterprise`も含まれます。
 
 ## 設定
 
-4つのサービスは同じ設定を使います。独自のファイルも環境変数での上書きもなければ、バイナリに組み込まれた既定値でSQLiteを使います。同梱の設定例はコピーして使うためのファイルです。
+4つのサービスは同じ設定を使います。独自のファイルも環境変数での上書きもなければ、組み込みの既定値でSQLiteを使います。
 
-設定を変更する場合は、既存の設定がないときだけ例をコピーします。
+設定を変更する場合は`/etc/yorishiro/production.yaml`を作り、変更する項目だけを書きます。項目名と既定値は`production.yaml.example`で確認します。
 
 ```sh
-sudo cp -n /etc/yorishiro/production.yaml.example /etc/yorishiro/production.yaml
+sudo touch /etc/yorishiro/production.yaml
 sudo chown root:yorishiro /etc/yorishiro/production.yaml
 sudo chmod 640 /etc/yorishiro/production.yaml
 sudoedit /etc/yorishiro/production.yaml
 ```
 
-サービスの`yorishiro`ユーザーが読めるようにしてください。この権限なら、ほかのユーザーはパスワードを読めません。既存の設定は編集前にバックアップします。独自のファイルはパッケージの設定を置き換えるため、アップグレード後は新しい例と比較してください。
+サービスの`yorishiro`ユーザーが読めるようにしてください。この権限なら、ほかのユーザーはパスワードを読めません。既存の設定は編集前にバックアップします。
 
-完全な`production.yaml`を使うか、対応する環境変数を4つのsystemdサービスに同じように設定します。`/etc/yorishiro/production.local.yaml`があると起動に失敗するため、ファイルで指定する設定は`production.yaml`にまとめてください。
+このファイルは既定値に重ねて適用され、環境変数より優先されます。ファイルには少なくとも1つの項目を書き、項目がなければファイルを削除してください。`/etc/yorishiro/production.local.yaml`があると起動に失敗します。[設定ファイル](/wiki/ja/configuration/#設定ファイル)を参照してください。
 
 PostgreSQLでは`database.uri`に接続URIを指定します。`database.uri`だけを変えても使われるキューは変わらないため、キューも設定します。`queue.kind: Postgres`と`queue.uri`を追加してください。Valkeyでは代わりに`kind: Redis`と`redis://`または`rediss://`のURIを使います。
 サービスを起動する前に、`database.uri`のログインロールについて[PostgreSQLの拡張とマイグレーションロールの要件](/wiki/ja/installation/docker-compose/#postgresqlとvalkey)を確認してください。

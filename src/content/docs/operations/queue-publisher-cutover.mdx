@@ -45,7 +45,7 @@ sudo systemctl stop yorishiro yorishiro-worker yorishiro-jobs yorishiro-schedule
 ```
 
 Take a backup, then install the new package using the [package installation commands](/wiki/installation/packages/).
-Compare your configuration with the new `/etc/yorishiro/production.yaml.example`, then start the server to apply migrations:
+Check the settings you override against the new `/etc/yorishiro/production.yaml.example`, then start the server to apply migrations:
 
 ```sh
 sudo systemctl start yorishiro

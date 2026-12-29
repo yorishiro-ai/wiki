@@ -53,6 +53,41 @@ Create another note, then ask:
 
 The `general-notes` template includes `references`. The assistant can use `create_relation` and `recall_entity_context`. Other templates have different relation names; ask for the schema before creating a relation.
 
+## Record what a note is based on
+
+`provenance` says how far a record can be relied on. Ask your assistant to set it when saving or updating.
+
+| Field           | Meaning                                                                                       |
+| --------------- | --------------------------------------------------------------------------------------------- |
+| `authority`     | `unverified` (default), `inferred`, or `agreed`                                               |
+| `permitted_use` | `open_only` (default) to read it, or `apply` to act on it                                     |
+| `reason`        | Why the record holds that authority                                                           |
+| `checks`        | Who compared it (`by`), with what (`compared_with`), when (`at`), how much (`scope`), `quote` |
+
+Raising `authority` or `permitted_use` on an update takes a new check, and so does saving a new record with `apply`. A `quote` must be text the record's data holds. Reads add `precedent`, true only for `agreed`, and `lapsed_quotes`, the quoted sentences the data no longer holds.
+
+Before replacing a record with a summary, ask:
+
+> Show what this summary would lose from the current record before saving it.
+
+`preview_entity_thinning` compares the draft with the stored record and names the fields it would drop, shorten, or change. It writes nothing.
+
+## Check what needs attention
+
+> Show the relations whose target changed, and why.
+
+`list_stale_relations` reports relations whose target changed after they were referenced. Pass `relation_type` to report one type. The reasons and changed fields also need `entity:GetEntityVersion` permission, and versions from the time of the reference.
+
+> Show what is still undecided among the tasks in this workspace.
+
+`observe_workspace_inbox` counts the items of one entity type. Tell the assistant which field holds the status and which values mean `undecided`, `decided`, `unchanged`, or `closed`; anything else counts as undecided. Optional field names add due dates, addressees, and stages. To see what changed, pass the `snapshot` from the earlier observation as `previous`. One observation covers up to 1,000 items; `snapshot.exact` is false beyond that. It changes nothing.
+
+## Record how records were used
+
+To find out which records help, the assistant can declare that it `returned`, `opened`, `extracted`, `compared`, `used`, `changed_decision`, or `ignored` them with `record_entity_reference`. `get_entity_reference_summary` reads the counts.
+
+To count situations where no record was at hand as well, call `record_scene_arrival` with a one-word `scene` before the outcome is known. Pass the returned `arrival_id` to `record_entity_reference` later. `get_scene_arrival_summary` shows arrivals with and without material, and the share with no declared outcome.
+
 ## Fill missing fields after a schema change
 
 After a schema change, items saved against an earlier version can lack fields the active version declares. Ask your assistant to use `get_entity_drift` for an item; it reports which fields are missing and whether each is required. The assistant decides values from the item's own content and shows them to you before saving. `update_entity` replaces the whole body, so the new body must contain every existing field as well as the new values.

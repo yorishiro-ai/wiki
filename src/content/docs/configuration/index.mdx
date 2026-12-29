@@ -11,14 +11,26 @@ This page is for the person who runs the server. The installation examples work 
 
 ## Configuration files
 
-| Installation | Configuration                                                                                 |
-| ------------ | --------------------------------------------------------------------------------------------- |
-| Docker       | A `.env` file beside `compose.yml`, or `/app/config/production.yaml`                          |
-| Packages     | Copy `/etc/yorishiro/production.yaml.example` to `/etc/yorishiro/production.yaml` and edit it |
+| Installation | Configuration                                                        |
+| ------------ | -------------------------------------------------------------------- |
+| Docker       | A `.env` file beside `compose.yml`, or `/app/config/production.yaml` |
+| Packages     | `/etc/yorishiro/production.yaml`                                     |
 
-The production example reads the environment variables listed here. If you replace a value with a literal in YAML, that entry no longer reads its environment variable. Restart the affected services after a change, keeping database and queue settings consistent across all four.
+Yorishiro has a default for every setting. In your own `production.yaml`, write only what you want to change; it is merged over the defaults. A value written there wins over the environment variable for the same setting. The [full default file](#production-configuration-file) lists every name. For example, to use PostgreSQL:
 
-A replacement `production.yaml` must be complete. Without it, the built-in configuration reads the same environment variables. `LOCO_CONFIG_FOLDER` selects a different configuration directory. See [Packages](/wiki/installation/packages/#configuration) for file permissions and database changes.
+```yaml
+database:
+  uri: postgres://yorishiro:<password>@db.example.com/yorishiro
+queue:
+  kind: Postgres
+  uri: postgres://yorishiro:<password>@db.example.com/yorishiro
+```
+
+- When you set `database.uri` to PostgreSQL in the file, set `queue.kind` and `queue.uri` too.
+- Write a section header only when you set something under it. An empty header replaces that whole section, and a file with no settings stops startup.
+- Startup fails if the configuration directory contains `production.local.yaml`.
+
+`LOCO_CONFIG_FOLDER` selects a different configuration directory. Restart the affected services after a change, keeping database and queue settings consistent across all four. See [Packages](/wiki/installation/packages/#configuration) for file permissions.
 
 ## Server address
 
@@ -284,6 +296,18 @@ Change these only after checking [Troubleshooting](/wiki/operations/queue-start-
 | `YORISHIRO_QUEUE_WORKERS`            | `1` for SQLite queues, `2` otherwise | Concurrent work in each worker process                                                                                     |
 | `YORISHIRO_QUEUE_REAPER_AGE_MINUTES` | `30`                                 | Recovery age for queue work left in processing                                                                             |
 | `DB_MAX_CONNECTIONS`                 | `10`                                 | Maximum connections per pool. The supplied Compose file and systemd units set smaller pools for workers and the scheduler. |
+
+To give one role its own values, set `settings.processes` in the YAML configuration. `num_workers` replaces `queue.num_workers`, and `max_connections` replaces `database.max_connections`. The roles are `server`, `worker`, and `jobs`; the scheduler uses the shared values.
+
+```yaml
+settings:
+  processes:
+    worker: { num_workers: 4, max_connections: 8 }
+    jobs: { num_workers: 2 }
+    server: { max_connections: 20 }
+```
+
+`YORISHIRO_EMBEDDING_PROVIDER_CONCURRENCY` (default `1`) sets how many calls to the embedding provider one worker process makes at once. Searches and document embedding share them.
 
 With SQLite and PostgreSQL queues, finished jobs are deleted after 7 days (completed or cancelled) or 30 days (failed), checked hourly; queued and processing jobs are never deleted. These ages are set under `queue.retention` in the YAML configuration.
 

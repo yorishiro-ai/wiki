@@ -11,14 +11,26 @@ import ProductFile from "../../../../components/ProductFile.astro";
 
 ## 設定ファイル
 
-| 導入方法   | 設定先                                                                                     |
-| ---------- | ------------------------------------------------------------------------------------------ |
-| Docker     | `compose.yml`の隣の`.env`ファイル、または`/app/config/production.yaml`                     |
-| パッケージ | `/etc/yorishiro/production.yaml.example`を`/etc/yorishiro/production.yaml`にコピーして編集 |
+| 導入方法   | 設定先                                                                 |
+| ---------- | ---------------------------------------------------------------------- |
+| Docker     | `compose.yml`の隣の`.env`ファイル、または`/app/config/production.yaml` |
+| パッケージ | `/etc/yorishiro/production.yaml`                                       |
 
-productionの例はこのページに示す環境変数を読み込みます。YAMLの値を固定値に置き換えると、その項目は環境変数を参照しなくなります。変更後は対象のサービスを再起動し、データベースとキューの設定を4つのサービスでそろえてください。
+すべての設定には既定値があります。自分で用意する`production.yaml`には、変更する項目だけを書きます。書いた内容は既定値に重ねて適用されます。ファイルに書いた値は、同じ項目の環境変数より優先されます。項目名は[既定値の全体](#製品の設定ファイル)で確認できます。たとえばPostgreSQLを使う場合は次のように書きます。
 
-`production.yaml`を置き換える場合は完全なファイルが必要です。ファイルがなければ、組み込みの設定が同じ環境変数を読み込みます。別の設定ディレクトリは`LOCO_CONFIG_FOLDER`で指定します。権限やデータベースの変更は[パッケージ](/wiki/ja/installation/packages/#設定)を参照してください。
+```yaml
+database:
+  uri: postgres://yorishiro:<password>@db.example.com/yorishiro
+queue:
+  kind: Postgres
+  uri: postgres://yorishiro:<password>@db.example.com/yorishiro
+```
+
+- ファイルの`database.uri`にPostgreSQLを指定する場合は、`queue.kind`と`queue.uri`も指定します。
+- セクションの見出しは、その下に項目を書くときだけ記述します。空の見出しはセクション全体を置き換え、設定が1つもないファイルは起動の失敗になります。
+- 設定ディレクトリに`production.local.yaml`があると起動に失敗します。
+
+別の設定ディレクトリは`LOCO_CONFIG_FOLDER`で指定します。変更後は対象のサービスを再起動し、データベースとキューの設定を4つのサービスでそろえてください。ファイルの権限は[パッケージ](/wiki/ja/installation/packages/#設定)を参照してください。
 
 ## サーバーのアドレス
 
@@ -284,6 +296,18 @@ IDには小文字とハイフンで表したテナントのUUIDを使います�
 | `YORISHIRO_QUEUE_WORKERS`            | SQLiteキューは`1`、それ以外は`2` | ワーカープロセスごとの同時処理数                                                         |
 | `YORISHIRO_QUEUE_REAPER_AGE_MINUTES` | `30`                             | 処理中のまま残ったキューの仕事を回収するまでの分数                                       |
 | `DB_MAX_CONNECTIONS`                 | `10`                             | プールごとの最大接続数。配布Composeとsystemdではワーカーとスケジューラーに個別の値を指定 |
+
+役割ごとに値を変えるには、YAML設定の`settings.processes`を使います。`num_workers`は`queue.num_workers`を、`max_connections`は`database.max_connections`を置き換えます。指定できる役割は`server`、`worker`、`jobs`です。スケジューラーは共通の値を使います。
+
+```yaml
+settings:
+  processes:
+    worker: { num_workers: 4, max_connections: 8 }
+    jobs: { num_workers: 2 }
+    server: { max_connections: 20 }
+```
+
+`YORISHIRO_EMBEDDING_PROVIDER_CONCURRENCY`（既定`1`）は、1つのワーカープロセスが埋め込みプロバイダーを同時に呼び出す数です。検索と文書の埋め込みで共有します。
 
 SQLiteとPostgreSQLのキューでは、終了した仕事を、完了・取り消しは7日後、失敗は30日後に削除します。確認は1時間ごとで、待機中と処理中の仕事は削除されません。この期間はYAML設定の`queue.retention`で変更できます。
 
