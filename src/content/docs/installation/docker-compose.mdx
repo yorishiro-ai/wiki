@@ -7,8 +7,6 @@ sidebar:
 
 import ProductFile from "../../../components/ProductFile.astro";
 
-Use a configuration on this page to run your own Yorishiro server. If you already have a URL and API key, skip installation and [connect your assistant](/wiki/guides/connect/).
-
 Choose SQLite for local files or PostgreSQL with Valkey.
 
 ## SQLite
@@ -98,9 +96,9 @@ docker compose ps
 docker compose logs --tail 100 worker
 ```
 
-The server and other services do not need to load that model. To save data without semantic search, set `YORISHIRO_EMBEDDING_PROVIDER=none` in the service `.env` for the released PostgreSQL file, then run `docker compose up -d`. With the inline SQLite example, use `YORISHIRO_EMBEDDING_PROVIDER=none docker compose up -d`.
+To save data without semantic search, set `YORISHIRO_EMBEDDING_PROVIDER=none` in the service `.env` for the released PostgreSQL file, then run `docker compose up -d`. With the inline SQLite example, use `YORISHIRO_EMBEDDING_PROVIDER=none docker compose up -d`.
 
-Open [First run](/wiki/installation/first-run/) at `http://localhost:5150`. Finish setup on loopback before intentionally publishing the port to other machines. If users connect through another address, change `HOST` to their URL. Keep the same database and queue settings on all four services.
+Open [First run](/wiki/installation/first-run/) at `http://localhost:5150`. If users connect through another address, change `HOST` to their URL.
 
 ## Keep your data
 

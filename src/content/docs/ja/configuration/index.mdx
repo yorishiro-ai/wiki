@@ -7,7 +7,7 @@ sidebar:
 
 import ProductFile from "../../../../components/ProductFile.astro";
 
-このページはサーバーを運用する人向けです。導入例は独自の設定ファイルなしで動きます。必要な項目だけ変更してください。アシスタントを使うだけの人は、これらの設定を扱う必要はありません。
+導入例は独自の設定ファイルなしで動きます。必要な項目だけ変更してください。
 
 ## 設定ファイル
 
@@ -58,9 +58,9 @@ queue:
 | `YORISHIRO_QUEUE_KIND` | データベースのURLに従う                                  | `Sqlite`、`Postgres`、またはValkeyなどのRedis互換キュー向けの`Redis` |
 | `QUEUE_URL`            | プロバイダーの既定値                                     | キューの接続URI                                                      |
 
-SQLiteと別ファイルのSQLiteキュー、PostgreSQLとPostgreSQLキュー、またはどちらかのデータベースとValkeyを使います。SQLiteのデータベースとキューは同じファイルにしないでください。別ホストのワーカーにSQLiteファイルを共有する構成は使いません。
+SQLiteと別ファイルのSQLiteキュー、PostgreSQLとPostgreSQLキュー、またはどちらかのデータベースとValkeyを使います。
 
-PostgreSQLには`vector`拡張が必要です。[PostgreSQLの準備手順](/wiki/ja/installation/docker-compose/#postgresqlとvalkey)を参照してください。接続先を変えても既存のデータは移動しません。[エクスポートとインポート](/wiki/ja/guides/import-export/)を参照してください。
+PostgreSQLには`vector`拡張が必要です。[PostgreSQLの準備手順](/wiki/ja/installation/docker-compose/#postgresqlとvalkey)を参照してください。接続先を変えても既存のデータは移動しません。新しい環境への[エクスポートとインポート](/wiki/ja/guides/import-export/)を試し、確認が終わるまで[全体のバックアップ](/wiki/ja/operations/queue-publisher-cutover/)を残してください。
 
 ## SQLiteモード
 
@@ -70,7 +70,6 @@ PostgreSQLには`vector`拡張が必要です。[PostgreSQLの準備手順](/wik
 
 - Enterpriseも含めて1テナントです。複数のテナントにはPostgreSQLを使います。
 - 検索や一覧のデータの項目の`filter`は、PostgreSQLと同じ包含のルールで使えます。
-- 同時に1つしか書き込めないため、多数の書き込みがあると待ち時間が生じる場合があります。
 - 類似検索はベクトルを走査するため、大きなワークスペースでは遅くなる場合があります。
 - テンプレートマーケットプレイスの閲覧と、テンプレートのバージョン公開は使えません。
 
@@ -80,13 +79,9 @@ productionの既定のデータファイルは`/var/lib/yorishiro/yorishiro.sqli
 
 サーバーとワーカーを同じホストで動かし、同じファイルパスを使います。キューをValkeyに変えても、別ホストのワーカーからSQLiteのデータベースを使えるようにはなりません。
 
-### SQLiteから移行する
-
-複数テナント、別ホストのワーカー、同時書き込みが必要ならPostgreSQLを使います。`DATABASE_URL`を変えても情報はコピーされません。新しい環境への[エクスポートとインポート](/wiki/ja/guides/import-export/)を試し、確認が終わるまで[全体のバックアップ](/wiki/ja/operations/queue-publisher-cutover/)を残してください。
-
 ## 埋め込み
 
-検索では、単語が違っていても意味が近いメモを探せます。このために使うのが埋め込みです。標準構成はローカルモデルを使うため、外部サービスのAPIキーは不要です。ほかの方がサーバーを運用している場合は、このページのサービス選択や変更を運用者に依頼してください。自分で運用する場合は[埋め込みワーカー](/wiki/ja/configuration/#ワーカーとキュー)を起動しておきます。
+標準構成はローカルモデルを使うため、外部サービスのAPIキーは不要です。意味による検索には[埋め込みワーカー](/wiki/ja/configuration/#ワーカーとキュー)の起動が必要です。
 
 ### プロバイダーを選ぶ
 
@@ -97,8 +92,6 @@ productionの既定のデータファイルは`/var/lib/yorishiro/yorishiro.sqli
 | 無効               | `YORISHIRO_EMBEDDING_PROVIDER=none`                               | モデルを読み込まず保存と取得を試せます。意味による検索は使えません。                  |
 
 外部の接続先とモデルを両方指定すると、`none`を含めてプロバイダーの値より優先されます。外部プロバイダーを無効にする場合は、この2つの値も取り除いてください。
-
-Docker Composeでは共有の`x-yorishiro.environment`に追加します。パッケージでは`/etc/yorishiro/production.yaml`の`settings.embedding`を編集します。変更後はサービスを再起動してください。
 
 ### ローカルモデル
 
@@ -122,7 +115,7 @@ OpenAI互換の埋め込みサービスを使えます。対応する設定のOl
 | `YORISHIRO_EMBEDDING_QUERY_INSTRUCTION`     | 埋め込む前に各検索文の先頭へ付ける文字列。既定値は空                            |
 | `YORISHIRO_EMBEDDING_DOCUMENT_PREFIX`       | 埋め込む前に保存する各項目の先頭へ付ける文字列。既定値は空                      |
 
-Docker内の`localhost`はそのコンテナ自身を指します。ホストやほかのサービスではありません。コンテナから接続できるアドレスを使ってください。Enterpriseでは[ワークスペースごとのプロバイダー](/wiki/ja/configuration/#ワークスペースごとの埋め込みプロバイダー)も設定できます。
+Docker内の`localhost`はそのコンテナ自身を指すため、コンテナから接続できるアドレスを使ってください。Enterpriseでは[ワークスペースごとのプロバイダー](/wiki/ja/configuration/#ワークスペースごとの埋め込みプロバイダー)も設定できます。
 
 #### 長い文書
 
@@ -152,7 +145,7 @@ YORISHIRO_EMBEDDING_DIMENSIONS: "768"
 YORISHIRO_EMBEDDING_SEND_DIMENSIONS_PARAM: "false"
 ```
 
-これは環境変数の設定例で、Yorishiroの完全な設定ファイルではありません。例のモデルは768次元を出力します。別のモデルでは出力サイズを確認して変更してください。[OllamaのOpenAI互換API](https://docs.ollama.com/api/openai-compatibility)も参照してください。
+別のモデルでは、そのモデルの出力サイズを指定してください。[OllamaのOpenAI互換API](https://docs.ollama.com/api/openai-compatibility)も参照してください。
 
 #### LM Studio
 
@@ -218,7 +211,7 @@ settings:
     send_dimensions_param: false
 ```
 
-ファイル全体を置き換えたり、ほかの`settings`を削除したりせず、既存の設定に反映してください。パッケージの4サービスを再起動します。`yorishiro.env`は不要です。既存の埋め込みがある場合は次のモデル変更手順に従い、検索と埋め込みワーカーのログを確認してください。
+この内容を既存のファイルに追加し、4つのサービスを再起動します。既存の埋め込みがある場合は次のモデル変更手順に従い、検索と埋め込みワーカーのログを確認してください。
 
 ### 埋め込みモデルを変更する
 
@@ -230,7 +223,7 @@ settings:
 
 ### 検索までの待ち時間
 
-保存や更新をした項目が類似検索に出るまで時間がかかる場合があります。IDを指定した取得はできます。時間内に検索文の埋め込みを作れない場合はエラーになり、テキスト検索には切り替わりません。
+`semantic`モードでは、時間内に検索文の埋め込みを作れない場合はエラーになります。
 
 待ち時間は`production.yaml`の`settings.embedding.query_timeout_ms`で設定します。既定値は`15000`で、`1`〜`120000`を指定できます。`YORISHIRO_REQUEST_TIMEOUT_MS`はこの値より大きくしてください。延長する前にワーカーのログとプロバイダーへの接続を確認してください。
 
@@ -239,8 +232,6 @@ settings:
 PostgreSQLでは埋め込みが2,000件に達すると、スケジューラーが作る検索索引の対象になります。索引の有無にかかわらず、検索は最大1,000件の候補を選び、フィールド条件は候補の選択後に適用されるため、条件付きの検索でも一致する項目が漏れることがあります。SQLiteは厳密なベクトル距離で候補を選びます。
 
 ## ワーカーとキュー
-
-保存したメモが検索に出るまでの処理やインポートは、サーバー上のワーカーが担当します。通常の利用では自分で起動する必要はありません。処理が進まない場合は運用者に確認してください。以下は自分でサーバーを運用する方向けの手順です。
 
 [Composeの例](/wiki/ja/installation/docker-compose/)や[パッケージ](/wiki/ja/installation/packages/)を使う場合は、4つのサービスを起動してください。個人利用では専用のワーカープールは不要です。
 
@@ -315,13 +306,11 @@ SQLiteは同時に1つしか書き込めません。同時書き込みが問題�
 
 ## Enterprise設定
 
-Enterpriseを使うと、外部の認証サービスでのログインや、ワークスペースごとの埋め込みサービスの選択ができます。日常の保存・検索はCommunityと同じです。このページのサーバー設定は運用者に依頼してください。自分で運用する場合はEnterprise（`ee`）のイメージかパッケージを使い、対象の機能に必要なライセンスを設定します。
+Enterpriseを使うと、外部の認証サービスでのログインや、ワークスペースごとの埋め込みサービスの選択ができます。Enterprise（`ee`）のイメージかパッケージを使い、対象の機能に必要なライセンスを設定します。
 
 ### ライセンス
 
-productionでは`YORISHIRO_LICENSE_KEY`を指定するか、設定ファイルの`initializers.licence_key`を編集します。有効で期限内のライセンスがなければ、利用できるのは1テナントです。SQLiteはライセンスがあっても1テナントに限られます。
-
-パッケージでは秘密の値を保護した`production.yaml`に書きます。追加の環境ファイルは不要です。[パッケージ](/wiki/ja/installation/packages/#設定)を参照してください。
+productionでは`YORISHIRO_LICENSE_KEY`を指定するか、設定ファイルの`initializers.licence_key`を編集します。ライセンスで変わるテナント数は[テナント](/wiki/ja/configuration/#テナント)を参照してください。
 
 ### OAuth2とOIDCのログイン
 
@@ -372,10 +361,6 @@ Webクライアントは`GET /auth/oauth/status`で`enabled: true`を確認し�
 
 Stripeと連携する場合は`YORISHIRO_STRIPE_WEBHOOK_SECRET`、`YORISHIRO_STRIPE_PRICE_PRO`、`YORISHIRO_STRIPE_PRICE_TEAM`、または対応する`initializers.stripe`の項目を設定します。Webhookの秘密の値は公開しないでください。
 
-### MCPによる管理
-
-上のREST操作にはMCPツールもあります。プロバイダーとワーカークラスの設定(`update_workspace_embedding_provider`、`update_workspace_worker_class`)と、スキーマのfork(`create_schema_fork`、`update_schema_fork`)です。[MCPツール](/wiki/ja/reference/mcp-tools/#分野別のツール)を参照してください。ツールを実行するには、操作に対応するIAM権限と、機能に応じたライセンスが必要です。
-
 ## テナント
 
 CommunityとライセンスのないEnterpriseは1テナントです。有効なEnterpriseライセンスがあれば、`YORISHIRO_MAX_TENANTS`で上限を増やせます。`0`は無制限で、初回セットアップが無効になります。負の値は使えません。SQLiteは常に1テナントだけです。
@@ -409,7 +394,7 @@ CommunityとライセンスのないEnterpriseは1テナントです。有効な
 | `YORISHIRO_AUDIT_RETENTION_DAYS`      | `365`     | 監査記録をスケジューラーが削除するまでの保持日数                                               |
 | `YORISHIRO_DB_LOAD_GUARD_THRESHOLD`   | `0`       | 持続するとread-onlyのメンテナンスを有効にするPostgreSQLの接続数。`0`で無効                     |
 
-ワークスペースのプロバイダーの`base_url`が到達できるのはパブリックアドレスだけです。自前のモデルサーバーなどプライベートネットワークは`YORISHIRO_PROVIDER_ALLOWED_NETWORKS`に指定します。サーバーはレスポンスにセキュリティヘッダー（`Strict-Transport-Security`、`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`）を付けます。
+サーバーはレスポンスにセキュリティヘッダー（`Strict-Transport-Security`、`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`）を付けます。
 
 署名付きリクエストで使う認証情報のシークレットを保存するには、32バイトの鍵をBase64でエンコードし、`YORISHIRO_CREDENTIAL_SECRET_KEY`に設定します。すべてのサービスで同じ値を使い、その値とデータベースを保護されたバックアップに保存してください。
 

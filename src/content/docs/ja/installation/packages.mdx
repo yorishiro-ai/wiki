@@ -7,8 +7,6 @@ sidebar:
 
 import ProductFile from "../../../../components/ProductFile.astro";
 
-自分のLinuxサーバーにYorishiroを導入するための手順です。管理者からURLとAPIキーを受け取っている場合は、インストールせず[AIアシスタントを接続](/wiki/ja/guides/connect/)してください。
-
 Ubuntu 26.04かAlmaLinux 10で使えます。glibc 2.39以降が必要です。`amd64`と`arm64`向けがあり、Community（`yorishiro-ce`）とEnterprise（`yorishiro-ee`）から選びます。同時にインストールできるのは片方だけです。
 
 ## インストールする
@@ -86,9 +84,9 @@ sudo chmod 640 /etc/yorishiro/production.yaml
 sudoedit /etc/yorishiro/production.yaml
 ```
 
-サービスの`yorishiro`ユーザーが読めるようにしてください。この権限なら、ほかのユーザーはパスワードを読めません。既存の設定は編集前にバックアップします。
+この権限では`yorishiro`ユーザーがファイルを読め、ほかのユーザーは読めません。既存の設定は編集前にバックアップします。
 
-このファイルは既定値に重ねて適用され、環境変数より優先されます。ファイルには少なくとも1つの項目を書きます。書く項目がなければファイルを削除してください。`/etc/yorishiro/production.local.yaml`があると起動に失敗します。[設定ファイル](/wiki/ja/configuration/#設定ファイル)を参照してください。
+ファイルの適用のしかたは[設定ファイル](/wiki/ja/configuration/#設定ファイル)を参照してください。
 
 PostgreSQLでは`database.uri`に接続URIを指定します。`database.uri`だけを変えても使われるキューは変わらないため、キューも設定します。`queue.kind: Postgres`と`queue.uri`を追加してください。Valkeyでは代わりに`kind: Redis`と`redis://`または`rediss://`のURIを使います。
 サービスを起動する前に、`database.uri`のログインロールについて[PostgreSQLの拡張とマイグレーションロールの要件](/wiki/ja/installation/docker-compose/#postgresqlとvalkey)を確認してください。

@@ -19,7 +19,7 @@ Use `get_tenant_retirement_inventory` for a read-only summary of counts and rete
 
 Disabling requires `tenant:DisableTenant`. Check the name and UUID with `get_caller_identity`, save what you need, then request `disable_tenant`. Supply the target tenant UUID as `confirmed_tenant_id`. With the API, send the same value to `POST /api/tenants/current/disable`.
 
-Disablement revokes every tenant key, including the one used for the request, so clients lose access. Pending work is cancelled, but data and occupied capacity remain. This is not a way to free space under a plan quota or manual cap.
+Disablement revokes every tenant key, including the one used for the request, so clients lose access. Pending work is cancelled, but data and occupied capacity remain. This is not a way to free space under a plan quota or manual cap; to change a limit, see [Enterprise configuration](/wiki/configuration/#plan-policy-and-job-limits).
 
 Already-authenticated requests may finish. Not every external call already in progress can be stopped.
 
@@ -46,7 +46,3 @@ To remove only a workspace, use `preview_delete_workspace` to check the affected
 Leaving a tenant and deleting an account are different. Removing membership revokes the person's attributed tenant keys; a tenant user's account is deleted with its membership. Tenant administrators cannot delete the root user's account, which may belong to other tenants.
 
 Ask the server operator to delete a root account. The operator checks the target UUID, then uses `delete_user` with the same UUID in `user_id` and `confirmed_user_id`. Deleting the root account of an active tenant schedules that tenant for deletion after seven days, and the scheduler's `delete_due_tenants` task then deletes it. If the tenant is already disabled, it is deleted immediately. Root accounts that belong to no other tenant are retained when their tenant is deleted.
-
-## Check limits
-
-Retained usage after disablement, plan quotas, and manual caps are separate. If you only need to change a limit, see [Enterprise configuration](/wiki/configuration/#plan-policy-and-job-limits) rather than retiring the tenant.

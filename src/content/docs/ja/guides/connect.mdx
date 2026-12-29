@@ -17,13 +17,13 @@ sidebar:
 | ヘッダー名   | `Authorization`                                                           |
 | ヘッダーの値 | `Basic `に続けて`<key-id>:<secret>`のBase64エンコード                     |
 
-一時キーとレガシーキーは`Bearer <access-key>`で送ります。3種類の形式は[キーの種類](/wiki/ja/guides/api-keys/#キーの種類)を参照してください。設定画面はクライアントごとに異なりますが、`/mcp`のURLと`Authorization`ヘッダーは共通です。
+一時キーとレガシーキーは`Bearer <access-key>`で送ります。3種類の形式は[キーの種類](/wiki/ja/guides/api-keys/#キーの種類)を参照してください。
 
 テナントに複数のワークスペースがある場合は、`X-Workspace-Id`にワークスペースのUUIDも設定します。1つだけなら自動で選ばれます。ワークスペースを選んでも権限は増えません。
 
 ## ブラウザーで接続を承認する
 
-運用者が[MCP OAuth](/wiki/ja/configuration/#mcp-oauth)を設定したサーバーの`/mcp`を、OAuth対応のMCPクライアントに登録します。クライアントからブラウザーを開き、接続先と要求内容を確認して承認します。ヘッダーを手動で設定する場合は[クライアントにサーバーを追加する](#クライアントにサーバーを追加する)の手順を使います。
+運用者が[MCP OAuth](/wiki/ja/configuration/#mcp-oauth)を設定したサーバーの`/mcp`を、OAuth対応のMCPクライアントに登録します。クライアントからブラウザーを開き、接続先と要求内容を確認して承認します。
 
 ## 接続を確認する
 

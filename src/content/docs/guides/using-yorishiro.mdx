@@ -15,7 +15,7 @@ Ask your assistant:
 
 > Confirm the workspace and use its UUID throughout this walkthrough. Check its active schema. If there is none, verify the official publisher and definition of the general-notes template. Ask me if the match is ambiguous or before creating a schema.
 
-Use `get_active_schema` for write readiness and `list_schemas` for history. Archiving the active version leaves no active schema; an earlier version is not automatically restored. Review the definition and use `create_schema` to resume writes. Select templates by UUID after checking the publisher and definition.
+Select templates by UUID after checking the publisher and definition. To archive or restore a schema, see [Built-in templates](/wiki/guides/templates/#schema-versions-and-archival).
 
 ## Save your first note
 
@@ -90,7 +90,7 @@ To count situations where no record was at hand as well, call `record_scene_arri
 
 ## Fill missing fields after a schema change
 
-After a schema change, items saved against an earlier version can lack fields the active version declares. Ask your assistant to use `get_entity_drift` for an item; it reports which fields are missing and whether each is required. The assistant decides values from the item's own content and shows them to you before saving. `update_entity` replaces the whole body, so the new body must contain every existing field as well as the new values.
+After a schema change, items saved against an earlier version can lack fields the active version declares. Ask your assistant to use `get_entity_drift` for an item; it reports which fields are missing and whether each is required. The assistant decides values from the item's own content and shows them to you before saving. Use `patch_entity` to write only those fields.
 
 MCP clients that support prompts can offer `fill_missing_fields`, which carries these instructions. Review the proposed values before they are saved. Schema-change jobs such as `fill_entity_defaults` need the application-job worker running; see [Workers and queues](/wiki/configuration/#workers-and-queues).
 
@@ -114,6 +114,6 @@ With versioning enabled, deleting an entity leaves a delete marker: `get_entity`
 
 ## Delete and export
 
-Use `preview_delete_entity` or `preview_delete_entity_version` to check the effect before deleting. Ask the assistant to identify an item before deleting it with `delete_entity` or `delete_relation`. These tools change stored information, not just the chat history.
+Use `preview_delete_entity` or `preview_delete_entity_version` to check the effect before deleting. Ask the assistant to identify an item before deleting it with `delete_entity` or `delete_relation`.
 
 For moving saved content to another workspace, see [Export and import](/wiki/guides/import-export/). See also the [MCP tool list](/wiki/reference/mcp-tools/) and [Access management](/wiki/guides/access-management/).
