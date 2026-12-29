@@ -182,11 +182,16 @@ YORISHIRO_EMBEDDING_SEND_DIMENSIONS_PARAM: "false"
 
 #### llama.cpp
 
-[`llama-server`](https://github.com/ggml-org/llama.cpp/tree/master/tools/server)でGGUF形式の埋め込みモデルを動かせます。`--embeddings`で埋め込みのリクエストを有効にします。`-ub`は1回の入力で扱えるトークン数の上限です。起動して応答を確認します。
+[`llama-server`](https://github.com/ggml-org/llama.cpp/tree/master/tools/server)でGGUF形式の埋め込みモデルを動かせます。`--embeddings`で埋め込みのリクエストを有効にします。`-ub`は1回の入力で扱えるトークン数の上限です。次のコマンドで起動します。
 
 ```sh
 llama-server -hf nomic-ai/nomic-embed-text-v1.5-GGUF:Q8_0 \
   --embeddings --pooling mean -b 2048 -ub 2048 --port 8080
+```
+
+起動したまま、別の端末で応答を確認します。
+
+```sh
 curl --fail-with-body http://localhost:8080/v1/embeddings \
   -H 'Content-Type: application/json' \
   -d '{"model":"nomic-embed-text","input":["テスト用のメモ"]}'

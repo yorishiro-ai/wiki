@@ -182,11 +182,16 @@ Replace both placeholders. If you enabled API authentication in LM Studio, suppl
 
 #### llama.cpp
 
-[`llama-server`](https://github.com/ggml-org/llama.cpp/tree/master/tools/server) serves a GGUF embedding model. `--embeddings` enables embedding requests, and `-ub` caps the number of tokens in one input. Start it and check the endpoint:
+[`llama-server`](https://github.com/ggml-org/llama.cpp/tree/master/tools/server) serves a GGUF embedding model. `--embeddings` enables embedding requests, and `-ub` caps the number of tokens in one input. Start it:
 
 ```sh
 llama-server -hf nomic-ai/nomic-embed-text-v1.5-GGUF:Q8_0 \
   --embeddings --pooling mean -b 2048 -ub 2048 --port 8080
+```
+
+Leave it running, and check the endpoint from another terminal:
+
+```sh
 curl --fail-with-body http://localhost:8080/v1/embeddings \
   -H 'Content-Type: application/json' \
   -d '{"model":"nomic-embed-text","input":["A test note"]}'
