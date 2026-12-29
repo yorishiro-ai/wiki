@@ -15,7 +15,7 @@ A tenant is the account area for a person or organization. Use workspaces to kee
 | Root user             | `POST /auth/root/login` with `email` and `password`                                                     |
 | Tenant user           | `POST /auth/tenant/login` with `tenant_id`, `user_name`, and `password`                                 |
 
-Signup creates a tenant and its root user. A `Name` tag in `resource_tags` becomes the display name of both the tenant and its root user. A successful sign-in returns a temporary `access_key` and `expires_in`; see [Access keys](/wiki/guides/api-keys/) for lifetimes and for a long-lived key. See [First run](/wiki/installation/first-run/) for creating a workspace and connecting.
+Signup creates a tenant and its root user. A `Name` tag in `resource_tags` becomes the display name of both the tenant and its root user. See [Access keys](/wiki/guides/api-keys/#sign-in-for-a-temporary-key) for what a sign-in returns, and [First run](/wiki/installation/first-run/) for creating a workspace and connecting.
 
 ## Add users
 
@@ -29,9 +29,11 @@ In a custom policy’s `Resource`, use the workspace’s UUID-based YRN or `yrn:
 Use the fixed `name` returned by `get_workspace`. It is unique within the tenant regardless of case and stays the same if you change the `Name` display tag.
 Saving the policy version replaces the named YRN with the workspace’s UUID-based YRN. If you delete the workspace and create another with the same name, the policy version still points to the original UUID. To grant access to the replacement, save a new policy version.
 
-## Use an IAM role for an integration
+<span id="use-an-iam-role-for-an-integration"></span>
 
-Use an IAM role for an integration that authenticates through OIDC. Pass its `assume_role_policy`, the issuer’s `public_key_pem`, and its permissions `policy` to `create_role`. Set `session_seconds` between 3,600 and 43,200 seconds (default 3,600). Use `attach_role_policy` to add a policy. The MCP prompt `recommended_permissions` helps identify the actions a client needs.
+## IAM roles
+
+A role holds the permissions meant for an integration that authenticates through OIDC. Create one with `create_role`, passing its `assume_role_policy`, the issuer's RSA `public_key_pem`, and its permissions `policy`; `session_seconds` accepts 3,600 to 43,200 (default 3,600). Use `attach_role_policy` to add a policy. The server has no endpoint that issues credentials for a role, so give an integration an IAM user and an [access key](/wiki/guides/api-keys/).
 
 ## Management boundaries
 

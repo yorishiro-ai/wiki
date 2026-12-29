@@ -85,6 +85,16 @@ Keep the server and workers on the same host with the same file paths. Valkey ca
 
 The standard installation uses a local model, so you do not need an external API key. Semantic search needs the [embedding worker](/wiki/configuration/#workers-and-queues) running.
 
+You can search with whichever embedding model suits your language, hardware, and budget. Use the built-in model, run your own on Ollama, LM Studio, llama.cpp, or vLLM, or call a hosted API. Any service with an OpenAI-compatible `/embeddings` endpoint works. When the model runs on your own machines, saved information and search text stay there.
+
+| Runtime                                                                 | Usual base URL                      | Good for                          |
+| ----------------------------------------------------------------------- | ----------------------------------- | --------------------------------- |
+| [Built-in model](#local-model)                                          | Nothing to set                      | Starting right away               |
+| [Ollama](#ollama)                                                       | `http://localhost:11434/v1`         | Switching models easily           |
+| [LM Studio](#lm-studio)                                                 | `http://localhost:1234/v1`          | Managing models in a window       |
+| [llama.cpp](#llamacpp)                                                  | `http://localhost:8080/v1`          | Running a GGUF file directly      |
+| [vLLM or a hosted API](#hosted-api-or-another-openai-compatible-server) | `http://localhost:8000/v1` for vLLM | A GPU server or a managed service |
+
 ### Choose a provider
 
 | Choice                    | Set in the production environment                                       | Result                                                                           |
@@ -169,6 +179,31 @@ YORISHIRO_EMBEDDING_SEND_DIMENSIONS_PARAM: "false"
 ```
 
 Replace both placeholders. If you enabled API authentication in LM Studio, supply its token instead of an empty key. Verify the model with the Ollama curl example, changing the port and model and adding a bearer header if required. See [LM Studio embeddings](https://lmstudio.ai/docs/developer/openai-compat/embeddings).
+
+#### llama.cpp
+
+[`llama-server`](https://github.com/ggml-org/llama.cpp/tree/master/tools/server) serves a GGUF embedding model. `--embeddings` enables embedding requests, and `-ub` caps the number of tokens in one input. Start it and check the endpoint:
+
+```sh
+llama-server -hf nomic-ai/nomic-embed-text-v1.5-GGUF:Q8_0 \
+  --embeddings --pooling mean -b 2048 -ub 2048 --port 8080
+curl --fail-with-body http://localhost:8080/v1/embeddings \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"nomic-embed-text","input":["A test note"]}'
+```
+
+```yaml
+YORISHIRO_EMBEDDING_PROVIDER: openai
+YORISHIRO_EMBEDDING_BASE_URL: http://localhost:8080/v1
+YORISHIRO_EMBEDDING_MODEL: nomic-embed-text
+YORISHIRO_EMBEDDING_API_KEY: ""
+YORISHIRO_EMBEDDING_DIMENSIONS: "768"
+YORISHIRO_EMBEDDING_SEND_DIMENSIONS_PARAM: "false"
+YORISHIRO_EMBEDDING_QUERY_INSTRUCTION: "search_query: "
+YORISHIRO_EMBEDDING_DOCUMENT_PREFIX: "search_document: "
+```
+
+Some models expect text before each query and saved item. The last two settings are the ones `nomic-embed-text` uses; follow the model card of yours.
 
 #### Hosted API or another OpenAI-compatible server
 
@@ -400,7 +435,7 @@ By default, `YORISHIRO_CLIENT_IP_SOURCE=ConnectInfo` uses the direct peer addres
 
 The server sets security headers (`Strict-Transport-Security`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`) on responses.
 
-To store credential secrets for signed requests, configure `YORISHIRO_CREDENTIAL_SECRET_KEY` with a base64-encoded 32-byte key. Use the same value across services and keep a protected backup of it with the database backup.
+[Signed requests](/wiki/guides/authentication/#sigv4) need `YORISHIRO_CREDENTIAL_SECRET_KEY`, a base64-encoded 32-byte key. It is empty by default. Use the same value across services and keep a protected backup of it with the database backup.
 
 ## Database connection waits
 

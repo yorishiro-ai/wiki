@@ -17,9 +17,9 @@ In an MCP client that supports remote HTTP servers and custom headers, add:
 | Header name  | `Authorization`                                                          |
 | Header value | `Basic ` plus the Base64 encoding of `<key-id>:<secret>`                 |
 
-Temporary and legacy keys use `Bearer <access-key>`. See [key types](/wiki/guides/api-keys/#key-types) for all three formats.
+Temporary and legacy keys use `Bearer <access-key>`. [Authentication](/wiki/guides/authentication/) covers every method.
 
-If the tenant has several workspaces, also set `X-Workspace-Id` to the workspace UUID, or pass `workspace_id` to MCP tools that accept it. With one workspace, it is selected automatically. Selecting a workspace does not grant permission to use it.
+If the tenant has several workspaces, also [choose one](/wiki/guides/authentication/#workspace).
 
 ## Approve a connection in the browser
 

@@ -23,6 +23,7 @@ export const sidebar = [
     translations: { ja: "利用者向け" },
     items: [
       { slug: "guides/connect" },
+      { slug: "guides/authentication" },
       { slug: "guides/using-yorishiro" },
       { slug: "guides/templates" },
       { slug: "guides/import-export" },

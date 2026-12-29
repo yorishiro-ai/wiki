@@ -35,7 +35,7 @@ curl -X POST http://localhost:5150/setup \
   -d '{"email":"you@example.com","password":"choose-a-password","resource_tags":{"Name":"You"}}'
 ```
 
-Save the returned `access_key`; it is shown only once. Setup creates a tenant and its root user. Use this temporary root key for the administrative steps below.
+Save the returned `access_key` and `tenant_id`. The key is shown only once. Setup creates a tenant and its root user. Use this temporary root key for the administrative steps below.
 
 If setup is unavailable because a tenant already exists, ask its administrator for access. On a licensed installation configured for unlimited tenants (`YORISHIRO_MAX_TENANTS=0`), send the same account fields to `POST /auth/signup`, then send your email and password to `POST /auth/root/login` to obtain a temporary root key.
 
@@ -71,6 +71,6 @@ curl --fail-with-body -X POST http://localhost:5150/api/access-keys \
   -d '{"resource_tags":{"Name":"my-assistant"}}'
 ```
 
-Save `YORISHIRO_ACCESS_KEY_ID` and `YORISHIRO_SECRET_ACCESS_KEY`; they are shown only once. See [Access keys](/wiki/guides/api-keys/) for key types and lifetimes.
+Save `credentials.YORISHIRO_ACCESS_KEY_ID` and `credentials.YORISHIRO_SECRET_ACCESS_KEY` from the response; the secret is shown only once. See [Access keys](/wiki/guides/api-keys/) for the other fields and lifetimes.
 
 Next, [connect your assistant](/wiki/guides/connect/). To add other people, see [Access management](/wiki/guides/access-management/). If you cannot sign in, see [Troubleshooting](/wiki/operations/queue-start-objectives/#sign-in-problems).

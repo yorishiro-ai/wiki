@@ -1,8 +1,11 @@
 ---
 title: Yorishiro Wiki
-description: AIアシスタントと情報を保存し、必要なときに探すためのガイドです。
+description: AIエージェントが覚えたことを、決めた型で残し、人が確かめて正せる置き場です。
+template: splash
 hero:
-  tagline: メモや構造化した情報、そのつながりをAIアシスタントと保存できます。
+  tagline: エージェントが覚えたことを、人が見渡し、正す。
+  image:
+    file: ../../../assets/constellation.svg
   actions:
     - text: AIアシスタントを接続
       link: /wiki/ja/guides/connect/
@@ -12,16 +15,62 @@ hero:
       variant: minimal
 ---
 
-AIアシスタントをMCPで接続し、用途に合うテンプレートを選んで、情報の保存や検索を依頼します。情報は自分で運用するYorishiroに保存されます。
+import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
 
-## 利用者向け
+YorishiroはAIエージェントのための知識の置き場です。残す情報の型はあなたが決めます。エージェントはMCPやRESTで読み書きし、情報は自分で運用するYorishiroに保存されます。
 
-管理者からサーバーのURLと認証情報を受け取ったら、[アシスタントを接続](/wiki/ja/guides/connect/)します。接続したら[メモの保存と検索](/wiki/ja/guides/using-yorishiro/)を試したり、保存する情報に合う[テンプレート](/wiki/ja/guides/templates/)を選んだりできます。
+## できること
 
-## テナント管理者向け
+<CardGrid>
+  <Card title="決めた型で残る" icon="puzzle">
+    エージェントが覚えたことは、チャットやファイルに散らばらず、スキーマに沿った記録として残り、関係で結ばれます。
+  </Card>
+  <Card title="意味で探せる" icon="magnifier">
+    題名を思い出せなくても「冬に読みたい、あたたかい話」で探せます。言葉で探すこともできます。
+  </Card>
+  <Card title="経緯をたどれる" icon="list-format">
+    版管理を有効にすると、誰がいつ何を書いたかを確認でき、以前の状態に戻せます。
+  </Card>
+  <Card title="一度直せばよい" icon="pencil">
+    記録を直すと、以降はどのエージェントも直した記録を読みます。
+  </Card>
+</CardGrid>
 
-テナントのメンバーや権限を管理するには[アクセス管理](/wiki/ja/guides/access-management/)を参照してください。キーの発行や交換は[アクセスキー](/wiki/ja/guides/api-keys/)で確認できます。
+## 型は自由に決める
 
-## サーバー運用者向け
+どんな種類の記録があり、どんなフィールドを持ち、どう結ぶかはスキーマで決めます。[組み込みテンプレート](/wiki/ja/guides/templates/)から始めることも、自分で設計することもできます。
 
-サーバーを運用する場合は[インストール方法を選び](/wiki/ja/installation/)、[初回セットアップ](/wiki/ja/installation/first-run/)を行います。稼働中のサーバーについては[設定](/wiki/ja/configuration/)、[更新とバックアップ](/wiki/ja/operations/queue-publisher-cutover/)、[トラブルシューティング](/wiki/ja/operations/queue-start-objectives/)を参照してください。
+| 使い道         | 記録の種類             | 結び方の例          |
+| -------------- | ---------------------- | ------------------- |
+| 開発の判断     | サービス、判断、障害   | 障害 → 根拠         |
+| 顧客サポート   | 記事、問い合わせ、製品 | 問い合わせ → 回答   |
+| 研究ノート     | 論文、概念、実験       | 実験 → 論文         |
+| 物語の設定資料 | 人物、場所、出来事     | 人物 → 所属する勢力 |
+
+## 検索モデルを選ぶ
+
+標準の多言語モデルで、すぐに意味検索を使えます。Ollama、LM Studio、llama.cpp、vLLM、外部APIなど、OpenAI互換のエンドポイントで動く好きな埋め込みモデルも使えるため、言語やハードウェアに合わせて選べます。[埋め込み](/wiki/ja/configuration/#埋め込み)を参照してください。
+
+## 名前の意味
+
+依り代（よりしろ）は、神が降りて宿るとされるものです。Yorishiroはエージェントが覚えたことを受け止める器で、会話が終わっても知識が残り、次のエージェントや人が同じ器から読み出せます。
+
+## はじめる
+
+<CardGrid>
+  <LinkCard
+    title="アシスタントを使う"
+    description="管理者から受け取ったURLとキーで接続します。"
+    href="/wiki/ja/guides/connect/"
+  />
+  <LinkCard
+    title="テナントを管理する"
+    description="人を追加し、権限を決め、キーを発行します。"
+    href="/wiki/ja/guides/access-management/"
+  />
+  <LinkCard
+    title="サーバーを運用する"
+    description="インストール、設定、バックアップ、トラブル対応を行います。"
+    href="/wiki/ja/installation/"
+  />
+</CardGrid>

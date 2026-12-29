@@ -1,8 +1,11 @@
 ---
 title: Yorishiro Wiki
-description: Save knowledge with your AI assistant and find it again when you need it.
+description: A place for what your AI agents learn, in a shape you define, that people can check and correct.
+template: splash
 hero:
-  tagline: Give your AI assistant a place to keep notes, structured information, and their connections.
+  tagline: What your agents learn, people can look over and correct.
+  image:
+    file: ../../assets/constellation.svg
   actions:
     - text: Connect your assistant
       link: /wiki/guides/connect/
@@ -12,16 +15,64 @@ hero:
       variant: minimal
 ---
 
-Connect your AI assistant through MCP, choose a template for your information, and ask it to save or find what you need. Yorishiro keeps that information in your own installation.
+import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
 
-## For users
+Yorishiro is a knowledge store for AI agents. You decide the shape of what it keeps, your agents read and write it through MCP or REST, and it stays in your own installation.
 
-If your administrator gives you a server URL and credentials, [connect your assistant](/wiki/guides/connect/). Then [save and find your first note](/wiki/guides/using-yorishiro/) or choose a [template](/wiki/guides/templates/) for the information you want to keep.
+## What it changes
 
-## For tenant administrators
+<CardGrid>
+  <Card title="Records in your shape" icon="puzzle">
+    What an agent learns is saved as records that follow your schema, connected by relations,
+    instead of being scattered across chats and files.
+  </Card>
+  <Card title="Found by meaning" icon="magnifier">
+    Ask for "a warm story to read in winter" without remembering the title. Word search is there
+    too.
+  </Card>
+  <Card title="Traceable" icon="list-format">
+    With versioning on, you can see who wrote what and when, and bring an earlier state back.
+  </Card>
+  <Card title="Correct it once" icon="pencil">
+    Fix a record, and every agent reads the fixed one from then on.
+  </Card>
+</CardGrid>
 
-If you manage people and permissions in a tenant, start with [Access management](/wiki/guides/access-management/). See [Access keys](/wiki/guides/api-keys/) for issuing and rotating credentials.
+## You define the shape
 
-## For server operators
+A schema says which kinds of record exist, which fields they have, and how they connect. Start from a [built-in template](/wiki/guides/templates/) or design your own.
 
-If you run the server, [choose an installation method](/wiki/installation/) and complete the [first run](/wiki/installation/first-run/). For an existing installation, see [Configuration](/wiki/configuration/), [Update and back up](/wiki/operations/queue-publisher-cutover/), or [Troubleshooting](/wiki/operations/queue-start-objectives/).
+| For                   | Kinds of record             | A connection            |
+| --------------------- | --------------------------- | ----------------------- |
+| Development decisions | Service, Decision, Incident | Incident → its grounds  |
+| Customer support      | Article, Inquiry, Product   | Inquiry → its answer    |
+| Research notes        | Paper, Concept, Experiment  | Experiment → its paper  |
+| Fiction               | Character, Place, Event     | Character → its faction |
+
+## Choose your search model
+
+Search works out of the box with a built-in multilingual model. You can also use any embedding model served by Ollama, LM Studio, llama.cpp, vLLM, or a hosted API with an OpenAI-compatible endpoint, to suit your language and hardware. See [Embedding](/wiki/configuration/#embedding).
+
+## Why "Yorishiro"
+
+A _yorishiro_ (依り代) is an object that a spirit is said to descend into and dwell in. This one holds what your agents learn, so that it remains after the conversation ends and the next agent or person can read it.
+
+## Get started
+
+<CardGrid>
+  <LinkCard
+    title="I use an assistant"
+    description="Connect with the URL and key your administrator gave you."
+    href="/wiki/guides/connect/"
+  />
+  <LinkCard
+    title="I manage a tenant"
+    description="Add people, set permissions, and issue keys."
+    href="/wiki/guides/access-management/"
+  />
+  <LinkCard
+    title="I run a server"
+    description="Install, configure, back up, and troubleshoot."
+    href="/wiki/installation/"
+  />
+</CardGrid>

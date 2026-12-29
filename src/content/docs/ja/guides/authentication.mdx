@@ -1,0 +1,69 @@
+---
+title: 認証方法
+description: MCPやRESTで、HTTP Basic、Bearer、SigV4、OAuthを使って認証します。
+sidebar:
+  order: 7
+---
+
+すべてのリクエストには認証情報が必要です。取得方法は[アクセスキー](/wiki/ja/guides/api-keys/)を参照してください。
+
+## 使える認証方法
+
+| 認証方法                        | REST | MCP（`/mcp`） |
+| ------------------------------- | :--: | :-----------: |
+| 長期キーのHTTP Basic            |  ○   |       ○       |
+| 一時キーかレガシーキーのBearer  |  ○   |       ○       |
+| SigV4署名                       |  ○   |       ×       |
+| MCP向けに発行したOAuthトークン  |  ×   |       ○       |
+| REST向けに発行したOAuthトークン |  ○   |       ○       |
+
+## HTTP Basic
+
+アクセスキーIDをユーザー名、シークレットをパスワードにします。
+
+```sh
+curl --fail-with-body -u '<access-key-id>:<secret-access-key>' \
+  http://localhost:5150/api/caller-identity
+```
+
+ヘッダーしか指定できないクライアントでは、`Authorization`に`Basic `と、`<access-key-id>:<secret-access-key>`をBase64にした文字列を続けて指定します。長期キーのシークレットはBearerトークンとして使えません。
+
+## Bearer
+
+```sh
+curl --fail-with-body -H 'Authorization: Bearer <token>' \
+  http://localhost:5150/api/caller-identity
+```
+
+トークンには、サインインで得た`access_key`、トークン交換で得た`access_token`、`ysr_`で始まるレガシーキーを指定します。
+
+## SigV4
+
+署名付きリクエストは、シークレットを送らずに持ち主であることを示します。RESTだけで使えます。
+
+サーバー側で[運用者](/wiki/ja/configuration/#リクエストの処理)が`YORISHIRO_CREDENTIAL_SECRET_KEY`を設定している必要があります。署名に使えるのは、この値を設定した状態で発行した認証情報です。
+
+リクエストには、本文のSHA-256を`x-amz-content-sha256`ヘッダーで付けます。`x-amz-date`とサーバーの時刻のずれは15分まで許されます。本文のないリクエストを`curl`で送る例です。
+
+```sh
+curl --fail-with-body --aws-sigv4 'aws:amz:us-east-1:yorishiro' \
+  -u '<access-key-id>:<secret-access-key>' \
+  -H 'x-amz-content-sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855' \
+  http://localhost:5150/api/caller-identity
+```
+
+一時認証情報では、`-H 'x-amz-security-token: <session-token>'`も指定します。
+
+## OAuth
+
+OAuthに対応するクライアントは、ブラウザーで承認を受けてトークンを取得するため、キーを貼り付ける必要がありません。運用者が[MCP OAuth](/wiki/ja/configuration/#mcp-oauth)を有効にすると使えます。手順は[アシスタントを接続する](/wiki/ja/guides/connect/#ブラウザーで接続を承認する)を参照してください。
+
+MCPのクライアントは`/auth/mcp/`を使い、そのトークンは`/mcp`でだけ使えます。RESTのクライアントは`/auth/rest/`を使います。更新トークンは、発行したエンドポイントでだけ使えます。
+
+## ワークスペース
+
+ワークスペースが複数ある場合は、`X-Workspace-Id`ヘッダーか、対応するMCPツールの`workspace_id`で対象を指定します。1つだけなら自動で選ばれます。ワークスペースを選んでも権限は増えません。
+
+## エラー
+
+[認証や権限のエラー](/wiki/ja/operations/queue-start-objectives/#認証や権限のエラー)を参照してください。

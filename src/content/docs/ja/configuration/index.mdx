@@ -85,6 +85,16 @@ productionの既定のデータファイルは`/var/lib/yorishiro/yorishiro.sqli
 
 標準構成はローカルモデルを使うため、外部サービスのAPIキーは不要です。意味による検索には[埋め込みワーカー](/wiki/ja/configuration/#ワーカーとキュー)の起動が必要です。
 
+検索に使う埋め込みモデルは、扱う言語、ハードウェア、予算に合わせて選べます。組み込みのモデルを使うほか、Ollama、LM Studio、llama.cpp、vLLMで好きなモデルを動かすことも、外部のAPIを呼ぶこともできます。OpenAI互換の`/embeddings`を持つサービスなら使えます。モデルを自分のマシンで動かせば、保存する情報と検索文は外部に送られません。
+
+| 実行環境                                            | 通常のベースURL                  | 向いている用途                  |
+| --------------------------------------------------- | -------------------------------- | ------------------------------- |
+| [組み込みモデル](#ローカルモデル)                   | 設定不要                         | すぐに使い始める                |
+| [Ollama](#ollama)                                   | `http://localhost:11434/v1`      | モデルを手軽に切り替える        |
+| [LM Studio](#lm-studio)                             | `http://localhost:1234/v1`       | 画面でモデルを管理する          |
+| [llama.cpp](#llamacpp)                              | `http://localhost:8080/v1`       | GGUFファイルを直接動かす        |
+| [vLLMや外部API](#外部apiやほかのopenai互換サーバー) | vLLMは`http://localhost:8000/v1` | GPUサーバーやマネージドサービス |
+
 ### プロバイダーを選ぶ
 
 | 選択肢             | productionの環境変数                                              | 結果                                                                                  |
@@ -169,6 +179,31 @@ YORISHIRO_EMBEDDING_SEND_DIMENSIONS_PARAM: "false"
 ```
 
 2つのプレースホルダーを置き換えてください。LM StudioのAPI認証を有効にしている場合は、空のキーではなくトークンを指定します。Ollamaのcurl例のポートとモデルを変更し、必要ならBearerヘッダーを付けて動作を確認します。[LM Studioの埋め込みAPI](https://lmstudio.ai/docs/developer/openai-compat/embeddings)も参照してください。
+
+#### llama.cpp
+
+[`llama-server`](https://github.com/ggml-org/llama.cpp/tree/master/tools/server)でGGUF形式の埋め込みモデルを動かせます。`--embeddings`で埋め込みのリクエストを有効にします。`-ub`は1回の入力で扱えるトークン数の上限です。起動して応答を確認します。
+
+```sh
+llama-server -hf nomic-ai/nomic-embed-text-v1.5-GGUF:Q8_0 \
+  --embeddings --pooling mean -b 2048 -ub 2048 --port 8080
+curl --fail-with-body http://localhost:8080/v1/embeddings \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"nomic-embed-text","input":["テスト用のメモ"]}'
+```
+
+```yaml
+YORISHIRO_EMBEDDING_PROVIDER: openai
+YORISHIRO_EMBEDDING_BASE_URL: http://localhost:8080/v1
+YORISHIRO_EMBEDDING_MODEL: nomic-embed-text
+YORISHIRO_EMBEDDING_API_KEY: ""
+YORISHIRO_EMBEDDING_DIMENSIONS: "768"
+YORISHIRO_EMBEDDING_SEND_DIMENSIONS_PARAM: "false"
+YORISHIRO_EMBEDDING_QUERY_INSTRUCTION: "search_query: "
+YORISHIRO_EMBEDDING_DOCUMENT_PREFIX: "search_document: "
+```
+
+検索文や保存する項目の先頭に、決まった文字列を付ける前提のモデルもあります。末尾の2つは`nomic-embed-text`の値です。使うモデルのモデルカードに従ってください。
 
 #### 外部APIやほかのOpenAI互換サーバー
 
@@ -400,7 +435,7 @@ CommunityとライセンスのないEnterpriseは1テナントです。有効な
 
 サーバーはレスポンスにセキュリティヘッダー（`Strict-Transport-Security`、`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`）を付けます。
 
-署名付きリクエストで使う認証情報のシークレットを保存するには、32バイトの鍵をBase64でエンコードし、`YORISHIRO_CREDENTIAL_SECRET_KEY`に設定します。すべてのサービスで同じ値を使い、その値とデータベースを保護されたバックアップに保存してください。
+[署名付きリクエスト](/wiki/ja/guides/authentication/#sigv4)には、Base64にした32バイトの鍵`YORISHIRO_CREDENTIAL_SECRET_KEY`が必要です。既定は空です。すべてのサービスで同じ値を使い、データベースのバックアップと合わせて安全に保管してください。
 
 ## データベース接続の待ち時間
 
