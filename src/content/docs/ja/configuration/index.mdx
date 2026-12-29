@@ -231,14 +231,14 @@ YorishiroはベースURLの末尾に`/embeddings`を追加します。サービ�
 
 Composeでは選んだ環境変数を既存の`x-yorishiro.environment`に追加し、データベースやキューの設定は残してください。`docker compose up -d`でサービスを新しい設定で作り直します。`docker compose restart`だけでは環境変数の変更は反映されません。
 
-OllamaやLM StudioがDockerのホストで動く場合は、`localhost`を`host.docker.internal`に変えます。LinuxのDocker Engineでは`x-yorishiro`に次も追加します。
+Ollama、LM Studio、llama.cppがDockerのホストで動く場合は、`localhost`を`host.docker.internal`に変えます。LinuxのDocker Engineでは`x-yorishiro`に次も追加します。
 
 ```yaml
 extra_hosts:
   - "host.docker.internal:host-gateway"
 ```
 
-モデルのサーバーはループバックだけでなく、コンテナから接続できるアドレスで待ち受ける必要があります。Ollamaの`OLLAMA_HOST`やLM Studioのネットワーク公開設定を使い、ファイアウォールで接続元を制限してください。別のComposeサービスなら、そのサービス名とコンテナ内のポートを使います。
+モデルのサーバーはループバックだけでなく、コンテナから接続できるアドレスで待ち受ける必要があります。Ollamaの`OLLAMA_HOST`、LM Studioのネットワーク公開設定、`llama-server --host 0.0.0.0`のいずれかを使い、ファイアウォールで接続元を制限してください。別のComposeサービスなら、そのサービス名とコンテナ内のポートを使います。
 
 パッケージでは`production.yaml`の既存の`settings.embedding`を、環境変数名ではなく設定の項目名で編集します。同じホストのOllamaなら次のとおりです。
 
