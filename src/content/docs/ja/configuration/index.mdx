@@ -48,7 +48,7 @@ queue:
 
 ## MCP OAuth
 
-ブラウザーでのMCP接続を有効にするには、パスを含まない公開オリジンを`YORISHIRO_MCP_OAUTH_ORIGIN`に設定します。コールバックを追加するには、`YORISHIRO_MCP_OAUTH_CLIENTS`に`[{"name":"example","url":"https://example.com/callback"}]`の形式で指定します。`YORISHIRO_MCP_OAUTH_CLIENTS_EXCLUSIVE=true`を指定すると、この一覧のコールバックだけを許可します。接続手順は[ブラウザーで接続を承認する](/wiki/ja/guides/connect/#ブラウザーで接続を承認する)を参照してください。
+ブラウザーでのMCP接続を有効にするには、パスを含まない公開オリジンを`YORISHIRO_MCP_OAUTH_ORIGIN`に設定します。コールバックを追加するには、`YORISHIRO_MCP_OAUTH_CLIENTS`に`[{"name":"example","url":"https://example.com/callback"}]`の形式で指定します。`YORISHIRO_MCP_OAUTH_CLIENTS_EXCLUSIVE=true`を指定すると、この一覧のコールバックだけを許可します。接続手順は[ブラウザーで接続を承認する](/wiki/ja/guides/connect/#ブラウザーで接続を承認する)を参照してください。クライアントに示すMCPのアドレスは`<origin>/mcp`です。ほかのホスト名でも接続する場合は、すべてのアドレスを`YORISHIRO_MCP_OAUTH_RESOURCES`に指定します。ホスト名の異なる`https://<host>/mcp`のURLをJSON配列で並べます。
 
 ## データベースとキュー
 
@@ -342,7 +342,7 @@ settings:
 
 `YORISHIRO_EMBEDDING_PROVIDER_CONCURRENCY`（既定`1`）は、1つのワーカープロセスが埋め込みプロバイダーを同時に呼び出す数です。検索と文書の埋め込みで共有します。
 
-SQLiteとPostgreSQLのキューでは、終了した仕事を、完了・取り消しは7日後、失敗は30日後に削除します。確認は1時間ごとで、待機中と処理中の仕事は削除されません。この期間はYAML設定の`queue.retention`で変更できます。
+SQLiteとPostgreSQLのキューでは、終了した仕事を、完了・取り消しは7日後、失敗は30日後に削除します。確認は1時間ごとで、待機中と処理中の仕事は削除されません。この期間はYAML設定の`queue.retention`で変更できます。また、スケジューラーは完了したジョブの記録を1日1回削除します。保持する日数は`YORISHIRO_QUEUE_RETENTION_DAYS`（既定`30`）です。
 
 SQLiteは同時に1つしか書き込めません。同時書き込みが問題になる場合は、ワーカーを増やすよりPostgreSQLを選んでください。Enterpriseでは[同時実行数の制限](/wiki/ja/configuration/#プランポリシーとジョブの制限)も設定できます。
 
@@ -402,6 +402,8 @@ Webクライアントは`GET /auth/oauth/status`で`enabled: true`を確認し�
 | `YORISHIRO_WORKER_OFFICIAL_LIMIT`             | プラン別 | Officialの同時処理数。Freeは`1`、Proは`4`、Teamは`8` |
 
 明示する値は正の整数です。ワーカーの起動数やプロバイダーの処理能力は増えません。設定ファイルでは`initializers.plan_policy_enabled`と`initializers.worker_admission`を使います。
+
+計算ノードがテナントごとに1日に埋め込むトークン数を制限するには、`YORISHIRO_COMPUTE_DAILY_TOKEN_LIMITS`に、テナントUUIDと上限を対応させたJSONオブジェクトを指定します。例は`{"<tenant-uuid>": 1000000}`です。指定のないテナントには、1日の上限がありません。
 
 Stripeと連携する場合は`YORISHIRO_STRIPE_WEBHOOK_SECRET`、`YORISHIRO_STRIPE_PRICE_PRO`、`YORISHIRO_STRIPE_PRICE_TEAM`、または対応する`initializers.stripe`の項目を設定します。Webhookの秘密の値は公開しないでください。
 

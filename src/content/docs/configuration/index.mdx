@@ -48,7 +48,7 @@ For browser clients on another origin, set `YORISHIRO_ALLOWED_ORIGINS`, for exam
 
 ## MCP OAuth
 
-To enable browser authorization for MCP clients, set `YORISHIRO_MCP_OAUTH_ORIGIN` to the public origin without a path. To add callbacks, set `YORISHIRO_MCP_OAUTH_CLIENTS` to a JSON list such as `[{"name":"example","url":"https://example.com/callback"}]`. Set `YORISHIRO_MCP_OAUTH_CLIENTS_EXCLUSIVE=true` to allow only callbacks in that list. See [Connect your assistant](/wiki/guides/connect/) for the client steps.
+To enable browser authorization for MCP clients, set `YORISHIRO_MCP_OAUTH_ORIGIN` to the public origin without a path. To add callbacks, set `YORISHIRO_MCP_OAUTH_CLIENTS` to a JSON list such as `[{"name":"example","url":"https://example.com/callback"}]`. Set `YORISHIRO_MCP_OAUTH_CLIENTS_EXCLUSIVE=true` to allow only callbacks in that list. See [Connect your assistant](/wiki/guides/connect/) for the client steps. The MCP address offered to clients is `<origin>/mcp`. If clients reach the server under other host names, list every address in `YORISHIRO_MCP_OAUTH_RESOURCES`, as a JSON array of `https://<host>/mcp` URLs with a different host each.
 
 ## Database and queue
 
@@ -342,7 +342,7 @@ settings:
 
 `YORISHIRO_EMBEDDING_PROVIDER_CONCURRENCY` (default `1`) sets how many calls to the embedding provider one worker process makes at once. Searches and document embedding share them.
 
-With SQLite and PostgreSQL queues, finished jobs are deleted after 7 days (completed or cancelled) or 30 days (failed), checked hourly; queued and processing jobs are never deleted. These ages are set under `queue.retention` in the YAML configuration.
+With SQLite and PostgreSQL queues, finished jobs are deleted after 7 days (completed or cancelled) or 30 days (failed), checked hourly; queued and processing jobs are never deleted. These ages are set under `queue.retention` in the YAML configuration. The scheduler also deletes the records of finished jobs once a day, after `YORISHIRO_QUEUE_RETENTION_DAYS` days (default `30`).
 
 SQLite allows one writer at a time, so prefer PostgreSQL over more workers when concurrent writes become a problem. Enterprise can also [limit simultaneous work](/wiki/configuration/#plan-policy-and-job-limits).
 
@@ -402,6 +402,8 @@ Plan-based limits require EE, a currently valid authenticated licence, and `YORI
 | `YORISHIRO_WORKER_OFFICIAL_LIMIT`             | By plan | Concurrent Official work: Free `1`, Pro `4`, Team `8` |
 
 Explicit limits must be positive. These settings do not create workers or increase the provider's capacity. In a configuration file, use `initializers.plan_policy_enabled` and `initializers.worker_admission`.
+
+To cap the tokens that compute nodes embed for a tenant in a day, set `YORISHIRO_COMPUTE_DAILY_TOKEN_LIMITS` to a JSON object of tenant UUIDs and limits, such as `{"<tenant-uuid>": 1000000}`. A tenant not listed has no daily limit.
 
 For Stripe integration, configure `YORISHIRO_STRIPE_WEBHOOK_SECRET`, `YORISHIRO_STRIPE_PRICE_PRO`, and `YORISHIRO_STRIPE_PRICE_TEAM`, or the corresponding `initializers.stripe` fields. Keep the webhook secret private.
 

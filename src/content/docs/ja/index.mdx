@@ -3,9 +3,18 @@ title: Yorishiro Wiki
 description: AIエージェントが覚えたことを、決めた型で残し、人が確かめて正せる置き場です。
 template: splash
 hero:
-  tagline: エージェントが覚えたことを、人が見渡し、正す。
+  title: エージェントが覚えたことを、<br />人が見渡し、正す。
+  tagline: YorishiroはAIエージェントのための知識の置き場です。型はあなたが決めます。
   image:
-    file: ../../../assets/constellation.svg
+    html: |
+      <div class="ys-feed">
+        <div>いま書き込まれた記録（例）</div>
+        <ul>
+          <li><time>02:14</time><span>読書アシスタントが本『灯台のある町』に著者を結んだ</span></li>
+          <li><time>02:14</time><span>おすすめ係が佐藤さまと『冬の植物図鑑』を結んだ</span></li>
+          <li><time>02:13</time><span>受付係が問い「良い問いはどこから来るか」を作成した</span></li>
+        </ul>
+      </div>
   actions:
     - text: AIアシスタントを接続
       link: /wiki/ja/guides/connect/
@@ -15,62 +24,204 @@ hero:
       variant: minimal
 ---
 
-import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
+import { LinkCard, CardGrid } from "@astrojs/starlight/components";
+import scattered from "../../../assets/scattered.svg";
+import linked from "../../../assets/linked.svg";
 
-YorishiroはAIエージェントのための知識の置き場です。残す情報の型はあなたが決めます。エージェントはMCPやRESTで読み書きし、情報は自分で運用するYorishiroに保存されます。
+## エージェントの記憶は、中が見えにくい
 
-## できること
+エージェントは毎日たくさんのことを覚えます。でも人からは、何を覚えていて、何を根拠に答えたのかが見えにくいものです。Yorishiroはその記憶を型のある記録と関係として残し、人が確かめられるようにします。
 
-<CardGrid>
-  <Card title="決めた型で残る" icon="puzzle">
-    エージェントが覚えたことは、チャットやファイルに散らばらず、スキーマに沿った記録として残り、関係で結ばれます。
-  </Card>
-  <Card title="意味で探せる" icon="magnifier">
-    題名を思い出せなくても「冬に読みたい、あたたかい話」で探せます。言葉で探すこともできます。
-  </Card>
-  <Card title="経緯をたどれる" icon="list-format">
-    版管理を有効にすると、誰がいつ何を書いたかを確認でき、以前の状態に戻せます。
-  </Card>
-  <Card title="一度直せばよい" icon="pencil">
-    記録を直すと、以降はどのエージェントも直した記録を読みます。
-  </Card>
-</CardGrid>
+<div class="ys-grid">
+<div>
+
+<img src={scattered.src} width="400" height="112" alt="" />
+
+<p class="ys-title">記憶が散らばっていると</p>
+
+- 覚えたことがチャットやファイルに分かれ、同じことを何度も聞き直す
+- 答えの根拠をたどれず、合っているのか確かめられない
+- 間違って覚えていても、直す場所がない
+
+</div>
+<div class="ys-lit">
+
+<img src={linked.src} width="400" height="112" alt="" />
+
+<p class="ys-title">Yorishiroがあると</p>
+
+- 決めた型の記録として残り、関係で結ばれる
+- 版管理を有効にすると、いつ誰が何を書いたかをさかのぼれる
+- 一か所直せば、エージェントは直った記録を読む
+
+</div>
+</div>
+
+## 見る・探す・直す
+
+アシスタントに頼むか、REST APIを呼んで行います。読書ノートを例にすると次のようになります。
+
+<div class="ys-grid">
+<div>
+
+<p class="ys-title">見る</p>
+
+> 『灯台のある町』とつながる記録を見せて。
+
+- 著者 → 青木 透
+- 抜き書き → 「灯は待つ人のためにある」
+- 読書会 → 12月の読書会
+
+<p class="ys-small">関係をたどると、答えの根拠まで行けます。</p>
+
+</div>
+<div>
+
+<p class="ys-title">探す</p>
+
+> 冬に読みたい、あたたかい話を探して。
+
+1. 本『雪国の台所』
+2. 抜き書き「湯気の向こうに母がいた」
+3. 12月の読書会
+
+<p class="ys-small">言葉が違っても、意味が近い順に見つかります。言葉そのままでの検索もできます。</p>
+
+</div>
+<div>
+
+<p class="ys-title">直す</p>
+
+> 『灯台のある町』は読了です。直して。
+
+- **v3** 状態を「読了」に直した
+- **v2** あらすじを更新した
+- **v1** 作成した
+
+<p class="ys-small">版管理を有効にしたワークスペースでは、直す前の状態も残ります。</p>
+
+</div>
+</div>
 
 ## 型は自由に決める
 
-どんな種類の記録があり、どんなフィールドを持ち、どう結ぶかはスキーマで決めます。[組み込みテンプレート](/wiki/ja/guides/templates/)から始めることも、自分で設計することもできます。
+何を記録の種類にし、どんなフィールドを持たせ、どう結ぶかはスキーマで決めます。使い道に決まりはありません。
 
-| 使い道         | 記録の種類             | 結び方の例          |
-| -------------- | ---------------------- | ------------------- |
-| 開発の判断     | サービス、判断、障害   | 障害 → 根拠         |
-| 顧客サポート   | 記事、問い合わせ、製品 | 問い合わせ → 回答   |
-| 研究ノート     | 論文、概念、実験       | 実験 → 論文         |
-| 物語の設定資料 | 人物、場所、出来事     | 人物 → 所属する勢力 |
+<div class="ys-grid" style="--ys-min: 14rem">
+  <div>
+    <div class="ys-title">開発チームの判断</div>
+    <div class="ys-small">サービス・判断・障害</div>
+    <div class="ys-small">障害 → 根拠 → 判断</div>
+  </div>
+  <div>
+    <div class="ys-title">カスタマーサポート</div>
+    <div class="ys-small">顧客・問い合わせ・回答</div>
+    <div class="ys-small">問い合わせ → 解決 → 回答</div>
+  </div>
+  <div>
+    <div class="ys-title">研究ノート</div>
+    <div class="ys-small">論文・主張・実験</div>
+    <div class="ys-small">主張 → 裏付け → 実験</div>
+  </div>
+  <div>
+    <div class="ys-title">採用</div>
+    <div class="ys-small">候補者・職種・面接</div>
+    <div class="ys-small">面接 → 評価 → 候補者</div>
+  </div>
+  <div>
+    <div class="ys-title">物語の設定資料</div>
+    <div class="ys-small">人物・場所・勢力</div>
+    <div class="ys-small">人物 → 所属 → 勢力</div>
+  </div>
+  <div>
+    <div class="ys-title">個人の学び</div>
+    <div class="ys-small">話題・メモ・出典</div>
+    <div class="ys-small">メモ → 出典 → 出典資料</div>
+  </div>
+  <div>
+    <div class="ys-title">契約と義務</div>
+    <div class="ys-small">契約・条項・義務</div>
+    <div class="ys-small">条項 → 課す → 義務</div>
+  </div>
+  <div>
+    <div class="ys-title">家の管理</div>
+    <div class="ys-small">家電・説明書・修理</div>
+    <div class="ys-small">修理 → 対象 → 家電</div>
+  </div>
+</div>
 
-## 検索モデルを選ぶ
+[組み込みテンプレート](/wiki/ja/guides/templates/)から始めて、あとから型を変えることもできます。
 
-標準の多言語モデルで、すぐに意味検索を使えます。Ollama、LM Studio、llama.cpp、vLLM、外部APIなど、OpenAI互換のエンドポイントで動く好きな埋め込みモデルも使えるため、言語やハードウェアに合わせて選べます。[埋め込み](/wiki/ja/configuration/#埋め込み)を参照してください。
+## 検索モデルも自分で選ぶ
 
-## 名前の意味
+標準の多言語モデルで、すぐに意味検索を使えます。Ollama、LM Studio、llama.cpp、vLLM、外部APIなど、OpenAI互換のエンドポイントで動く好きな埋め込みモデルにも替えられます。日本語の精度、速度、手元のハードウェアに合わせて選んでください。モデルを自分のマシンで動かせば、保存する情報と検索文を外部に送らずに済みます。
 
-依り代（よりしろ）は、神が降りて宿るとされるものです。Yorishiroはエージェントが覚えたことを受け止める器で、会話が終わっても知識が残り、次のエージェントや人が同じ器から読み出せます。
+[埋め込みの設定を見る](/wiki/ja/configuration/#埋め込み)
+
+## 書くのはエージェント、確かめて決めるのは人
+
+<div class="ys-grid" style="--ys-min: 14rem">
+  <div class="ys-lit">
+    <div class="ys-title">エージェント</div>
+    <p class="ys-small">MCPやRESTで記録を書き、関係を結び、意味で探します。</p>
+  </div>
+  <div>
+    <div class="ys-title">確かめる人</div>
+    <p class="ys-small">増えた記録を見渡し、根拠をたどり、誤りを直します。</p>
+  </div>
+  <div>
+    <div class="ys-title">型を決める人</div>
+    <p class="ys-small">記録の種類とフィールドを決め、変えたときは移行を確かめます。</p>
+  </div>
+  <div>
+    <div class="ys-title">管理する人</div>
+    <p class="ys-small">テナントとワークスペースを用意し、誰が何をできるかを決めます。</p>
+  </div>
+</div>
+
+エージェントが呼べる操作は[MCPツールの一覧](/wiki/ja/reference/mcp-tools/)にまとめています。
+
+## 依り代という名前
+
+依り代（よりしろ）は、神が降りて宿るとされるものです。Yorishiroは、エージェントが覚えたことの宿る器です。
+
+<div class="ys-grid">
+  <div>
+    <div class="ys-title">宿る</div>
+    <p class="ys-small">会話の中で知ったことや決めたことが、記録として書き込まれます。</p>
+  </div>
+  <div>
+    <div class="ys-title">残る</div>
+    <p class="ys-small">会話が終わっても、知識は自分で運用するYorishiroに残ります。</p>
+  </div>
+  <div>
+    <div class="ys-title">受け継ぐ</div>
+    <p class="ys-small">次のエージェントや人が、同じ器から読み出します。</p>
+  </div>
+</div>
 
 ## はじめる
 
 <CardGrid>
-  <LinkCard
-    title="アシスタントを使う"
-    description="管理者から受け取ったURLとキーで接続します。"
-    href="/wiki/ja/guides/connect/"
-  />
-  <LinkCard
-    title="テナントを管理する"
-    description="人を追加し、権限を決め、キーを発行します。"
-    href="/wiki/ja/guides/access-management/"
-  />
-  <LinkCard
-    title="サーバーを運用する"
-    description="インストール、設定、バックアップ、トラブル対応を行います。"
-    href="/wiki/ja/installation/"
-  />
+  <div id="利用者向け">
+    <LinkCard
+      title="アシスタントを使う"
+      description="管理者から接続先と認証方法を受け取って接続します。"
+      href="/wiki/ja/guides/connect/"
+    />
+  </div>
+  <div id="テナント管理者向け">
+    <LinkCard
+      title="テナントを管理する"
+      description="人を追加し、権限を決め、キーを発行します。"
+      href="/wiki/ja/guides/access-management/"
+    />
+  </div>
+  <div id="サーバー運用者向け">
+    <LinkCard
+      title="サーバーを運用する"
+      description="インストール、設定、バックアップ、トラブル対応を行います。"
+      href="/wiki/ja/installation/"
+    />
+  </div>
 </CardGrid>

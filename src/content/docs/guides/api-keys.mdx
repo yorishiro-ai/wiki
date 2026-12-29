@@ -17,9 +17,11 @@ An access key is what an MCP client or REST request signs in with. It acts as th
 | Part              | Long-term key                                   | Temporary credentials |
 | ----------------- | ----------------------------------------------- | --------------------- |
 | Access key ID     | Starts with `YKIA`                              | Starts with `YSIA`    |
-| Secret access key | Yes                                             | From a token exchange |
-| Session token     | No                                              | Yes                   |
+| Secret access key | Yes                                             | Token exchange only   |
+| Session token     | No                                              | Token exchange only   |
 | Expiry            | [Depends on the issuer](#issue-a-long-term-key) | Always                |
+
+A sign-in returns temporary credentials as a Bearer token only. A token exchange also returns the access key ID, secret, and session token.
 
 A legacy key starts with `ysr_`, is sent as a Bearer token, and keeps the expiry it was issued with.
 

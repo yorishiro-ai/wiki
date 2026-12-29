@@ -43,7 +43,7 @@ export default defineConfig({
       locales,
       routeMiddleware: "./src/social-preview.ts",
       lastUpdated: true,
-      customCss: ["./src/styles/custom.css"],
+      customCss: ["./src/styles/custom.css", "./src/styles/landing.css"],
       editLink: { baseUrl: `${repo}/edit/main/` },
       social: [{ icon: "github", label: "GitHub", href: productRepo }],
       sidebar,
