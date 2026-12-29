@@ -17,13 +17,13 @@ In an MCP client that supports remote HTTP servers and custom headers, add:
 | Header name  | `Authorization`                                                          |
 | Header value | `Basic ` plus the Base64 encoding of `<key-id>:<secret>`                 |
 
-Temporary and legacy keys use `Bearer <access-key>`. See [key types](/wiki/guides/api-keys/#key-types) for all three formats. Client screens differ; the `/mcp` URL and the `Authorization` header are the same everywhere.
+Temporary and legacy keys use `Bearer <access-key>`. See [key types](/wiki/guides/api-keys/#key-types) for all three formats.
 
-If the tenant has several workspaces, also set `X-Workspace-Id` to the workspace UUID. With one workspace, it is selected automatically. Selecting a workspace does not grant permission to use it.
+If the tenant has several workspaces, also set `X-Workspace-Id` to the workspace UUID, or pass `workspace_id` to MCP tools that accept it. With one workspace, it is selected automatically. Selecting a workspace does not grant permission to use it.
 
 ## Approve a connection in the browser
 
-For an OAuth-capable MCP client, add the server’s `/mcp` URL after the operator configures [MCP OAuth](/wiki/configuration/#mcp-oauth). Open the authorization page from the client, check the destination and request, and approve it. For clients configured with custom headers, use the method above.
+For an OAuth-capable MCP client, add the server’s `/mcp` URL after the operator configures [MCP OAuth](/wiki/configuration/#mcp-oauth). Open the authorization page from the client, check the destination and request, and approve it.
 
 ## Check the connection
 

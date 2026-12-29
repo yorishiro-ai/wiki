@@ -21,12 +21,12 @@ After installation, [create the first account and connect your AI assistant](/wi
 
 ## What runs
 
-Keep the server, embedding worker, application jobs, and scheduler running. The Compose examples include all four; the packages provide four systemd units. See [Workers and queues](/wiki/configuration/#workers-and-queues) for what each service handles and its command.
+Yorishiro runs as four services: the server, embedding worker, application jobs, and scheduler. See [Workers and queues](/wiki/configuration/#workers-and-queues).
 
 ## Editions and versions
 
 Community (`ce`) runs without a licence and supports one tenant. Enterprise (`ee`) adds features such as external identity-provider sign-in and per-workspace providers. See [Enterprise configuration](/wiki/configuration/#enterprise-configuration).
 
-Choose a tag from [Releases](https://github.com/yorishiro-ai/yorishiro/releases) wherever a command shows `<VERSION>`. This wiki documents Yorishiro `20261227-1`.
+Choose a tag from [Releases](https://github.com/yorishiro-ai/yorishiro/releases) wherever a command shows `<VERSION>`. This wiki documents Yorishiro `20261229-1`.
 
 Images are `ghcr.io/yorishiro-ai/yorishiro:<VERSION>-ce` and `ghcr.io/yorishiro-ai/yorishiro:<VERSION>-ee`. There is no `latest` tag. Images and packages are available for `amd64` and `arm64`.

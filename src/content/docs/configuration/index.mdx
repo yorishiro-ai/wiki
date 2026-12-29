@@ -7,18 +7,30 @@ sidebar:
 
 import ProductFile from "../../../components/ProductFile.astro";
 
-This page is for the person who runs the server. The installation examples work without a custom configuration; change only what you need. People who only use an assistant never need these settings.
+The installation examples work without a custom configuration; change only what you need.
 
 ## Configuration files
 
-| Installation | Configuration                                                                                 |
-| ------------ | --------------------------------------------------------------------------------------------- |
-| Docker       | A `.env` file beside `compose.yml`, or `/app/config/production.yaml`                          |
-| Packages     | Copy `/etc/yorishiro/production.yaml.example` to `/etc/yorishiro/production.yaml` and edit it |
+| Installation | Configuration                                                        |
+| ------------ | -------------------------------------------------------------------- |
+| Docker       | A `.env` file beside `compose.yml`, or `/app/config/production.yaml` |
+| Packages     | `/etc/yorishiro/production.yaml`                                     |
 
-The production example reads the environment variables listed here. If you replace a value with a literal in YAML, that entry no longer reads its environment variable. Restart the affected services after a change, keeping database and queue settings consistent across all four.
+Yorishiro has a default for every setting. In your own `production.yaml`, write only what you want to change; it is merged over the defaults. A value written there wins over the environment variable for the same setting. The [full default file](#production-configuration-file) lists every name. For example, to use PostgreSQL:
 
-A replacement `production.yaml` must be complete. Without it, the built-in configuration reads the same environment variables. `LOCO_CONFIG_FOLDER` selects a different configuration directory. See [Packages](/wiki/installation/packages/#configuration) for file permissions and database changes.
+```yaml
+database:
+  uri: postgres://yorishiro:<password>@db.example.com/yorishiro
+queue:
+  kind: Postgres
+  uri: postgres://yorishiro:<password>@db.example.com/yorishiro
+```
+
+- When you set `database.uri` to PostgreSQL in the file, set `queue.kind` and `queue.uri` too.
+- Write a section header only when you set something under it. An empty header replaces that whole section, and a file with no settings stops startup.
+- Startup fails if the configuration directory contains `production.local.yaml`.
+
+`LOCO_CONFIG_FOLDER` selects a different configuration directory. Restart the affected services after a change, keeping database and queue settings consistent across all four. See [Packages](/wiki/installation/packages/#configuration) for file permissions.
 
 ## Server address
 
@@ -46,9 +58,11 @@ To enable browser authorization for MCP clients, set `YORISHIRO_MCP_OAUTH_ORIGIN
 | `YORISHIRO_QUEUE_KIND` | Follows the database URL                                 | `Sqlite`, `Postgres`, or `Redis` for Valkey and other Redis-compatible queues |
 | `QUEUE_URL`            | Provider default                                         | Queue connection URI                                                          |
 
-Use SQLite with a separate SQLite queue file, PostgreSQL with a PostgreSQL queue, or either database with Valkey. The SQLite database and queue must not share a file. Do not place SQLite files on another host for remote workers.
+Use SQLite with a separate SQLite queue file, PostgreSQL with a PostgreSQL queue, or either database with Valkey.
 
-PostgreSQL needs the `vector` extension. See [PostgreSQL preparation](/wiki/installation/docker-compose/#postgresql-and-valkey). Changing a connection URL does not move existing data; see [Export and import](/wiki/guides/import-export/).
+<span id="move-beyond-sqlite"></span>
+
+PostgreSQL needs the `vector` extension. See [PostgreSQL preparation](/wiki/installation/docker-compose/#postgresql-and-valkey). Changing a connection URL does not move existing data: try an [export and import](/wiki/guides/import-export/) into the new installation, and keep a [full backup](/wiki/operations/queue-publisher-cutover/) until you have verified it.
 
 ## SQLite mode
 
@@ -58,7 +72,6 @@ For a personal installation, start with the default SQLite storage: one host, on
 
 - One tenant only, including Enterprise. Use PostgreSQL for multiple tenants.
 - Data-field `filter` in searches and listings works with the same containment rules as PostgreSQL.
-- SQLite writes one operation at a time. Many concurrent writes can wait on one another.
 - Similarity search scans vectors, so large workspaces can become slow.
 - Template marketplace browsing and template-version publishing are unavailable.
 
@@ -68,13 +81,9 @@ The default production data file is `/var/lib/yorishiro/yorishiro.sqlite3`. The 
 
 Keep the server and workers on the same host with the same file paths. Valkey can replace the queue, but it does not make a SQLite database accessible to a worker on another host.
 
-### Move beyond SQLite
-
-Use PostgreSQL when you need more than one tenant, remote workers, or better write concurrency. Changing `DATABASE_URL` does not copy existing information. Test an [export and import](/wiki/guides/import-export/) into your new installation, and keep a [full backup](/wiki/operations/queue-publisher-cutover/) until you have verified it.
-
 ## Embedding
 
-Search can find notes with similar meaning even when the words differ. The standard installation uses a local model, so you do not need an external API key. If someone else runs your server, ask them to choose or change the service on this page. Server operators must keep the [embedding worker](/wiki/configuration/#workers-and-queues) running.
+The standard installation uses a local model, so you do not need an external API key. Semantic search needs the [embedding worker](/wiki/configuration/#workers-and-queues) running.
 
 ### Choose a provider
 
@@ -85,8 +94,6 @@ Search can find notes with similar meaning even when the words differ. The stand
 | Disabled                  | `YORISHIRO_EMBEDDING_PROVIDER=none`                                     | Save and retrieve items without loading a model. Semantic search is unavailable. |
 
 Setting both the external endpoint and model takes priority over the provider variable, even `none`. To disable an external provider, remove those two values too.
-
-For Docker Compose, add settings to the shared `x-yorishiro.environment` block. For packages, edit `settings.embedding` in `/etc/yorishiro/production.yaml`. Restart the services after changing settings.
 
 ### Local model
 
@@ -110,7 +117,7 @@ Use an OpenAI-compatible embeddings service, such as an appropriately configured
 | `YORISHIRO_EMBEDDING_QUERY_INSTRUCTION`     | Text placed before each search query before it is embedded; default empty.        |
 | `YORISHIRO_EMBEDDING_DOCUMENT_PREFIX`       | Text placed before each saved item before it is embedded; default empty.          |
 
-Inside Docker, `localhost` means that container, not the host or another service. Use an address reachable from the container. Enterprise can also [choose a provider per workspace](/wiki/configuration/#per-workspace-embedding-provider).
+Inside Docker, `localhost` means that container, so use an address reachable from it. Enterprise can also [choose a provider per workspace](/wiki/configuration/#per-workspace-embedding-provider).
 
 #### Long documents
 
@@ -140,7 +147,7 @@ YORISHIRO_EMBEDDING_DIMENSIONS: "768"
 YORISHIRO_EMBEDDING_SEND_DIMENSIONS_PARAM: "false"
 ```
 
-These are environment entries, not a complete Yorishiro configuration file. The example model produces 768 dimensions. For another model, check its output size and change the setting. See [Ollama's OpenAI compatibility](https://docs.ollama.com/api/openai-compatibility).
+For another model, set its output size. See [Ollama's OpenAI compatibility](https://docs.ollama.com/api/openai-compatibility).
 
 #### LM Studio
 
@@ -206,7 +213,7 @@ settings:
     send_dimensions_param: false
 ```
 
-Merge this into the existing configuration; do not replace the whole file or remove other `settings` entries. Restart all four packaged services. No `yorishiro.env` file is needed. If the workspace already has embeddings, follow the model-change procedure below, then test a search and check the embedding worker logs.
+Merge this into the existing file and restart all four services. If the workspace already has embeddings, follow the model-change procedure below, then test a search and check the embedding worker logs.
 
 ### Change the embedding model
 
@@ -214,11 +221,11 @@ Back up your data before changing the provider, model, or document prefix. Resta
 
 To request a full reindex manually, confirm the target workspace and ask your assistant to use `reindex_workspace`.
 
-During reindexing, REST search returns `503` and MCP search returns the tool error `backend_unavailable`. Search resumes after successful completion. For missing embeddings after an import or a provider failure, run `yorishiro task resync_embeddings workspace_id:<uuid>` after fixing the cause.
+Search is unavailable until reindexing succeeds; see [Search returns 503](/wiki/operations/queue-start-objectives/#search-returns-503). For missing embeddings after an import or a provider failure, run `yorishiro task resync_embeddings workspace_id:<uuid>` after fixing the cause.
 
 ### Search timing
 
-New or updated items can take time to appear in similarity results. You can still retrieve an item by ID. If the worker or provider cannot produce the query embedding in time, search returns an error rather than switching to text search.
+In `semantic` mode, search returns an error if the worker or provider cannot produce the query embedding in time.
 
 Set `settings.embedding.query_timeout_ms` in `production.yaml`. It defaults to `15000` and accepts `1` to `120000`. Keep `YORISHIRO_REQUEST_TIMEOUT_MS` above it. Check the worker logs and provider connectivity before increasing it. See [Troubleshooting](/wiki/operations/queue-start-objectives/).
 
@@ -228,9 +235,7 @@ On PostgreSQL, 2,000 embedded items makes a workspace eligible for the search in
 
 ## Workers and queues
 
-Workers on the server prepare saved notes for search and run imports. As a client user, you do not need to start them yourself; contact the operator if work stops progressing. The following instructions are for people running their own server.
-
-If you use the [Compose example](/wiki/installation/docker-compose/) or [packages](/wiki/installation/packages/), run all four services. You do not need dedicated worker pools for a personal installation.
+With the [Compose example](/wiki/installation/docker-compose/) or [packages](/wiki/installation/packages/), run all four services. A personal installation needs no dedicated worker pools.
 
 ### Processes
 
@@ -285,19 +290,31 @@ Change these only after checking [Troubleshooting](/wiki/operations/queue-start-
 | `YORISHIRO_QUEUE_REAPER_AGE_MINUTES` | `30`                                 | Recovery age for queue work left in processing                                                                             |
 | `DB_MAX_CONNECTIONS`                 | `10`                                 | Maximum connections per pool. The supplied Compose file and systemd units set smaller pools for workers and the scheduler. |
 
+To give one role its own values, set `settings.processes` in the YAML configuration. `num_workers` replaces `queue.num_workers`, and `max_connections` replaces `database.max_connections`. The roles are `server`, `worker`, and `jobs`; the scheduler uses the shared values.
+
+```yaml
+settings:
+  processes:
+    worker: { num_workers: 4, max_connections: 8 }
+    jobs: { num_workers: 2 }
+    server: { max_connections: 20 }
+```
+
+`YORISHIRO_EMBEDDING_PROVIDER_CONCURRENCY` (default `1`) sets how many calls to the embedding provider one worker process makes at once. Searches and document embedding share them.
+
 With SQLite and PostgreSQL queues, finished jobs are deleted after 7 days (completed or cancelled) or 30 days (failed), checked hourly; queued and processing jobs are never deleted. These ages are set under `queue.retention` in the YAML configuration.
 
-SQLite allows one writer at a time. Prefer PostgreSQL when concurrent writes become a problem rather than increasing SQLite worker counts. Enterprise can also [limit simultaneous work](/wiki/configuration/#plan-policy-and-job-limits).
+SQLite allows one writer at a time, so prefer PostgreSQL over more workers when concurrent writes become a problem. Enterprise can also [limit simultaneous work](/wiki/configuration/#plan-policy-and-job-limits).
 
 ## Enterprise configuration
 
-Enterprise adds sign-in through an identity provider and a per-workspace embedding provider. Everyday saving and searching work as in Community. Ask your server operator to make the server changes on this page. If you run the server yourself, use an Enterprise (`ee`) image or package and configure the licence required by the features you use.
+<span id="administration-through-mcp"></span>
+
+Use an Enterprise (`ee`) image or package and configure the licence required by the features you use.
 
 ### Licence
 
-In the production configuration, set `YORISHIRO_LICENSE_KEY`, or edit `initializers.licence_key` in the configuration file. Without a valid, unexpired licence, Enterprise allows only one tenant. SQLite remains limited to one tenant even with a licence.
-
-For packages, keep secrets in the protected `production.yaml`; you do not need an extra environment file. See [Packages](/wiki/installation/packages/#configuration).
+In the production configuration, set `YORISHIRO_LICENSE_KEY`, or edit `initializers.licence_key` in the configuration file. See [Tenants](/wiki/configuration/#tenants) for what a licence changes.
 
 ### OAuth2 and OIDC sign-in
 
@@ -348,10 +365,6 @@ Explicit limits must be positive. These settings do not create workers or increa
 
 For Stripe integration, configure `YORISHIRO_STRIPE_WEBHOOK_SECRET`, `YORISHIRO_STRIPE_PRICE_PRO`, and `YORISHIRO_STRIPE_PRICE_TEAM`, or the corresponding `initializers.stripe` fields. Keep the webhook secret private.
 
-### Administration through MCP
-
-The REST operations above also have MCP tools: provider and worker-class settings (`update_workspace_embedding_provider`, `update_workspace_worker_class`) and schema forks (`create_schema_fork`, `update_schema_fork`). See [MCP tools](/wiki/reference/mcp-tools/#tools-by-area). Each operation requires the applicable IAM permissions and, where required, a licence.
-
 ## Tenants
 
 Community and unlicensed Enterprise allow one tenant. With a valid Enterprise licence, `YORISHIRO_MAX_TENANTS` sets a higher limit; `0` means unlimited and disables first-run setup. Negative values are invalid. SQLite always allows only one tenant.
@@ -385,7 +398,7 @@ By default, `YORISHIRO_CLIENT_IP_SOURCE=ConnectInfo` uses the direct peer addres
 | `YORISHIRO_AUDIT_RETENTION_DAYS`      | `365`     | Days the audit trail is kept before the scheduler purges it                                               |
 | `YORISHIRO_DB_LOAD_GUARD_THRESHOLD`   | `0`       | PostgreSQL connection count that, when sustained, turns on read-only maintenance; `0` turns the guard off |
 
-A workspace provider `base_url` may reach public addresses only. List private networks, such as a self-hosted model server, in `YORISHIRO_PROVIDER_ALLOWED_NETWORKS`. The server sets security headers (`Strict-Transport-Security`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`) on responses.
+The server sets security headers (`Strict-Transport-Security`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`) on responses.
 
 To store credential secrets for signed requests, configure `YORISHIRO_CREDENTIAL_SECRET_KEY` with a base64-encoded 32-byte key. Use the same value across services and keep a protected backup of it with the database backup.
 

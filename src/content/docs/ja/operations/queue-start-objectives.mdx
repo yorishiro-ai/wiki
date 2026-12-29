@@ -12,7 +12,7 @@ sidebar:
 1. サーバーのホストで`curl http://localhost:5150/_ping`を実行します。ポートを変えている場合はURLも変更してください。
 2. 失敗する場合は、サーバーの起動状態とログを確認します。
 3. ローカルでは接続でき、外部からは失敗する場合は、Dockerの公開ポート、`BINDING`、ファイアウォール、リバースプロキシを確認します。クライアントの`localhost`ではなく、サーバーのアドレスを使ってください。
-4. MCPには`/mcp`と`Authorization`ヘッダー（長期キーは`Basic`、一時キーとレガシーキーは`Bearer`）を使います。ホスト名とブラウザーの接続元は[設定](/wiki/ja/configuration/#サーバーのアドレス)を確認してください。
+4. MCPには`/mcp`と[キーの種類](/wiki/ja/guides/api-keys/#キーの種類)に合う`Authorization`ヘッダーを使います。ホスト名とブラウザーの接続元は[設定](/wiki/ja/configuration/#サーバーのアドレス)を確認してください。
 
 `/_ping`はHTTPプロセスの確認です。検索やジョブの動作までは確認しません。
 
@@ -22,9 +22,9 @@ sidebar:
 
 ## 認証や権限のエラー
 
-RESTの`401`やMCPの`authentication failed`では、キーの失効・期限と[認証形式](/wiki/ja/guides/api-keys/#キーの種類)を確認します。長期キーは`Basic`、一時キーとレガシーの`ysr_`キーは`Bearer`で、`Basic`に切り替えないでください。3つの形式は[キーの種類の表](/wiki/ja/guides/api-keys/#キーの種類)にあります。RESTの`403`やMCPのツールエラー`access_denied`では、対象と操作がIAMで許可されているか管理者に確認してください。
+RESTの`401`やMCPの`authentication failed`では、キーの失効・期限と[認証形式](/wiki/ja/guides/api-keys/#キーの種類)を確認します。RESTの`403`やMCPのツールエラー`access_denied`では、対象と操作がIAMで許可されているか管理者に確認してください。
 
-キーの問題を直すために環境を作り直さないでください。新しいキーを受け取り、MCPクライアントの設定を更新します。
+キーの問題は、環境を作り直さず、新しいキーを受け取ってMCPクライアントの設定を更新して直します。
 
 ## 検索が503になる
 
@@ -53,6 +53,8 @@ sudo journalctl -u yorishiro-worker -n 100 --no-pager
 IDを指定した取得や一覧をアシスタントに依頼してください。検索データはバックグラウンドで更新されるため、保存成功直後に類似検索できるとは限りません。長く続く場合は埋め込みワーカーのログを確認します。
 
 `list_failed_embeddings`で失敗した項目と理由を確認します。原因を直したら、`retry_failed_embeddings`で失敗分を再投入できます。既定（`include_permanent=false`）で再投入するのは、内容を変えずに再試行して成功する可能性がある失敗だけです。`provider_rejected`や`dimension_mismatch`の原因となるプロバイダー設定を直した場合は、`include_permanent=true`を指定してください。埋め込みを使わずに探すには`mode=keyword`を指定します。
+
+`get_entity`で取得できる項目が検索に出ない場合は、そのIDを`control_entity_id`に指定してもう一度検索します。`observation.control.passed`は、返った結果にその項目が含まれるかを示します。[意味による検索](/wiki/ja/reference/mcp-tools/#意味による検索)を参照してください。
 
 ## インポートなどが待機中のまま
 

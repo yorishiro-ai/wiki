@@ -5,7 +5,7 @@ sidebar:
   order: 3
 ---
 
-Choose a template that matches what you want to save. Every tenant sees the official templates below in its template library; the server adds them when it starts. Ask your assistant to list them with `list_template_library_items`, find the template by name, then create a schema with `create_schema` and that template's UUID as `template_id`. A template name such as `general-notes` is not accepted as `template_id`. If your client supports MCP prompts, `design_schema` takes a sentence about what the workspace will keep and guides the assistant through choosing or adapting a template. Creating the schema needs `schema` access. See [Use Yorishiro with your AI assistant](/wiki/guides/using-yorishiro/) for a first example.
+Choose a template that matches what you want to save. Every tenant sees the official templates below in its template library; the server adds them when it starts. Ask your assistant to list them with `list_template_library_items`, find the template by name, then create a schema with `create_schema` and that template's UUID as `template_id`. A template name such as `general-notes` is not accepted as `template_id`. If your client supports MCP prompts, `design_schema` takes a sentence about what the workspace will keep and guides the assistant through choosing or adapting a template. Creating the schema needs IAM permission for schema operations. See [Use Yorishiro with your AI assistant](/wiki/guides/using-yorishiro/) for a first example.
 
 | Template                  | For                                                                                                            | Entity types                                                                |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
@@ -37,7 +37,7 @@ The assistant checks the active definition with `get_active_schema` and its hist
 
 To choose a fixed name for the schema, pass `schema_name` when creating its first version. Yorishiro assigns a name if you omit it. `get_schema` returns the fixed name as `name`. The name is immutable and unique across the tenant's schemas, ignoring case. The definition's `name` can change with each version, and the `Name` resource tag is an optional display label.
 
-With `schema` access, use `archive_schema` for a version you no longer need. Archiving does not delete entities, historical definitions, bindings, or fork references. It does not automatically activate an earlier version. Creating another definition advances the version number. Do not treat this as data deletion.
+With IAM permission for schema operations, use `archive_schema` for a version you no longer need. Archiving does not delete entities, historical definitions, bindings, or fork references. Archiving the active version leaves the workspace with no active schema, and no earlier version is activated. To resume writes, review the definition and create the next version with `create_schema`.
 
 ## Delete an unused schema version
 

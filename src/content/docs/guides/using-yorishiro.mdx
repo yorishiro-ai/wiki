@@ -15,7 +15,7 @@ Ask your assistant:
 
 > Confirm the workspace and use its UUID throughout this walkthrough. Check its active schema. If there is none, verify the official publisher and definition of the general-notes template. Ask me if the match is ambiguous or before creating a schema.
 
-Use `get_active_schema` for write readiness and `list_schemas` for history. Archiving the active version leaves no active schema; an earlier version is not automatically restored. Review the definition and use `create_schema` to resume writes. Select templates by UUID after checking the publisher and definition.
+To choose a template by its UUID, and to add or archive schema versions, see [Built-in templates](/wiki/guides/templates/).
 
 ## Save your first note
 
@@ -45,7 +45,7 @@ To avoid overwriting someone else's edit, ask:
 
 > Save my changes only if this item has not changed since you read it. If someone else edited it, show me the latest content before retrying.
 
-Pass `updated_at` from `get_entity` as `expected_updated_at` to `update_entity`. If the item changed after the read, the save is refused. Read the latest item and reconcile the changes before retrying.
+Pass `updated_at` from `get_entity` as `expected_updated_at` to `update_entity` or `patch_entity`. If the item changed after the read, the save is refused. Read the latest item and reconcile the changes before retrying.
 
 Create another note, then ask:
 
@@ -53,11 +53,46 @@ Create another note, then ask:
 
 The `general-notes` template includes `references`. The assistant can use `create_relation` and `recall_entity_context`. Other templates have different relation names; ask for the schema before creating a relation.
 
+## Record what a note is based on
+
+`provenance` says how far a record can be relied on. Ask your assistant to set it when saving or updating.
+
+| Field           | Meaning                                                                                       |
+| --------------- | --------------------------------------------------------------------------------------------- |
+| `authority`     | `unverified` (default), `inferred`, or `agreed`                                               |
+| `permitted_use` | `open_only` (default) to read it, or `apply` to act on it                                     |
+| `reason`        | Why the record holds that authority                                                           |
+| `checks`        | Who compared it (`by`), with what (`compared_with`), when (`at`), how much (`scope`), `quote` |
+
+Raising `authority` or `permitted_use` on an update takes a new check, and so does saving a new record with `apply`. A `quote` must be text the record's data holds. Reads add `precedent`, true only for `agreed`, and `lapsed_quotes`, the quoted sentences missing from the data.
+
+Before replacing a record with a summary, ask:
+
+> Show what this summary would lose from the current record before saving it.
+
+`preview_entity_thinning` compares the draft with the stored record and names the fields it would drop, shorten, or change. It writes nothing.
+
+## Check what needs attention
+
+> Show the relations whose target differs from what they reference, and why.
+
+`list_stale_relations` reports relations whose target differs from the referenced state. Pass `relation_type` to report one type. The reasons and changed fields also need `entity:GetEntityVersion` permission, and versions from the time of the reference.
+
+> Show what is still undecided among the tasks in this workspace.
+
+`observe_workspace_inbox` counts the items of one entity type. Tell the assistant which field holds the status and which values mean `undecided`, `decided`, `unchanged`, or `closed`; anything else counts as undecided. Optional field names add due dates, addressees, and stages. To see what changed, pass the `snapshot` from the earlier observation as `previous`. One observation covers up to 1,000 items; `snapshot.exact` is false beyond that. It changes nothing.
+
+## Record how records were used
+
+To find out which records help, the assistant can declare that it `returned`, `opened`, `extracted`, `compared`, `used`, `changed_decision`, or `ignored` them with `record_entity_reference`. `get_entity_reference_summary` reads the counts.
+
+To count situations where no record was at hand as well, call `record_scene_arrival` with a one-word `scene` before the outcome is known. Pass the returned `arrival_id` to `record_entity_reference` later. `get_scene_arrival_summary` shows arrivals with and without material, and the share with no declared outcome.
+
 ## Fill missing fields after a schema change
 
-After a schema change, items saved against an earlier version can lack fields the active version declares. Ask your assistant to use `get_entity_drift` for an item; it reports which fields are missing and whether each is required. The assistant decides values from the item's own content and shows them to you before saving. `update_entity` replaces the whole body, so the new body must contain every existing field as well as the new values.
+After a schema change, items saved against an earlier version can lack fields the active version declares. Ask your assistant to use `get_entity_drift` for an item; it reports which fields are missing and whether each is required. The assistant decides values from the item's own content and shows them to you before saving. Use `patch_entity` to write only those fields, with [`expected_updated_at`](#update-and-connect-items) so that a concurrent edit is not overwritten.
 
-MCP clients that support prompts can offer `fill_missing_fields`, which carries these instructions. Review the proposed values before they are saved. Schema-change jobs such as `fill_entity_defaults` need the application-job worker running; see [Workers and queues](/wiki/configuration/#workers-and-queues).
+MCP clients that support prompts can offer `fill_missing_fields`, which carries these instructions. Schema-change jobs such as `fill_entity_defaults` need the application-job worker running; see [Workers and queues](/wiki/configuration/#workers-and-queues).
 
 ## Keep earlier versions
 
@@ -79,6 +114,6 @@ With versioning enabled, deleting an entity leaves a delete marker: `get_entity`
 
 ## Delete and export
 
-Use `preview_delete_entity` or `preview_delete_entity_version` to check the effect before deleting. Ask the assistant to identify an item before deleting it with `delete_entity` or `delete_relation`. These tools change stored information, not just the chat history.
+Use `preview_delete_entity` or `preview_delete_entity_version` to check the effect before deleting. Ask the assistant to identify an item before deleting it with `delete_entity` or `delete_relation`.
 
 For moving saved content to another workspace, see [Export and import](/wiki/guides/import-export/). See also the [MCP tool list](/wiki/reference/mcp-tools/) and [Access management](/wiki/guides/access-management/).
