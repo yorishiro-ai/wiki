@@ -1,4 +1,7 @@
+import { execFileSync } from "node:child_process";
+import { posix } from "node:path";
 import { defineConfig, fontProviders } from "astro/config";
+import sitemap from "@astrojs/sitemap";
 import starlight from "@astrojs/starlight";
 import lunaria from "@lunariajs/starlight";
 import starlightLinksValidator from "starlight-links-validator";
@@ -34,6 +37,14 @@ const font = (name, cssVariable, weight, fallbacks) => ({
   optimizedFallbacks: false,
 });
 
+// Date of the last commit that touched the page behind a URL.
+const lastmod = (url) => {
+  const slug = new URL(url).pathname.slice(base.length + 1).replace(/\/$/, "");
+  const page = posix.join("src/content/docs", slug);
+  const args = ["log", "-1", "--format=%cI", "--", `${page}.mdx`, `${page}/index.mdx`];
+  return execFileSync("git", args, { encoding: "utf8" }).trim() || undefined;
+};
+
 export default defineConfig({
   site,
   base,
@@ -67,7 +78,7 @@ export default defineConfig({
       description,
       defaultLocale: "root",
       locales,
-      routeMiddleware: "./src/social-preview.ts",
+      routeMiddleware: "./src/seo.ts",
       lastUpdated: true,
       customCss: ["./src/styles/custom.css", "./src/styles/landing.css"],
       editLink: { baseUrl: `${repo}/edit/main/` },
@@ -78,6 +89,12 @@ export default defineConfig({
         starlightLinksValidator(),
         ...(import.meta.env.PROD ? [lunaria({ route: "/localization" })] : []),
       ],
+    }),
+    // Replaces Starlight's default sitemap to add dates and leave out the translation dashboard.
+    sitemap({
+      i18n: { defaultLocale: "root", locales: { root: "en", ja: "ja" } },
+      filter: (url) => !url.endsWith("/localization/"),
+      serialize: (item) => ({ ...item, lastmod: lastmod(item.url) }),
     }),
   ],
 });
