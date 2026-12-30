@@ -1,9 +1,7 @@
-import { defineConfig } from "astro/config";
+import { defineConfig, fontProviders } from "astro/config";
 import starlight from "@astrojs/starlight";
-import starlightKbd from "starlight-kbd";
 import lunaria from "@lunariajs/starlight";
 import starlightLinksValidator from "starlight-links-validator";
-import starlightGroupPages from "starlight-group-pages";
 import {
   base,
   description,
@@ -15,26 +13,54 @@ import {
   title,
 } from "./wiki.config.mjs";
 
+const moved = {
+  "guides/sqlite": "configuration",
+  "configuration/sqlite": "configuration",
+  "configuration/embedding": "configuration",
+  "configuration/workers-and-queues": "configuration",
+  "configuration/enterprise": "configuration",
+  "installation/build": "installation",
+  "reference/rest-api": "configuration",
+};
+
+const font = (name, cssVariable, weight, fallbacks) => ({
+  provider: fontProviders.fontsource(),
+  name,
+  cssVariable,
+  fallbacks,
+  weights: [weight],
+  styles: ["normal"],
+  subsets: ["latin", "latin-ext"],
+  optimizedFallbacks: false,
+});
+
 export default defineConfig({
   site,
   base,
   // Moved pages keep their old URLs.
-  redirects: {
-    "/guides/sqlite": "/wiki/configuration/",
-    "/ja/guides/sqlite": "/wiki/ja/configuration/",
-    "/configuration/sqlite": "/wiki/configuration/",
-    "/ja/configuration/sqlite": "/wiki/ja/configuration/",
-    "/configuration/embedding": "/wiki/configuration/",
-    "/ja/configuration/embedding": "/wiki/ja/configuration/",
-    "/configuration/workers-and-queues": "/wiki/configuration/",
-    "/ja/configuration/workers-and-queues": "/wiki/ja/configuration/",
-    "/configuration/enterprise": "/wiki/configuration/",
-    "/ja/configuration/enterprise": "/wiki/ja/configuration/",
-    "/installation/build": "/wiki/installation/",
-    "/ja/installation/build": "/wiki/ja/installation/",
-    "/reference/rest-api": "/wiki/configuration/",
-    "/ja/reference/rest-api": "/wiki/ja/configuration/",
-  },
+  redirects: Object.fromEntries(
+    Object.entries(moved).flatMap(([from, to]) =>
+      ["", "/ja"].map((locale) => [`${locale}/${from}`, `${base}${locale}/${to}/`]),
+    ),
+  ),
+  fonts: [
+    font("Inter", "--font-inter", "100 900", [
+      "system-ui",
+      "Hiragino Sans",
+      "Hiragino Kaku Gothic ProN",
+      "Noto Sans JP",
+      "Yu Gothic",
+      "Meiryo",
+      "sans-serif",
+    ]),
+    font("JetBrains Mono", "--font-jetbrains-mono", "100 800", [
+      "ui-monospace",
+      "SFMono-Regular",
+      "Menlo",
+      "Consolas",
+      "monospace",
+    ]),
+  ],
   integrations: [
     starlight({
       title,
@@ -47,13 +73,9 @@ export default defineConfig({
       editLink: { baseUrl: `${repo}/edit/main/` },
       social: [{ icon: "github", label: "GitHub", href: productRepo }],
       sidebar,
+      components: { Head: "./src/components/Head.astro" },
       plugins: [
-        starlightGroupPages(),
         starlightLinksValidator(),
-        starlightKbd({
-          globalPicker: false,
-          types: [{ id: "linux", label: "Linux", default: true }],
-        }),
         ...(import.meta.env.PROD ? [lunaria({ route: "/localization" })] : []),
       ],
     }),
