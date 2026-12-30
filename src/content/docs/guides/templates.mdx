@@ -25,7 +25,7 @@ Choose a template that matches what you want to save. Every tenant sees the offi
 
 Each template also defines relation types between its entities.
 
-Template titles are not unique across tenants, so a title alone does not identify an official template. Identify it by its title together with the author `Yorishiro` (or the owning `tenant_id`), or by its `template_id`, and pass that `template_id` to `create_schema`. Templates saved in your tenant's own library appear in the same list; pass the UUID of the one you want. If the list has no official templates, check the server log for a failed template start-up step and restart the server. Inspect the schema before saving items so the assistant uses its actual field names and relation types.
+Neither the title nor the author identifies an official template, because any tenant can set both. Official templates have `tenant_id` `00000000-0000-0000-0000-000000000000`; pass the matching item's `template_id` to `create_schema`. Templates saved in your tenant's own library appear in the same list; pass the UUID of the one you want. If the list has no official templates, check the server log for a failed template start-up step and restart the server. Inspect the schema before saving items so the assistant uses its actual field names and relation types.
 
 ## Schema versions and archival
 
@@ -41,7 +41,7 @@ With IAM permission for schema operations, use `archive_schema` for a version yo
 
 ## Delete an unused schema version
 
-Prefer archival when you want to stop using a definition but keep its history. To permanently delete just one version, pass `schema_id` and `version` to `delete_schema`, or use `DELETE /api/schemas/{schema_id}/versions/{version}`. This requires IAM permission for schema operations. REST returns `204 No Content` on success.
+Prefer archival when you want to stop using a definition but keep its history. To permanently delete just one version, pass `schema_id` and `version` to `delete_schema_version`, or use `DELETE /api/schemas/{schema_id}/versions/{version}`. This requires IAM permission for schema operations. REST returns `204 No Content` on success.
 
 The version must be `archived` with no references. An active version returns a conflict (REST `409`); archive it first. A referenced archived version is also refused, with every blocking category listed: `entities`, `entity versions`, `entity snapshots`, `schema forks`, or `schema fork heads`. Review the blockers before changing any related records.
 

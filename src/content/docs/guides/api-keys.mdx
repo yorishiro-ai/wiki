@@ -37,7 +37,7 @@ curl --fail-with-body -X POST http://localhost:5150/auth/tenant/login \
 
 The root user uses `POST /auth/root/login` with `email` and `password`. The response holds `access_key`, a Bearer token shown only once, and `expires_in` in seconds. `POST /auth/logout` with that token ends it.
 
-On a server reached over HTTPS, `yorishiro login https://<server>` signs you in through the browser instead. It asks you to paste a one-time code and prints a Bearer token that lasts up to 15 minutes.
+On a server reached over HTTPS, `yorishiro login https://<server>` signs you in through the browser instead. It asks you to paste a one-time code and prints a Bearer token that lasts up to 15 minutes. Sign in as an IAM user (tenant ID, user name, and password); the tenant root cannot approve.
 
 ### Lifetime
 
@@ -93,11 +93,12 @@ The tenant root cannot issue a long-term key, and neither can a session obtained
 
 The new key's expiry comes from what you issue it with:
 
-| Issued with                                 | Expiry of the new key     |
-| ------------------------------------------- | ------------------------- |
-| A password sign-in                          | None                      |
-| A long-term key                             | Same as that key          |
-| Temporary credentials from a token exchange | Same as those credentials |
+| Issued with                                 | Expiry of the new key                     |
+| ------------------------------------------- | ----------------------------------------- |
+| A password sign-in                          | None                                      |
+| A sign-in through `yorishiro login`         | Same as that sign-in (15 minutes at most) |
+| A long-term key                             | Same as that key                          |
+| Temporary credentials from a token exchange | Same as those credentials                 |
 
 The expiry cannot be changed afterward.
 
@@ -114,3 +115,5 @@ The expiry cannot be changed afterward.
 The list covers the tenant's long-term keys, including revoked ones, without their secrets. Temporary credentials are not listed. `update_access_key` takes `enabled` and `resource_tags`; a tag set to `null` is removed. Disabling or revoking a key also ends the temporary credentials issued from it.
 
 To replace a key, issue the new one, check that it connects, then revoke the old one. If both slots are full, revoke the one you are not using first. If a secret may have leaked, revoke that key at once.
+
+Changing a user's password with `update_login_profile` revokes all of that user's keys, including long-term keys. Issue new ones afterward.

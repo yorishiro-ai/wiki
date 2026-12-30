@@ -34,6 +34,7 @@ services:
   worker:
     <<: *yorishiro
     command: ["start", "--worker=worker-target:shared"]
+    stop_grace_period: 330s
     healthcheck:
       disable: true
     depends_on:
@@ -42,6 +43,7 @@ services:
   jobs:
     <<: *yorishiro
     command: ["start", "--worker=job-target:shared"]
+    stop_grace_period: 330s
     healthcheck:
       disable: true
     depends_on:
@@ -83,7 +85,7 @@ curl -fL "https://raw.githubusercontent.com/yorishiro-ai/yorishiro/${TAG}/docker
 
 <ProductFile path="docker-compose.yaml" />
 
-配布ファイルは`.env`をYorishiroの4サービスに渡します。`environment`に直接書いた値が優先されるため、`BINDING`、`YORISHIRO_QUEUE_KIND`、`QUEUE_URL`を変える場合はComposeの該当項目を変更します。SQLiteの例は`environment`に書いた変数だけを渡します。別の[本番環境変数](/wiki/ja/configuration/#製品の設定ファイル)を渡すには、`x-yorishiro`の`environment`に変数を足すか、`env_file`を設定します。YAMLで共有する場合は、変更する項目だけを書いた`production.yaml`を`compose.yml`の隣に置き、マウントのコメントを外して4サービスで読み込みます。`worker`は共有のボリューム一覧を置き換えるため、そちらにもマウントを書きます。変更は`docker compose up -d`で反映します。
+配布ファイルは`.env`をYorishiroの4サービスに渡します。`environment`に直接書いた値が優先されるため、`BINDING`、`YORISHIRO_QUEUE_KIND`、`QUEUE_URL`を変える場合はComposeの該当項目を変更します。SQLiteの例は`environment`に書いた変数だけを渡します。別の[本番環境変数](/wiki/ja/configuration/#製品の設定ファイル)を渡すには、`x-yorishiro`の`environment`に変数を足すか、`env_file`を設定します。YAMLで共有する場合は、変更する項目だけを書いた`production.yaml`を`compose.yml`の隣に置き、マウントのコメントを外して4サービスで読み込みます。`worker`は共有のボリューム一覧を置き換えるため、そちらにもマウントを書きます。変更は`docker compose up -d`で反映します。`worker`、`jobs`、`scheduler`の`DB_MAX_CONNECTIONS`もComposeに直接書かれています。
 
 ワーカーの停止の猶予は330秒で、5分のジョブのリースより長く取ってあります。そのため`docker compose stop`では実行中のジョブが完了するまで待ちます。
 
@@ -116,4 +118,4 @@ models/multilingual-e5-base/tokenizer.json
 
 SQLiteの例では`x-yorishiro.volumes`の`models:/app/models`、製品のComposeファイルでは`worker.volumes`の`modeldata:/app/models`を`./models:/app/models:ro`に置き換えます。他のボリュームはそのままにし、`docker compose up -d worker`を実行してください。
 
-コンテナのユーザーが両方のファイルを読める必要があります。片方だけだと埋め込みワーカーが起動しません。プロバイダーの選択は[埋め込み](/wiki/ja/configuration/#埋め込み)を参照してください。
+コンテナのユーザーが両方のファイルを読める必要があります。[指定のリビジョン](/wiki/ja/configuration/#ローカルモデル)のファイルを使ってください。オフラインでは、ファイルが欠けているか一致しないと埋め込みワーカーが起動しません。プロバイダーの選択は[埋め込み](/wiki/ja/configuration/#埋め込み)を参照してください。

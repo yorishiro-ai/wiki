@@ -1,6 +1,6 @@
 ---
 title: アクセス管理
-description: テナントに人を追加し、ユーザーとグループごとに実行できる操作を決めます。
+description: テナントに人を追加し、ユーザー、グループ、ロールごとに実行できる操作を決めます。
 sidebar:
   order: 5
 ---
@@ -16,6 +16,8 @@ sidebar:
 | テナントユーザー       | `POST /auth/tenant/login`に`tenant_id`、`user_name`、`password`を指定                   |
 
 新規登録ではテナントとrootユーザーが作成されます。`resource_tags`の`Name`タグはテナントとrootユーザーの表示名になります。サインインで返る内容は[アクセスキー](/wiki/ja/guides/api-keys/#サインインして一時キーを得る)、ワークスペースの作成と接続は[初回セットアップ](/wiki/ja/installation/first-run/)を参照してください。
+
+テナント数が上限に達すると、新規登録は`409`になります。Community EditionとSQLiteではテナントは1つです。[初回起動](/wiki/ja/installation/first-run/)を参照してください。
 
 ## ユーザーを追加する
 

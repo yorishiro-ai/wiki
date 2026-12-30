@@ -5,7 +5,7 @@ sidebar:
   label: MCP Tools
 ---
 
-After [connecting your MCP client](/wiki/guides/connect/), open its tool list for Yorishiro. If your client exposes MCP requests directly, use `tools/list` to see the tool names, descriptions, and input schemas advertised by the connected server.
+After [connecting your MCP client](/wiki/guides/connect/), open its tool list for Yorishiro. If your client exposes MCP requests directly, use `tools/list` to see the tool names, descriptions, and input schemas advertised by the connected server. Results are paged; repeat the request with `cursor` set to `nextCursor` until it is absent.
 
 Seeing a tool in the list does not grant permission to run it. See [Access management](/wiki/guides/access-management/) for permissions and [Use Yorishiro with your AI assistant](/wiki/guides/using-yorishiro/) for example requests.
 
