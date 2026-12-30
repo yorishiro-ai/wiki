@@ -1,10 +1,4 @@
-@import "@fontsource-variable/inter";
-@import "@fontsource-variable/jetbrains-mono";
-
 :root {
-  --sl-font:
-    "Inter Variable", system-ui, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP",
-    "Yu Gothic", Meiryo, sans-serif;
-  --sl-font-mono:
-    "JetBrains Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sl-font: var(--font-inter);
+  --sl-font-mono: var(--font-jetbrains-mono);
 }

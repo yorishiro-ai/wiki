@@ -15,20 +15,14 @@
     "verify": "pnpm check && pnpm build"
   },
   "dependencies": {
+    "@astrojs/sitemap": "^3.7.8",
     "@astrojs/starlight": "0.43.4",
-    "@fontsource-variable/inter": "^6.0.1",
-    "@fontsource-variable/jetbrains-mono": "^6.0.1",
     "@lunariajs/starlight": "^0.1.1",
     "astro": "7.5.3",
-    "sharp": "^0.35.6",
-    "starlight-group-pages": "0.2.1",
-    "starlight-kbd": "^0.4.0",
     "starlight-links-validator": "0.27.2"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "@astrojs/ts-plugin": "^1.11.1",
-    "@types/mdx": "^2.0.14",
     "oxfmt": "^0.84.0",
     "oxlint": "^1.99.0",
     "typescript": "^6.0.3"

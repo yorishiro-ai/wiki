@@ -7,21 +7,19 @@ export const base = "/wiki";
 export const repo = "https://github.com/yorishiro-ai/wiki";
 export const productRepo = "https://github.com/yorishiro-ai/yorishiro";
 export const productVersion = "20261229-1";
-export const docsDir = "src/content/docs";
 
 // The root locale is served without a URL prefix. Every other locale lives under `/<code>/`.
-export const defaultLocale = "en";
 export const locales = {
   root: { label: "English", lang: "en" },
   ja: { label: "日本語", lang: "ja" },
 };
-export const translatedLocales = Object.keys(locales).filter((l) => l !== "root");
 
 export const sidebar = [
   {
     label: "For users",
     translations: { ja: "利用者向け" },
     items: [
+      { slug: "guides", label: "Overview", translations: { ja: "概要" } },
       { slug: "guides/connect" },
       { slug: "guides/authentication" },
       { slug: "guides/using-yorishiro" },
@@ -48,6 +46,7 @@ export const sidebar = [
         items: [{ autogenerate: { directory: "installation" } }],
       },
       { slug: "configuration" },
+      { slug: "operations", label: "Operations overview", translations: { ja: "運用の概要" } },
       { slug: "operations/queue-publisher-cutover" },
       { slug: "operations/queue-start-objectives" },
     ],
