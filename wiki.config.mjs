@@ -46,6 +46,7 @@ export const sidebar = [
         items: [{ autogenerate: { directory: "installation" } }],
       },
       { slug: "configuration" },
+      { slug: "operations", label: "Operations overview", translations: { ja: "運用の概要" } },
       { slug: "operations/queue-publisher-cutover" },
       { slug: "operations/queue-start-objectives" },
     ],
