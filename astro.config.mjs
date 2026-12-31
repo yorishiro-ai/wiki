@@ -80,6 +80,15 @@ export default defineConfig({
       locales,
       routeMiddleware: "./src/seo.ts",
       lastUpdated: true,
+      head: [
+        {
+          tag: "meta",
+          attrs: {
+            name: "google-site-verification",
+            content: "v6Gyq0gzJnbT1ZRFqvjesJfLA3iD73giYe62XRntZ1k",
+          },
+        },
+      ],
       customCss: ["./src/styles/custom.css", "./src/styles/landing.css"],
       editLink: { baseUrl: `${repo}/edit/main/` },
       social: [{ icon: "github", label: "GitHub", href: productRepo }],
