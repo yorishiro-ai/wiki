@@ -79,7 +79,7 @@ A non-superuser login with `CREATEROLE` can create the role; if it already exist
 Set `DATABASE_URL` to the application connection URI. Compose starts Valkey and the four Yorishiro services. Set `TAG` to your release tag and `EDITION` to `ce` or `ee`. The port is published on `127.0.0.1` by default; to allow remote clients after setup, set `LISTEN_ADDRESS` and `HOST`.
 
 ```sh
-export TAG=20261229-1 EDITION=ce
+export TAG=20261231-1 EDITION=ce
 curl -fL "https://raw.githubusercontent.com/yorishiro-ai/yorishiro/${TAG}/docker-compose.yaml" -o compose.yml
 ```
 

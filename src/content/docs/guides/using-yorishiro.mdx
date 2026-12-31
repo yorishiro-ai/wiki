@@ -91,9 +91,13 @@ To count situations where no record was at hand as well, call `record_scene_arri
 
 ## Fill missing fields after a schema change
 
-After a schema change, existing items stay on their earlier version, and `patch_entity` and `update_entity` validate against that version, so they reject newly added fields. First run `fill_entity_defaults` (needs the application-job worker; see [Workers and queues](/wiki/configuration/#workers-and-queues)). It moves items to the active version and fills missing required fields with the schema default, or an empty value such as `""`, `0`, or `false`. Items the active version would still reject are skipped. Then ask your assistant to replace those placeholders, show you the values, and save them with `patch_entity` and [`expected_updated_at`](#update-and-connect-items). `get_entity_drift` no longer lists a field once it has been filled, so note which fields were added.
+After a schema change, existing items stay on their earlier version, and `patch_entity` and `update_entity` validate against that version, so they reject newly added fields. To fill them, call `patch_entity` with `to_active_schema=true` (a query parameter over REST). It validates the whole item against the active version and moves the item to it. Ask your assistant to show you the values first, and save them with [`expected_updated_at`](#update-and-connect-items).
 
-Do not use the MCP prompt `fill_missing_fields` for this: it looks only for items on an earlier version, where newly added fields are rejected.
+The save is refused until every required field of the active version has a value. It is also refused while the item holds a field that version dropped. Setting that field to `null` removes its value, so check first that you no longer need it.
+
+MCP clients that support prompts can offer `fill_missing_fields`, which follows these steps.
+
+To move many items at once, run `fill_entity_defaults` (needs the application-job worker; see [Workers and queues](/wiki/configuration/#workers-and-queues)). It fills missing required fields with the schema default, or an empty value such as `""`, `0`, or `false`, and skips items the active version would still reject. `get_entity_drift` no longer lists a field once it has been filled, so note which fields were added before replacing those placeholders.
 
 ## Keep earlier versions
 
