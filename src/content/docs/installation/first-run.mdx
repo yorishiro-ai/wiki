@@ -37,7 +37,7 @@ curl -X POST http://localhost:5150/setup \
 
 Save the returned `access_key` and `tenant_id`. The key is shown only once. Setup creates a tenant and its root user. Use this temporary root key for the administrative steps below.
 
-If setup is unavailable because a tenant already exists, ask its administrator for access. On a licensed installation that still has room under `YORISHIRO_MAX_TENANTS` (`0` means unlimited), send the same account fields to `POST /auth/signup`, then send your email and password to `POST /auth/root/login` to obtain a temporary root key.
+If setup is unavailable because a tenant already exists, ask its administrator for access. On a licensed PostgreSQL installation that still has room under `YORISHIRO_MAX_TENANTS` (`0` means unlimited), send the same account fields to `POST /auth/signup`, then send your email and password to `POST /auth/root/login` to obtain a temporary root key.
 
 ## 3. Create a workspace
 

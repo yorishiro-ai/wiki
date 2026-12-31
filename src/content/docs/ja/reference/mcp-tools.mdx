@@ -49,6 +49,6 @@ EEと付いたツールはEnterpriseのサーバーが必要で、ライセン�
 
 ## プロンプト
 
-プロンプトを取得するだけではデータは変わりません。指示に従うと、`design_schema`は`create_schema`でスキーマのバージョンを作成し、`fill_missing_fields`は`get_entity_drift`で違いを調べ、確認後に変更を適用します。ツールの呼び出しには通常どおり権限が必要で、監査証跡が残ります。
+プロンプトを取得するだけではデータは変わりません。指示に従うと、`design_schema`は`create_schema`でスキーマのバージョンを作成し、`fill_missing_fields`は`get_entity_drift`で違いを調べ、確認後に変更を適用します。新しく追加したフィールドは入力できないため、[スキーマ変更の手順](/wiki/ja/guides/using-yorishiro/)を使ってください。ツールの呼び出しには通常どおり権限が必要で、監査証跡が残ります。
 
 `recommended_permissions`では、`profile=memory_operation`または`profile=template_reader`を指定すると、その用途に必要な権限を確認できます。省略すると両方を表示します。
