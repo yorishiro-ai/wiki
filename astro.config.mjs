@@ -82,6 +82,16 @@ export default defineConfig({
       lastUpdated: true,
       head: [
         {
+          tag: "script",
+          attrs: { async: true, src: "https://www.googletagmanager.com/gtm.js?id=GTM-NRFT6D3Z" },
+        },
+        {
+          tag: "script",
+          content: `window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());`,
+        },
+        {
           tag: "meta",
           attrs: {
             name: "google-site-verification",
