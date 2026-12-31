@@ -49,6 +49,6 @@ Each response carries `observation`, which records what this search covered. `ou
 
 ## Prompts
 
-Retrieving an MCP prompt returns instructions without changing data. Following `design_schema` can write a schema version with `create_schema`; following `fill_missing_fields` reads drift with `get_entity_drift` and applies changes after confirmation; it cannot add newly added fields, so use [the schema change steps](/wiki/guides/using-yorishiro/) instead. These tool calls require their usual permissions and leave audit events.
+Retrieving an MCP prompt returns instructions without changing data. Following `design_schema` can write a schema version with `create_schema`; following `fill_missing_fields` reads drift with `get_entity_drift` and applies changes after confirmation, following [the schema change steps](/wiki/guides/using-yorishiro/). These tool calls require their usual permissions and leave audit events.
 
 `recommended_permissions` shows least-privilege policy documents for `profile=memory_operation` or `profile=template_reader`. Omit `profile` to see both.

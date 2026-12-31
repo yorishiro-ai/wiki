@@ -79,7 +79,7 @@ SELECT extname FROM pg_extension WHERE extname = 'vector';
 製品のComposeファイルを使い、`DATABASE_URL`を設定してください。ComposeはValkeyとYorishiroの4サービスを起動します。`TAG`には利用するリリースタグを、`EDITION`には`ce`または`ee`を指定します。ホスト側の公開先は既定で`127.0.0.1`です。初期設定を終えてから外部に公開する場合は`LISTEN_ADDRESS`と`HOST`を設定してください。
 
 ```sh
-export TAG=20261229-1 EDITION=ce
+export TAG=20261231-1 EDITION=ce
 curl -fL "https://raw.githubusercontent.com/yorishiro-ai/yorishiro/${TAG}/docker-compose.yaml" -o compose.yml
 ```
 
