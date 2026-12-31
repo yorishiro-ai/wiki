@@ -5,7 +5,7 @@ sidebar:
   label: MCP Tools
 ---
 
-After [connecting your MCP client](/wiki/guides/connect/), open its tool list for Yorishiro. If your client exposes MCP requests directly, use `tools/list` to see the tool names, descriptions, and input schemas advertised by the connected server.
+After [connecting your MCP client](/wiki/guides/connect/), open its tool list for Yorishiro. If your client exposes MCP requests directly, use `tools/list` to see the tool names, descriptions, and input schemas advertised by the connected server. Results are paged; repeat the request with `cursor` set to `nextCursor` until it is absent.
 
 Seeing a tool in the list does not grant permission to run it. See [Access management](/wiki/guides/access-management/) for permissions and [Use Yorishiro with your AI assistant](/wiki/guides/using-yorishiro/) for example requests.
 
@@ -49,6 +49,6 @@ Each response carries `observation`, which records what this search covered. `ou
 
 ## Prompts
 
-Retrieving an MCP prompt returns instructions without changing data. Following `design_schema` can write a schema version with `create_schema`; following `fill_missing_fields` reads drift with `get_entity_drift` and applies changes after confirmation. These tool calls require their usual permissions and leave audit events.
+Retrieving an MCP prompt returns instructions without changing data. Following `design_schema` can write a schema version with `create_schema`; following `fill_missing_fields` reads drift with `get_entity_drift` and applies changes after confirmation; it cannot add newly added fields, so use [the schema change steps](/wiki/guides/using-yorishiro/) instead. These tool calls require their usual permissions and leave audit events.
 
 `recommended_permissions` shows least-privilege policy documents for `profile=memory_operation` or `profile=template_reader`. Omit `profile` to see both.

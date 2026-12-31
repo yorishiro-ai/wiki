@@ -5,7 +5,7 @@ sidebar:
   label: MCPツール
 ---
 
-[MCPクライアントを接続](/wiki/ja/guides/connect/)したら、クライアントでYorishiroのツール一覧を開いてください。MCPリクエストを直接送れるクライアントでは、`tools/list`で接続先が公開するツール名、説明、入力スキーマを確認できます。
+[MCPクライアントを接続](/wiki/ja/guides/connect/)したら、クライアントでYorishiroのツール一覧を開いてください。MCPリクエストを直接送れるクライアントでは、`tools/list`で接続先が公開するツール名、説明、入力スキーマを確認できます。結果はページに分かれます。`nextCursor`がなくなるまで、その値を`cursor`に指定して繰り返してください。
 
 一覧に表示されても、そのツールを実行できるとは限りません。権限については[アクセス管理](/wiki/ja/guides/access-management/)、依頼の例は[AIアシスタントで使う](/wiki/ja/guides/using-yorishiro/)を参照してください。
 
@@ -49,6 +49,6 @@ EEと付いたツールはEnterpriseのサーバーが必要で、ライセン�
 
 ## プロンプト
 
-プロンプトを取得するだけではデータは変わりません。指示に従うと、`design_schema`は`create_schema`でスキーマのバージョンを作成し、`fill_missing_fields`は`get_entity_drift`で違いを調べ、確認後に変更を適用します。ツールの呼び出しには通常どおり権限が必要で、監査証跡が残ります。
+プロンプトを取得するだけではデータは変わりません。指示に従うと、`design_schema`は`create_schema`でスキーマのバージョンを作成し、`fill_missing_fields`は`get_entity_drift`で違いを調べ、確認後に変更を適用します。新しく追加したフィールドは入力できないため、[スキーマ変更の手順](/wiki/ja/guides/using-yorishiro/)を使ってください。ツールの呼び出しには通常どおり権限が必要で、監査証跡が残ります。
 
 `recommended_permissions`では、`profile=memory_operation`または`profile=template_reader`を指定すると、その用途に必要な権限を確認できます。省略すると両方を表示します。

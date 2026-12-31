@@ -60,6 +60,8 @@ If `get_entity` returns the item but search does not, search again with its ID a
 
 Using the installation’s configuration, run `yorishiro task inspect_queue_job job_id:<UUID>` with the queue job UUID from the job status or worker logs. A missing lease means no worker currently holds the job; it does not rule out an idle worker.
 
+With packages or Compose, see [how to run tasks](/wiki/configuration/#run-operator-tasks).
+
 Imports, filling defaults, and undo need the application-job worker. The embedding worker does not run them.
 
 ```sh

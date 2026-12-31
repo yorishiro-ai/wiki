@@ -53,11 +53,11 @@ To enable browser authorization for MCP clients, set `YORISHIRO_MCP_OAUTH_ORIGIN
 
 ## Database and queue
 
-| Production variable    | Default                                                  | Use                                                                           |
-| ---------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `DATABASE_URL`         | `sqlite:///var/lib/yorishiro/yorishiro.sqlite3?mode=rwc` | Data storage; use a `postgres://` URI for PostgreSQL                          |
-| `YORISHIRO_QUEUE_KIND` | Follows the database URL                                 | `Sqlite`, `Postgres`, or `Redis` for Valkey and other Redis-compatible queues |
-| `QUEUE_URL`            | Provider default                                         | Queue connection URI                                                          |
+| Production variable    | Default                                                                     | Use                                                                           |
+| ---------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `DATABASE_URL`         | `sqlite:///var/lib/yorishiro/yorishiro.sqlite3?mode=rwc`                    | Data storage; use a `postgres://` URI for PostgreSQL                          |
+| `YORISHIRO_QUEUE_KIND` | Follows the database URL                                                    | `Sqlite`, `Postgres`, or `Redis` for Valkey and other Redis-compatible queues |
+| `QUEUE_URL`            | Database URL for PostgreSQL, a separate file for SQLite; required for Redis | Queue connection URI                                                          |
 
 Use SQLite with a separate SQLite queue file, PostgreSQL with a PostgreSQL queue, or either database with Valkey.
 
@@ -110,7 +110,7 @@ Setting both the external endpoint and model takes priority over the provider va
 
 The default model supports multiple languages, including Japanese. On first startup, the embedding worker downloads about 1 GiB into `models/multilingual-e5-base/` under its working directory. Docker uses `/app/models/`; packages use `/var/lib/yorishiro/models/`. Preserve this directory to avoid downloading again.
 
-For offline use, put both `model.safetensors` and `tokenizer.json` in that directory. The worker must be able to read them. Providing only one prevents startup. See the [Compose mounting instructions](/wiki/installation/docker-compose/#use-a-local-embedding-model-offline).
+For offline use, put both `model.safetensors` and `tokenizer.json` in that directory, readable by the worker. Both must come from revision `d128750597153bb5987e10b1c3493a34e5a4502a` of `intfloat/multilingual-e5-base`; a file of a different size is discarded and downloaded again. Offline, a missing or mismatched file prevents startup. See the [Compose mounting instructions](/wiki/installation/docker-compose/#use-a-local-embedding-model-offline).
 
 `YORISHIRO_LOCAL_MODEL` defaults to `multilingual-e5-base`, the supported local model. `settings.embedding.local_max_sequence_length` in the YAML configuration defaults to `512` and accepts `16` to `512`. Leave these unchanged unless you need to limit input length.
 
@@ -264,6 +264,16 @@ To request a full reindex manually, confirm the target workspace and ask your as
 
 Search is unavailable until reindexing succeeds; see [Search returns 503](/wiki/operations/queue-start-objectives/#search-returns-503). For missing embeddings after an import or a provider failure, run `yorishiro task resync_embeddings workspace_id:<uuid>` after fixing the cause.
 
+#### Run operator tasks
+
+With packages, run tasks as the service user with the units' settings, adding any variables you set in systemd overrides:
+
+```sh
+sudo -u yorishiro env LOCO_ENV=production LOCO_CONFIG_FOLDER=/etc/yorishiro yorishiro task <task> <args>
+```
+
+With Compose, use `docker compose exec app yorishiro task <task> <args>`.
+
 ### Search timing
 
 In `semantic` mode, search returns an error if the worker or provider cannot produce the query embedding in time.
@@ -296,6 +306,8 @@ Use the same database, queue, and relevant provider settings on every service. I
 The scheduler runs the `embedding_index_maintenance` task, which creates and removes per-workspace search indexes on PostgreSQL. It does nothing on SQLite. Details are in [Search speed on PostgreSQL](/wiki/configuration/#search-speed-on-postgresql).
 
 The scheduler also runs `reindex_scheduler` (starts due reindexes), `recover_worker_dispatches` (recovers interrupted dispatches), `purge_audit_events`, `purge_expired_sessions` (every 10 minutes), and `purge_query_embeddings`, `purge_oauth_clients`, and `purge_queue_lifecycles`. See the [production configuration](/wiki/configuration/#production-configuration-file) for each schedule.
+
+It also runs `delete_due_tenants` hourly, which permanently deletes tenants whose seven-day deletion period has passed.
 
 `recover_worker_dispatches` does not run index maintenance. A schedule that runs it by name needs its own `embedding_index_maintenance` job.
 
@@ -449,20 +461,19 @@ The server sets security headers (`Strict-Transport-Security`, `X-Content-Type-O
 
 | Production variable  | Default | Meaning                                                                                                              |
 | -------------------- | ------- | -------------------------------------------------------------------------------------------------------------------- |
-| `DB_CONNECT_TIMEOUT` | `5000`  | Milliseconds to open a connection                                                                                    |
-| `DB_ACQUIRE_TIMEOUT` | `5000`  | Milliseconds to wait for a free pooled connection                                                                    |
+| `DB_CONNECT_TIMEOUT` | `5000`  | Milliseconds to wait for a pooled connection, including opening a new one                                            |
 | `DB_IDLE_TIMEOUT`    | `60000` | Milliseconds before an idle connection closes                                                                        |
 | `DB_MIN_CONNECTIONS` | `1`     | Connections kept open per pool                                                                                       |
 | `DB_AUTO_MIGRATE`    | `true`  | Apply database migrations at start. Set `false` when you run several instances or migrate as a separate release step |
 | `DB_LOGGING`         | `false` | Log SQL statements                                                                                                   |
 
-On PostgreSQL each process opens two pools (identity and tenant), each up to `DB_MAX_CONNECTIONS`, so allow for that in the database's connection limit. SQLite write contention is reported as `503`. The load guard only clears maintenance that it turned on itself; a maintenance lock set by an operator is left in place.
+On PostgreSQL each process opens two database pools (identity and tenant), each up to `DB_MAX_CONNECTIONS`, and a PostgreSQL queue adds a pool of up to `QUEUE_MAX_CONNECTIONS` (default `4`). Allow for all of them in the database's connection limit. SQLite write contention is reported as `503`. The load guard only clears maintenance that it turned on itself; a maintenance lock set by an operator is left in place.
 
 ## Logging
 
 Production logs are JSON. Use `LOG_LEVEL=info` normally; use `debug` while diagnosing a problem, then change it back. `RUST_LOG` takes priority if set. See [Troubleshooting](/wiki/operations/queue-start-objectives/) for commands to read logs. Remove credentials before sharing logs or configuration.
 
-Logs go to standard output only. A configuration that sets `logger.file_appender` is rejected at startup. Log timestamps use UTC.
+Logs go to standard output by default. If you enable `logger.file_appender`, set its `dir` to a directory the service user can write to, and manage those files yourself. Log timestamps use UTC.
 
 ## Time zone
 
@@ -472,7 +483,7 @@ This changes the timestamps displayed in API responses that use the configured z
 
 ## Limits and timeouts
 
-These optional values go under `settings` in your YAML configuration; they have no production environment variables. Each must be greater than zero, and an invalid value prevents startup.
+These optional values go under `settings` in your YAML configuration; they have no production environment variables. Use values greater than zero; a zero in any `http_timeouts` value prevents startup.
 
 | Setting                                              | Default | Use                                                                              |
 | ---------------------------------------------------- | ------- | -------------------------------------------------------------------------------- |
@@ -482,6 +493,7 @@ These optional values go under `settings` in your YAML configuration; they have 
 | `settings.http_timeouts.model_fetch_connect_seconds` | `30`    | Connecting to the host that serves local model files                             |
 | `settings.http_timeouts.model_fetch_read_seconds`    | `60`    | Reading local model files from that host                                         |
 | `settings.http_timeouts.oauth_discovery_seconds`     | `10`    | One OAuth/OIDC discovery or token call                                           |
+| `settings.http_timeouts.provider_check_seconds`      | `10`    | The sample request made when saving a workspace embedding provider               |
 
 ## Production configuration file
 

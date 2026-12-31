@@ -53,11 +53,11 @@ queue:
 
 ## データベースとキュー
 
-| productionの環境変数   | 既定値                                                   | 用途                                                                 |
-| ---------------------- | -------------------------------------------------------- | -------------------------------------------------------------------- |
-| `DATABASE_URL`         | `sqlite:///var/lib/yorishiro/yorishiro.sqlite3?mode=rwc` | 情報の保存先。PostgreSQLは`postgres://`のURI                         |
-| `YORISHIRO_QUEUE_KIND` | データベースのURLに従う                                  | `Sqlite`、`Postgres`、またはValkeyなどのRedis互換キュー向けの`Redis` |
-| `QUEUE_URL`            | プロバイダーの既定値                                     | キューの接続URI                                                      |
+| productionの環境変数   | 既定値                                                           | 用途                                                                 |
+| ---------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `DATABASE_URL`         | `sqlite:///var/lib/yorishiro/yorishiro.sqlite3?mode=rwc`         | 情報の保存先。PostgreSQLは`postgres://`のURI                         |
+| `YORISHIRO_QUEUE_KIND` | データベースのURLに従う                                          | `Sqlite`、`Postgres`、またはValkeyなどのRedis互換キュー向けの`Redis` |
+| `QUEUE_URL`            | PostgreSQLはデータベースのURL、SQLiteは別ファイル。Redisでは必須 | キューの接続URI                                                      |
 
 SQLiteと別ファイルのSQLiteキュー、PostgreSQLとPostgreSQLキュー、またはどちらかのデータベースとValkeyを使います。
 
@@ -110,7 +110,7 @@ productionの既定のデータファイルは`/var/lib/yorishiro/yorishiro.sqli
 
 既定のモデルは日本語を含む複数の言語に対応しています。埋め込みワーカーの初回起動時に約1 GiBをダウンロードし、作業ディレクトリの`models/multilingual-e5-base/`に保存します。Dockerでは`/app/models/`、パッケージでは`/var/lib/yorishiro/models/`です。再ダウンロードを避けるには、このディレクトリを残してください。
 
-オフラインでは`model.safetensors`と`tokenizer.json`を両方配置します。ワーカーが読める権限が必要です。片方だけでは起動できません。[Composeのマウント手順](/wiki/ja/installation/docker-compose/#ローカルモデルをオフラインで使う)を参照してください。
+オフラインでは`model.safetensors`と`tokenizer.json`を両方配置し、ワーカーが読めるようにします。どちらも`intfloat/multilingual-e5-base`のリビジョン`d128750597153bb5987e10b1c3493a34e5a4502a`のファイルを使ってください。サイズが異なるファイルは破棄して再ダウンロードします。オフラインでは、ファイルが欠けているか一致しないと起動できません。[Composeのマウント手順](/wiki/ja/installation/docker-compose/#ローカルモデルをオフラインで使う)を参照してください。
 
 `YORISHIRO_LOCAL_MODEL`の既定値は対応するローカルモデルの`multilingual-e5-base`です。YAML設定の`settings.embedding.local_max_sequence_length`の既定値は`512`で、`16`〜`512`を指定できます。入力長を制限する必要がなければ変更は不要です。
 
@@ -264,6 +264,16 @@ settings:
 
 再インデックスが完了するまで検索は使えません。[検索が503になる](/wiki/ja/operations/queue-start-objectives/#検索が503になる)を参照してください。インポート後やプロバイダーの障害後に埋め込みが不足する場合は、原因を直してから`yorishiro task resync_embeddings workspace_id:<uuid>`を実行してください。
 
+#### タスクを実行する
+
+パッケージでは、サービスのユーザーで、ユニットと同じ設定を指定してタスクを実行します。systemdのoverrideで設定した環境変数があれば追加してください。
+
+```sh
+sudo -u yorishiro env LOCO_ENV=production LOCO_CONFIG_FOLDER=/etc/yorishiro yorishiro task <task> <args>
+```
+
+Composeでは`docker compose exec app yorishiro task <task> <args>`を使います。
+
 ### 検索までの待ち時間
 
 `semantic`モードでは、時間内に検索文の埋め込みを作れない場合はエラーになります。
@@ -296,6 +306,8 @@ PostgreSQLでは埋め込みが2,000件に達すると、スケジューラー�
 スケジューラーは`embedding_index_maintenance`タスクを実行し、PostgreSQLでワークスペースごとの検索用索引を作成・削除します。SQLiteでは何もしません。詳しくは[PostgreSQLでの検索の速さ](/wiki/ja/configuration/#postgresqlでの検索の速さ)を参照してください。
 
 スケジューラーは`reindex_scheduler`（実行時期になった再インデックスの開始）、`recover_worker_dispatches`（中断したディスパッチの回復）、`purge_audit_events`、`purge_expired_sessions`（10分ごと）、`purge_query_embeddings`、`purge_oauth_clients`、`purge_queue_lifecycles`も実行します。各スケジュールは[productionの設定](/wiki/ja/configuration/#製品の設定ファイル)を参照してください。
+
+また、`delete_due_tenants`を1時間ごとに実行し、削除予約から7日を過ぎたテナントを完全に削除します。
 
 `recover_worker_dispatches`は索引のメンテナンスを実行しません。このタスクを名前で指定したスケジュールには、`embedding_index_maintenance`のジョブが別に必要です。
 
@@ -370,7 +382,7 @@ productionでは`YORISHIRO_LICENSE_KEY`を指定するか、設定ファイル�
 
 公開するリダイレクトURIを`/auth/oauth/callback`で終わる値として明示し、プロバイダーにも同じURIを登録してください。ローカルのループバックで試す場合を除きHTTPSを使います。既定のリダイレクト先はローカルの試用向けで、待受設定に従います。`HOST`では設定できません。
 
-Webクライアントは`GET /auth/oauth/status`で`enabled: true`を確認し、ブラウザーで`/auth/oauth/authorize`を開きます。成功時、コールバックは`/#access_key=...`へリダイレクトします。クライアントは一時キーをフラグメントから読み取り、URLから取り除いてBearerトークンとして使います。プロバイダーが失敗を返した場合は`/#/login?error=oauth_failed`へ遷移します。
+Webクライアントは`GET /auth/oauth/status`で`enabled: true`を確認し、ブラウザーで`/auth/oauth/authorize`を開きます。成功時、コールバックは`/#access_key=...`へリダイレクトします。クライアントは一時キーをフラグメントから読み取り、URLから取り除いてBearerトークンとして使います。プロバイダーが失敗を返した場合は`/#/login?error=oauth_failed`へ遷移します。ログインできない場合は[サインインできない](/wiki/ja/operations/queue-start-objectives/#サインインできない)を参照してください。
 
 ### ワークスペースごとの埋め込みプロバイダー
 
@@ -449,20 +461,19 @@ CommunityとライセンスのないEnterpriseは1テナントです。有効な
 
 | productionの環境変数 | 既定値  | 意味                                                                                                                          |
 | -------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `DB_CONNECT_TIMEOUT` | `5000`  | 接続を開くまでの待ち時間（ミリ秒）                                                                                            |
-| `DB_ACQUIRE_TIMEOUT` | `5000`  | プールの空き接続を待つ時間（ミリ秒）                                                                                          |
+| `DB_CONNECT_TIMEOUT` | `5000`  | プールから接続を取得するまでの待ち時間（ミリ秒）。新しい接続を開く時間も含みます                                              |
 | `DB_IDLE_TIMEOUT`    | `60000` | アイドル接続を閉じるまでの時間（ミリ秒）                                                                                      |
 | `DB_MIN_CONNECTIONS` | `1`     | プールごとに保持する接続数                                                                                                    |
 | `DB_AUTO_MIGRATE`    | `true`  | 起動時にデータベースのマイグレーションを適用。複数のインスタンスを動かす場合や、マイグレーションを別の手順で行う場合は`false` |
 | `DB_LOGGING`         | `false` | SQL文をログに出力                                                                                                             |
 
-PostgreSQLでは1プロセスが2つのプール（identityとtenant）を開き、それぞれ最大`DB_MAX_CONNECTIONS`まで使うため、データベースの接続数の上限に余裕を持たせてください。SQLiteの書き込み競合は`503`で返ります。負荷ガードが解除するのは自身が有効にしたメンテナンスだけで、運用者が設定したメンテナンスのロックは残ります。
+PostgreSQLでは1プロセスがデータベースのプールを2つ（identityとtenant）開き、それぞれ最大`DB_MAX_CONNECTIONS`まで使います。PostgreSQLのキューを使う場合は、最大`QUEUE_MAX_CONNECTIONS`（既定`4`）のプールも加わります。データベースの接続数の上限には、すべてを見込んでください。SQLiteの書き込み競合は`503`で返ります。負荷ガードが解除するのは自身が有効にしたメンテナンスだけで、運用者が設定したメンテナンスのロックは残ります。
 
 ## ログ
 
 productionのログはJSONです。通常は`LOG_LEVEL=info`を使い、調査中だけ`debug`にして、終わったら戻してください。`RUST_LOG`を設定するとそちらが優先されます。確認コマンドは[トラブルシューティング](/wiki/ja/operations/queue-start-objectives/)に掲載しています。ログや設定を共有する前に認証情報を取り除いてください。
 
-ログは標準出力にだけ出力されます。`logger.file_appender`を設定した設定ファイルは起動時に拒否されます。ログの時刻はUTCです。
+ログは既定で標準出力に出力されます。`logger.file_appender`を有効にする場合は、`dir`にサービスのユーザーが書き込めるディレクトリを指定し、ファイルは自分で管理してください。ログの時刻はUTCです。
 
 ## タイムゾーン
 
@@ -472,7 +483,7 @@ productionの環境変数に`YORISHIRO_TIMEZONE=Asia/Tokyo`を設定するか、
 
 ## 上限とタイムアウト
 
-次の値は任意で、YAML設定の`settings`の下に指定します。productionの環境変数はありません。どれも0より大きい値が必要で、不正な値があると起動しません。
+次の値は任意で、YAML設定の`settings`の下に指定します。productionの環境変数はありません。0より大きい値を指定してください。`http_timeouts`の値が0の場合は起動しません。
 
 | 設定                                                 | 既定値 | 用途                                                                |
 | ---------------------------------------------------- | ------ | ------------------------------------------------------------------- |
@@ -482,6 +493,7 @@ productionの環境変数に`YORISHIRO_TIMEZONE=Asia/Tokyo`を設定するか、
 | `settings.http_timeouts.model_fetch_connect_seconds` | `30`   | ローカルモデルのファイルを配布するホストへの接続                    |
 | `settings.http_timeouts.model_fetch_read_seconds`    | `60`   | そのホストからのモデルファイルの読み取り                            |
 | `settings.http_timeouts.oauth_discovery_seconds`     | `10`   | OAuth/OIDCのdiscoveryまたはトークンの1回の呼び出し                  |
+| `settings.http_timeouts.provider_check_seconds`      | `10`   | ワークスペースの埋め込みプロバイダーを保存するときの確認リクエスト  |
 
 ## 製品の設定ファイル
 

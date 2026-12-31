@@ -55,7 +55,8 @@ To change settings in YAML, mount a `production.yaml` containing only those sett
 ```sh
 docker logs --tail 100 yorishiro-worker
 docker logs --tail 100 yorishiro-jobs
-docker stop yorishiro yorishiro-worker yorishiro-jobs yorishiro-scheduler
+docker stop -t 330 yorishiro-worker yorishiro-jobs
+docker stop yorishiro yorishiro-scheduler
 ```
 
 For search failures or jobs that do not finish, see [Troubleshooting](/wiki/operations/queue-start-objectives/).

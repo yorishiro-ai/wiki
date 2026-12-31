@@ -55,7 +55,8 @@ YAMLで設定を変える場合は、変更する項目だけを書いた`produc
 ```sh
 docker logs --tail 100 yorishiro-worker
 docker logs --tail 100 yorishiro-jobs
-docker stop yorishiro yorishiro-worker yorishiro-jobs yorishiro-scheduler
+docker stop -t 330 yorishiro-worker yorishiro-jobs
+docker stop yorishiro yorishiro-scheduler
 ```
 
 検索に失敗する場合や処理が終わらない場合は[トラブルシューティング](/wiki/ja/operations/queue-start-objectives/)を参照してください。

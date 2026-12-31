@@ -9,11 +9,11 @@ First [connect your assistant](/wiki/guides/connect/). The following are request
 
 ## Choose a place for your information
 
-A workspace is the collection your API key gives you access to. A schema defines what you store there: for example notes with a title, body, and tags. A saved item is called an entity. Relations connect items.
+A workspace is a separate collection of information. Your key's permissions decide which workspaces you can use. A schema defines what you store there: for example notes with a title, body, and tags. A saved item is called an entity. Relations connect items.
 
 Ask your assistant:
 
-> Confirm the workspace and use its UUID throughout this walkthrough. Check its active schema. If there is none, verify the official publisher and definition of the general-notes template. Ask me if the match is ambiguous or before creating a schema.
+> Confirm the workspace and use its UUID throughout this walkthrough. Check its active schema. If there is none, verify the official publisher (`tenant_id`) and definition of the general-notes template. Ask me if the match is ambiguous or before creating a schema.
 
 To choose a template by its UUID, and to add or archive schema versions, see [Built-in templates](/wiki/guides/templates/).
 
@@ -57,12 +57,13 @@ The `general-notes` template includes `references`. The assistant can use `creat
 
 `provenance` says how far a record can be relied on. Ask your assistant to set it when saving or updating.
 
-| Field           | Meaning                                                                                       |
-| --------------- | --------------------------------------------------------------------------------------------- |
-| `authority`     | `unverified` (default), `inferred`, or `agreed`                                               |
-| `permitted_use` | `open_only` (default) to read it, or `apply` to act on it                                     |
-| `reason`        | Why the record holds that authority                                                           |
-| `checks`        | Who compared it (`by`), with what (`compared_with`), when (`at`), how much (`scope`), `quote` |
+| Field           | Meaning                                                                                                        |
+| --------------- | -------------------------------------------------------------------------------------------------------------- |
+| `origin_kind`   | Required: `researched`, `decided`, or `absent`                                                                 |
+| `authority`     | `unverified` (default), `inferred`, or `agreed`                                                                |
+| `permitted_use` | `open_only` (default) to read it, or `apply` to act on it                                                      |
+| `reason`        | Why the record holds that authority                                                                            |
+| `checks`        | Who compared it (`by`), with what (`compared_with`), when (`at`), how much (`scope`); only `quote` is optional |
 
 Raising `authority` or `permitted_use` on an update takes a new check, and so does saving a new record with `apply`. A `quote` must be text the record's data holds. Reads add `precedent`, true only for `agreed`, and `lapsed_quotes`, the quoted sentences missing from the data.
 
@@ -90,9 +91,9 @@ To count situations where no record was at hand as well, call `record_scene_arri
 
 ## Fill missing fields after a schema change
 
-After a schema change, items saved against an earlier version can lack fields the active version declares. Ask your assistant to use `get_entity_drift` for an item; it reports which fields are missing and whether each is required. The assistant decides values from the item's own content and shows them to you before saving. Use `patch_entity` to write only those fields, with [`expected_updated_at`](#update-and-connect-items) so that a concurrent edit is not overwritten.
+After a schema change, existing items stay on their earlier version, and `patch_entity` and `update_entity` validate against that version, so they reject newly added fields. First run `fill_entity_defaults` (needs the application-job worker; see [Workers and queues](/wiki/configuration/#workers-and-queues)). It moves items to the active version and fills missing required fields with the schema default, or an empty value such as `""`, `0`, or `false`. Items the active version would still reject are skipped. Then ask your assistant to replace those placeholders, show you the values, and save them with `patch_entity` and [`expected_updated_at`](#update-and-connect-items). `get_entity_drift` no longer lists a field once it has been filled, so note which fields were added.
 
-MCP clients that support prompts can offer `fill_missing_fields`, which carries these instructions. Schema-change jobs such as `fill_entity_defaults` need the application-job worker running; see [Workers and queues](/wiki/configuration/#workers-and-queues).
+Do not use the MCP prompt `fill_missing_fields` for this: it looks only for items on an earlier version, where newly added fields are rejected.
 
 ## Keep earlier versions
 
@@ -108,7 +109,7 @@ A workspace keeps entity history only after versioning is turned on. Ask:
 
 > Restore version 2 of that note.
 
-`restore_entity_version` validates the stored state against the workspace's active schema and writes it back as the newest state, so the restore itself can be undone while versioning is enabled. Ask before restoring or deleting a version, because both change stored information. `delete_entity_version` removes one archived version; the current state of a live entity cannot be deleted this way.
+`restore_entity_version` validates the stored state against the schema version it was saved with and writes it back as the newest state, on that schema version, so the item can be behind the active schema afterwards. Restoring a deleted entity does not restore its relations. The restore itself can be undone while versioning is enabled. Ask before restoring or deleting a version, because both change stored information. `delete_entity_version` removes one archived version; the current state of a live entity cannot be deleted this way.
 
 With versioning enabled, deleting an entity leaves a delete marker: `get_entity`, `list_entities`, and search hide it, but its versions stay readable. Removing the last version of a delete marker removes the entity itself. Export and import copy current content only, not the version history.
 
