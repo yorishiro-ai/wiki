@@ -28,7 +28,7 @@ Keep the returned JSON Lines content unchanged for import; it contains one recor
 
 Both REST and MCP exports are limited to 8 MiB and 10,000 total records, including schemas and relations. Exceeding either limit returns REST `422` or an MCP tool error, without a partial document. If your workspace exceeds these limits, ask the server operator to help plan the move. Paginated lists can help inspect the content, but they are not an import-ready export: schema lists omit full definitions, and moving relations also requires preserving connections between the destination items.
 
-The file contains schemas in version order, followed by entities and then relations. Changes made during export can leave the content inconsistent; the file does not capture one fixed point in time.
+The file contains schemas in version order, followed by entities and then relations. Export and import are authorized once for the whole job, so a deny on individual entities or schemas does not apply to them. Changes made during export can leave the content inconsistent; the file does not capture one fixed point in time.
 
 The REST examples also accept [HTTP Basic](/wiki/guides/authentication/#http-basic) with a long-term key.
 
@@ -53,7 +53,7 @@ curl --fail-with-body http://localhost:5150/api/import-jobs/<import-job-id> \
   -H 'Authorization: Bearer <destination-access-key>'
 ```
 
-Wait for `completed`. If it reports `failed`, inspect the error and logs before retrying. The worker imports the records together; a record error rolls the import back. A validation failure names the line and the fields it concerns.
+Wait for `completed`. If it reports `failed`, inspect the error and logs before retrying. The worker imports the records together; a record error rolls the import back. A validation failure names the line and the fields it concerns. Who verified a relation, and when, is not imported.
 
 ## Import through your assistant
 

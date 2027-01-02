@@ -307,7 +307,7 @@ The scheduler runs the `embedding_index_maintenance` task, which creates and rem
 
 The scheduler also runs `reindex_scheduler` (starts due reindexes), `recover_worker_dispatches` (recovers interrupted dispatches), `purge_audit_events`, `purge_expired_sessions` (every 10 minutes), and `purge_query_embeddings`, `purge_oauth_clients`, and `purge_queue_lifecycles`. See the [production configuration](/wiki/configuration/#production-configuration-file) for each schedule.
 
-It also runs `delete_due_tenants` hourly, which permanently deletes tenants whose seven-day deletion period has passed.
+It also runs `delete_due_tenants` hourly, which permanently deletes tenants whose scheduled deletion date has passed. Only earlier releases scheduled deletions.
 
 `recover_worker_dispatches` does not run index maintenance. A schedule that runs it by name needs its own `embedding_index_maintenance` job.
 
@@ -384,9 +384,11 @@ Set an explicit public redirect URI ending in `/auth/oauth/callback`, and regist
 
 To show a sign-in option, the web client checks `GET /auth/oauth/status` for `enabled: true`. Start the browser flow at `/auth/oauth/authorize`. On success, the callback redirects to `/#access_key=...`. The web client reads the temporary key from the fragment, removes it from the URL, and uses it as a Bearer token. A provider-declared failure redirects to `/#/login?error=oauth_failed`. For sign-in problems, see [Sign-in problems](/wiki/operations/queue-start-objectives/#sign-in-problems).
 
+An SSO account is tied to the issuer URL. An account saved by an earlier release has no issuer; it is linked to the configured one at its next sign-in if the provider sends the same verified email. Changing `YORISHIRO_OAUTH_ISSUER_URL` later leaves existing SSO accounts unmatched.
+
 ### Per-workspace embedding provider
 
-Use `PUT /api/workspace/embedding-provider` to give a workspace its own service. Supply `base_url`, `model`, `api_key`, and the model's `dimensions`; use `send_dimensions_param` only if the provider expects it. Reading the settings does not return the API key. `get_workspace` reports the model and dimensions in effect, including the deployment default before the workspace stores its first embedding. A workspace provider `base_url` may reach public addresses only; to use a model server on a private network, list that network in `YORISHIRO_PROVIDER_ALLOWED_NETWORKS` (see [Configuration](/wiki/configuration/#request-handling)).
+Use `PUT /api/workspace/embedding-provider` to give a workspace its own service. Supply `base_url`, `model`, `api_key`, and the model's `dimensions`; use `send_dimensions_param` only if the provider expects it. Reading the settings does not return the API key. `get_workspace` reports the model and dimensions in effect, including the deployment default before the workspace stores its first embedding. A workspace provider `base_url` may reach public addresses only; to use a model server on a private network, list that network in `YORISHIRO_PROVIDER_ALLOWED_NETWORKS` (see [Configuration](/wiki/configuration/#request-handling)). These requests do not go through an HTTP proxy set in the environment.
 
 Changing the model requires rebuilding search data. Follow [Embedding](/wiki/configuration/#change-the-embedding-model) and keep the embedding worker running.
 
@@ -422,7 +424,9 @@ For Stripe integration, configure `YORISHIRO_STRIPE_WEBHOOK_SECRET`, `YORISHIRO_
 
 ## Tenants
 
-Community and unlicensed Enterprise allow one tenant. With a valid Enterprise licence, `YORISHIRO_MAX_TENANTS` sets a higher limit; `0` means unlimited and disables first-run setup. Negative values are invalid. SQLite always allows only one tenant.
+Community and unlicensed Enterprise allow one tenant. `YORISHIRO_MAX_TENANTS` sets a higher limit only on Enterprise with a valid licence and PostgreSQL; SQLite always allows one tenant. `0` means unlimited and disables first-run setup. Negative values are invalid.
+
+Raising the limit opens registration: anyone who can reach the server can create a tenant with `POST /auth/signup`. Restrict access first if that is not what you want. The limit only applies when a tenant is created, so lowering it does not remove existing tenants.
 
 ## Sign-in limits
 
@@ -450,7 +454,7 @@ By default, `YORISHIRO_CLIENT_IP_SOURCE=ConnectInfo` uses the direct peer addres
 | `YORISHIRO_MCP_SESSION_IDLE`          | `300`     | Seconds before an idle MCP session ends                                                                   |
 | `YORISHIRO_PROVIDER_ALLOWED_NETWORKS` | `[]`      | Extra networks a workspace provider URL may reach, as a JSON array                                        |
 | `YORISHIRO_HTTP_ALLOWED_NETWORKS`     | `[]`      | Client networks allowed to reach REST, MCP, and the API docs, as a JSON array. Empty allows all           |
-| `YORISHIRO_AUDIT_RETENTION_DAYS`      | `365`     | Days the audit trail is kept before the scheduler purges it                                               |
+| `YORISHIRO_AUDIT_RETENTION_DAYS`      | `365`     | Days the audit trail is kept before the scheduler purges it; at least `1`                                 |
 | `YORISHIRO_DB_LOAD_GUARD_THRESHOLD`   | `0`       | PostgreSQL connection count that, when sustained, turns on read-only maintenance; `0` turns the guard off |
 
 The server sets security headers (`Strict-Transport-Security`, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`) on responses.

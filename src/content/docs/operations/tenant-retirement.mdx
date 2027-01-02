@@ -19,15 +19,17 @@ Use `get_tenant_retirement_inventory` for a read-only summary of counts and rete
 
 ## Disable and retain data
 
-Disabling requires `tenant:DisableTenant`. Check the name and UUID with `get_caller_identity`, save what you need, then request `disable_tenant`. Supply the target tenant UUID as `confirmed_tenant_id`. With the API, send the same value to `POST /api/tenants/current/disable`.
+Only the tenant root can disable a tenant. Check the name and UUID with `get_caller_identity`, save what you need, then request `disable_tenant`. Supply the target tenant UUID as `confirmed_tenant_id`. With the API, send the same value to `POST /api/tenants/current/disable`.
 
-Disablement revokes every tenant key, including the one used for the request, so clients lose access. Pending work is cancelled, but data and occupied capacity remain. This is not a way to free space under a plan quota or manual cap; to change a limit, see [Enterprise configuration](/wiki/configuration/#plan-policy-and-job-limits).
+Disablement revokes every tenant key, including the one used for the request, so clients lose access. Pending work is cancelled and workspace embedding provider keys are deleted, but other data and occupied capacity remain. This is not a way to free space under a plan quota or manual cap; to change a limit, see [Enterprise configuration](/wiki/configuration/#plan-policy-and-job-limits).
 
 Already-authenticated requests may finish. Not every external call already in progress can be stopped.
 
+A server operator can re-enable the tenant with the `enable_tenant` task. Revoked keys, cancelled work, and deleted provider keys do not come back.
+
 ## Operator-only permanent cleanup
 
-Resolve external schema forks before permanent deletion. They can block immediate cleanup or a scheduled cleanup after root account deletion.
+Resolve external schema forks before permanent deletion; they block it.
 
 Permanent deletion cannot be undone. Save what you need and give the server operator the target UUID. Ordinary REST/MCP keys cannot perform it. Normal workspace deletion also protects the last workspace.
 
@@ -39,14 +41,15 @@ See [how to run tasks](/wiki/configuration/#run-operator-tasks) on packages or C
 | --------------------------- | ----------------------------------------------------------------------------------------------- |
 | `inspect_tenant_retirement` | Use `tenant_id` to inspect retained data and consequences                                       |
 | `disable_tenant`            | Match `confirmed_tenant_id` to `tenant_id`; data is retained                                    |
+| `enable_tenant`             | Match `confirmed_tenant_id` to `tenant_id`; re-enables a disabled tenant                        |
 | `delete_tenant`             | Disable first, then match `confirmed_tenant_id` to `tenant_id`; permanently deletes tenant data |
 
-Actual cleanup releases the occupied tenant capacity. It removes API-key history too, but preserves shared user accounts and secret-free retirement records.
+Actual cleanup releases the occupied tenant capacity. It deletes the root account, the tenant's users, and API-key history, and keeps secret-free retirement records.
 
 To remove only a workspace, use `preview_delete_workspace` to check the affected counts and whether deletion is allowed.
 
 ## Delete an account
 
-Leaving a tenant and deleting an account are different. Removing membership revokes the person's attributed tenant keys; a tenant user's account is deleted with its membership. Tenant administrators cannot delete the root user's account, which may belong to other tenants.
+Removing a tenant user revokes their keys and deletes their account. The root account cannot be deleted on its own: delete the tenant, which also deletes the root account. `inspect_tenant_retirement` shows the root's user ID and email.
 
-Ask the server operator to delete a root account. The operator checks the target UUID, then uses `delete_user` with the same UUID in `user_id` and `confirmed_user_id`. Deleting the root account of an active tenant schedules that tenant for deletion after seven days, and the scheduler's `delete_due_tenants` task then deletes it. If the tenant is already disabled, it is deleted immediately. Root accounts that belong to no other tenant are retained when their tenant is deleted.
+For an account that belongs to no tenant, the server operator can run `delete_user` with the same UUID in `user_id` and `confirmed_user_id`.

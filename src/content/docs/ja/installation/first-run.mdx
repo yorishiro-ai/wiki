@@ -35,13 +35,13 @@ curl -X POST http://localhost:5150/setup \
   -d '{"email":"you@example.com","password":"choose-a-password","resource_tags":{"Name":"You"}}'
 ```
 
-返された`access_key`と`tenant_id`を保存してください。`access_key`は一度だけ表示されます。セットアップではテナントとrootユーザーが作られます。以降の管理作業にはこのrootの一時キーを使います。
+返された`access_key`と`tenant_id`を保存してください。`access_key`は一度だけ表示されます。セットアップではテナントとrootユーザーが作られます。これは初回セットアップ専用のrootの一時キーで、日常の利用には使いません。以下の手順でIAMユーザーを作り、アシスタントにはそのユーザーの長期キーを設定してください。
 
 既存テナントがあるためセットアップできない場合は、管理者にアクセスを依頼してください。ライセンスを適用したPostgreSQL環境で、テナント数が`YORISHIRO_MAX_TENANTS`の上限未満（`0`は無制限）の場合は、同じ項目を`POST /auth/signup`に送って登録し、メールアドレスとパスワードを`POST /auth/root/login`に送ってrootの一時キーを取得します。
 
 ## 3. ワークスペースを作成する
 
-保存したキーで、情報の保存先を作成します。必要に応じて名前を変えてください。
+保存したキーで、情報の保存先を作成します。必要に応じて名前を変えてください。この名前は固定で、英数字と`+=,.@_-`が使えます。自由な表示名を付けるには`"resource_tags":{"Name":"メモ"}`を追加します。
 
 ```sh
 curl --fail-with-body -X POST http://localhost:5150/api/workspaces \
