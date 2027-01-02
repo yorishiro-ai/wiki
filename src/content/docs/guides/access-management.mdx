@@ -35,7 +35,7 @@ curl --fail-with-body -X PUT http://localhost:5150/api/users/<user-id>/login-pro
 A root user that has no password yet leaves out `current_password`. If you forgot the password, or cannot sign in because the root user was created through SSO in an earlier release and has none, ask the server operator to [run](/wiki/configuration/#run-operator-tasks) `reset_root_password` with your user ID in both `user_id` and `confirmed_user_id`. The task reads the new password from piped standard input. With Compose, add `-T` so that `exec` accepts the pipe. In Bash:
 
 ```sh
-read -rs NEW_PASSWORD
+IFS= read -rs NEW_PASSWORD
 printf '%s' "$NEW_PASSWORD" | docker compose exec -T app yorishiro task reset_root_password user_id:<user-id> confirmed_user_id:<user-id>
 unset NEW_PASSWORD
 ```

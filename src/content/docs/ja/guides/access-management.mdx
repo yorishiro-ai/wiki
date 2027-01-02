@@ -35,7 +35,7 @@ curl --fail-with-body -X PUT http://localhost:5150/api/users/<user-id>/login-pro
 まだパスワードがないrootユーザーは`current_password`を省略します。パスワードを忘れた場合や、以前のリリースでSSOにより作成されたrootにパスワードがなくサインインできない場合は、サーバー運用者に`reset_root_password`タスクの[実行](/wiki/ja/configuration/#タスクを実行する)を依頼し、`user_id`と`confirmed_user_id`の両方に自分のユーザーIDを指定してもらいます。新しいパスワードはパイプした標準入力から読み取ります。Composeではパイプを受け取れるように`-T`を付けます。Bashでは次のようにします。
 
 ```sh
-read -rs NEW_PASSWORD
+IFS= read -rs NEW_PASSWORD
 printf '%s' "$NEW_PASSWORD" | docker compose exec -T app yorishiro task reset_root_password user_id:<user-id> confirmed_user_id:<user-id>
 unset NEW_PASSWORD
 ```
