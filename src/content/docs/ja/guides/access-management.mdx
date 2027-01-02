@@ -32,7 +32,7 @@ curl --fail-with-body -X PUT http://localhost:5150/api/users/<user-id>/login-pro
   -d '{"current_password":"<current-password>","password":"<new-password>"}'
 ```
 
-外部サインインで作られたrootのように、まだパスワードがない場合は`current_password`を省略します。パスワードを忘れた場合は、サーバー運用者に`reset_root_password`タスクの[実行](/wiki/ja/configuration/#タスクを実行する)を依頼し、`user_id`と`confirmed_user_id`の両方に自分のユーザーIDを指定してもらいます。新しいパスワードはパイプした標準入力から読み取ります。
+外部サインインで作られたrootのように、まだパスワードがない場合は`current_password`を省略します。パスワードを忘れた場合は、サーバー運用者に`reset_root_password`タスクの[実行](/wiki/ja/configuration/#タスクを実行する)を依頼し、`user_id`と`confirmed_user_id`の両方に自分のユーザーIDを指定してもらいます。新しいパスワードはパイプした標準入力から読み取ります。Composeではパイプを受け取れるように`-T`を付けます: `docker compose exec -T app yorishiro task reset_root_password user_id:<user-id> confirmed_user_id:<user-id>`
 
 ## ユーザーを追加する
 
