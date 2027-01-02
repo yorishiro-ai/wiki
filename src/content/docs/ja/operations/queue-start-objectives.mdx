@@ -101,5 +101,5 @@ sudo systemctl start yorishiro-worker
 [シングルサインオン](/wiki/ja/guides/access-management/#シングルサインオン)が失敗する場合は、次を確認してください。
 
 - `404`: テナントに認証プロバイダーが設定されていない、サーバーに`YORISHIRO_CREDENTIAL_SECRET_KEY`がない、またはライセンスが有効でありません。
-- `401`: クレームに一致するIAMユーザーがテナントにいない、`email`クレームが未確認、`issuer_url`がプロバイダーの`issuer`と異なる、トークン交換が拒否された、サインインに時間がかかりすぎた、または別のブラウザーで完了した、のいずれかです。`/auth/oauth/authorize`からやり直し、サーバーのログを確認してください。
+- `401`: クレームに一致するIAMユーザーがテナントにいない、`email`クレームが未確認、`issuer_url`がプロバイダーの`issuer`と異なる、トークン交換が拒否された、サインインに時間がかかりすぎた、または別のブラウザーで完了した、のいずれかです。`/auth/oauth/authorize?tenant_id=<tenant-id>`からやり直し、サーバーのログを確認してください。
 - プロバイダーがプライベートネットワークにある場合は、そのネットワークを`YORISHIRO_PROVIDER_ALLOWED_NETWORKS`に指定してください。
