@@ -19,17 +19,80 @@ sidebar:
 
 テナント数が上限に達すると、新規登録は`409`になります。Community EditionとSQLiteではテナントは1つです。[初回起動](/wiki/ja/installation/first-run/)を参照してください。
 
+rootユーザーはテナント内のすべての操作ができます。セットアップと管理に使い、日常の作業にはIAMユーザーを使ってください。rootユーザーの更新、rootのパスワード変更、[テナントの無効化](/wiki/ja/operations/tenant-retirement/)は、rootユーザーだけが実行できます。
+
+## rootのパスワードを変更する
+
+rootユーザーでサインインし、現在のパスワードと新しいパスワード（12文字以上）を送ります。`access_key`と`user_id`はサインインのレスポンスに含まれます。
+
+```sh
+curl --fail-with-body -X PUT http://localhost:5150/api/users/<user-id>/login-profile \
+  -H 'Authorization: Bearer <root-access-key>' \
+  -H 'Content-Type: application/json' \
+  -d '{"current_password":"<current-password>","password":"<new-password>"}'
+```
+
+まだパスワードがないrootユーザーは`current_password`を省略します。パスワードを忘れた場合や、以前のリリースでSSOにより作成されたrootにパスワードがなくサインインできない場合は、サーバー運用者に`reset_root_password`タスクの[実行](/wiki/ja/configuration/#タスクを実行する)を依頼し、`user_id`と`confirmed_user_id`の両方に自分のユーザーIDを指定してもらいます。新しいパスワードはパイプした標準入力から読み取ります。Composeではパイプを受け取れるように`-T`を付けます。Bashでは次のようにします。
+
+```sh
+IFS= read -rs NEW_PASSWORD
+printf '%s' "$NEW_PASSWORD" | docker compose exec -T app yorishiro task reset_root_password user_id:<user-id> confirmed_user_id:<user-id>
+unset NEW_PASSWORD
+```
+
 ## ユーザーを追加する
 
 `create_user`でテナント内のユーザー名とパスワードを登録します。新しいユーザーに操作を許可するには、ポリシーを直接付けるか、ポリシーを付けたグループに追加してください。複数人に同じ権限を付ける場合は、`create_group`でグループを作り、`attach_group_policy`でポリシーを付け、`add_user_to_group`でユーザーを追加します。グループ名は作成後に変更できません。名前を変える場合は、新しいグループを作り、メンバーとポリシーを移してください。
 
 管理ポリシーには、すべての操作を許可する`AdministratorAccess`、IAMとテナント管理以外を許可する`PowerUserAccess`、一覧と読み取りを許可する`ReadOnlyAccess`があります。操作と対象に一致する明示的な拒否は許可より優先します。変更前に`simulate_principal_policy`で対象ユーザーの許可を確認できます。
 
+IAMポリシーの作成や付与を許可することは、管理者権限を与えるのと同じです。同じ注意を払って許可してください。
+
+## シングルサインオン
+
+Enterpriseでは、テナントごとに1つのOpenID Connectプロバイダーを設定し、IAMユーザーがそれを使ってサインインできます。先にサーバー運用者が[サーバー側の設定](/wiki/ja/configuration/#oauth2とoidcのログイン)を済ませます。
+
+1. 認証プロバイダーにYorishiroを登録し、テナントごとのリダイレクトURIを指定します。サーバーのコールバックURLの後ろにテナントIDを付けた値（`.../auth/oauth/callback/<tenant-id>`）です。`tenant_id`はサインインの応答と`get_caller_identity`で確認できます。
+2. プロバイダーが送る値と同じユーザー名の[ユーザーを追加](#ユーザーを追加する)します。SSOはテナントもユーザーも作成しません。
+3. `update_identity_provider`か次のリクエストでプロバイダーを保存します。
+
+```sh
+curl --fail-with-body -X PUT http://localhost:5150/api/tenants/current/identity-provider \
+  -H 'Authorization: Bearer <access-key>' \
+  -H 'Content-Type: application/json' \
+  -d '{"issuer_url":"<issuer-url>","client_id":"<client-id>","client_secret":"<client-secret>","username_claim":"email"}'
+```
+
+`issuer_url`は、プロバイダーのdiscoveryドキュメントの`issuer`と末尾のスラッシュまで完全に一致させます。`username_claim`は、IAMユーザー名と大文字小文字を区別せずに照合するIDトークンのクレーム名です。既定は`email`で、この場合はプロバイダーが`email_verified: true`を返す必要があります。ほかのクレームを使う場合は、利用者が自分で変更できないものを選んでください。ユーザー名に使えるのは、ASCIIの英数字と`+ = , . @ _ -`で64文字までです。プロバイダーには、PKCEを使う認可コードフロー、トークンリクエストの本文でのクライアントシークレットの受け取り、RS256で署名したIDトークンが必要です。
+
+設定の確認は`get_identity_provider`（同じパスへの`GET`）で、シークレットは返りません。削除は`delete_identity_provider`（`DELETE`）です。削除すると新しいサインインはできなくなりますが、発行済みのキーは引き続き使えます。各操作には`iam:GetIdentityProvider`、`iam:UpdateIdentityProvider`、`iam:DeleteIdentityProvider`が必要です。
+
+サインインするには、ブラウザーで`/auth/oauth/authorize?tenant_id=<tenant-id>`を開きます。コールバックは一時キーを付けて`/#access_key=...`へリダイレクトします。キーの有効期間は[テナントユーザーのサインイン](/wiki/ja/guides/api-keys/#有効期間)と同じです。Webクライアントはキーをフラグメントから読み取り、URLから取り除いてBearerトークンとして送ります。プロバイダーがエラーを返した場合は`/#/login?error=oauth_failed`へ移動します。rootユーザーはSSOを使えません。
+
 ## ポリシーの対象を1つのワークスペースに絞る
 
 カスタムポリシーの`Resource`には、ワークスペースのUUIDを使ったYRNか、`yrn:workspace:<tenant-id>:name/<workspace-name>`を指定します。
 名前で指定する場合は、`get_workspace`が返す固定の`name`を使います。テナント内では大文字小文字を区別せず一意で、表示用の`Name`タグを変更しても変わりません。
 ポリシーのバージョンを保存すると、名前付きYRNはワークスペースのUUIDを使ったYRNに置き換わります。ワークスペースを削除して同じ名前で作り直しても、保存済みのバージョンは元のUUIDを指したままです。作り直したワークスペースへのアクセスを許可するには、新しいポリシーのバージョンを保存します。
+
+## ワークスペースのリソースポリシー
+
+ワークスペースには専用のポリシーを設定でき、IAMポリシーに加えて、そのワークスペースへのアクセスを許可または拒否できます。設定は`put_workspace_policy`、確認は`get_workspace_policy`、削除は`delete_workspace_policy`を使います。RESTでは次のとおりです。
+
+```sh
+curl --fail-with-body -X PUT http://localhost:5150/api/workspaces/<workspace-id>/policy \
+  -H 'Authorization: Bearer <access-key>' \
+  -H 'Content-Type: application/json' \
+  -d '{"document":{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":"yrn:iam:<tenant-id>:user/<user-name>","Action":["workspace:GetWorkspace","entity:ListEntities","entity:SearchEntities"],"Resource":"*"}]}}'
+```
+
+- `Principal`は必須です。このテナントにサインインする全員なら`*`、特定のユーザーなら`yrn:iam:<tenant-id>:user/<user-name>`を指定します。IAMロールに一致するのは`*`だけです。
+- `Resource`は`*`か、このワークスペースのUUIDを使ったYRNです。指定できる操作はワークスペースを対象とするものだけで、`Condition`は使えません。
+- 明示的な拒否は、`AdministratorAccess`を含むどの許可よりも優先します。rootユーザーには適用されません。
+- 保存される文書ではユーザーをID（`yrn:iam:<tenant-id>:user-id/<user-id>`）で指すため、削除したユーザーと同じ名前の新しいユーザーにはアクセスが引き継がれません。
+- ワークスペースの一覧には、引き続きIAMポリシーの`workspace:ListWorkspaces`が必要です。
+
+ポリシーの確認には`workspace:GetWorkspacePolicy`、変更には`workspace:PutWorkspacePolicy`または`workspace:DeleteWorkspacePolicy`が必要です。`simulate_principal_policy`の結果では`workspace resource policy`と表示されます。
 
 <span id="iamロールで連携する"></span>
 
@@ -44,3 +107,7 @@ sidebar:
 - `delete_user`はテナントユーザーを削除し、そのユーザーのキーを失効させます。テナント内の操作ではrootユーザーを削除できません。
 - サーバー全体の管理とテナントの完全削除は、サーバー運用者の作業です。[テナントの廃止](/wiki/ja/operations/tenant-retirement/)を参照してください。
 - MCPの操作は[MCPツール一覧](/wiki/ja/reference/mcp-tools/)、RESTの操作はインストール先が提供するAPIドキュメント（`/docs`）で確認してください。有効化は[設定](/wiki/ja/configuration/#リクエストの処理)の`YORISHIRO_DOCS_ENABLED`です。
+
+## 監査記録
+
+RESTとMCPの呼び出し、バックグラウンドのジョブ、operatorのタスクは記録されます。自分のテナントの記録は`list_api_events`か`GET /api/api-events`で新しい順に確認できます。次のページは、最後の`api_event_id`を`before`に指定して取得します。サインインしておらず、テナントも特定できない呼び出しは、サーバーのログにだけ残ります。保持期間は[`YORISHIRO_AUDIT_RETENTION_DAYS`](/wiki/ja/configuration/#リクエストの処理)です。サーバー運用者は`read_audit_events`タスクで任意のテナントの記録を確認できます。

@@ -19,17 +19,80 @@ Signup creates a tenant and its root user. A `Name` tag in `resource_tags` becom
 
 Signup returns `409` once the deployment reaches its tenant limit. Community Edition and SQLite allow one tenant; see [First run](/wiki/installation/first-run/).
 
+The root user is allowed everything in the tenant. Use it for setup and administration, and use an IAM user for daily work. Only the root user can update the root user, change its password, or [disable the tenant](/wiki/operations/tenant-retirement/).
+
+## Change the root password
+
+Sign in as the root user and send the current and new password (at least 12 characters). The sign-in response gives you `access_key` and `user_id`:
+
+```sh
+curl --fail-with-body -X PUT http://localhost:5150/api/users/<user-id>/login-profile \
+  -H 'Authorization: Bearer <root-access-key>' \
+  -H 'Content-Type: application/json' \
+  -d '{"current_password":"<current-password>","password":"<new-password>"}'
+```
+
+A root user that has no password yet leaves out `current_password`. If you forgot the password, or cannot sign in because the root user was created through SSO in an earlier release and has none, ask the server operator to [run](/wiki/configuration/#run-operator-tasks) `reset_root_password` with your user ID in both `user_id` and `confirmed_user_id`. The task reads the new password from piped standard input. With Compose, add `-T` so that `exec` accepts the pipe. In Bash:
+
+```sh
+IFS= read -rs NEW_PASSWORD
+printf '%s' "$NEW_PASSWORD" | docker compose exec -T app yorishiro task reset_root_password user_id:<user-id> confirmed_user_id:<user-id>
+unset NEW_PASSWORD
+```
+
 ## Add users
 
 Use `create_user` to register a tenant-local username and password. Give the new user a policy directly or add them to a group with a policy. To share permissions across several users, use `create_group`, attach a policy with `attach_group_policy`, then add the users with `add_user_to_group`. A group's name is fixed after creation; to change it, create a new group and move its members and policies.
 
 Managed policies include `AdministratorAccess` for all actions, `PowerUserAccess` for actions outside IAM and tenant administration, and `ReadOnlyAccess` for list and read actions. An applicable explicit deny takes precedence over an allow. Use `simulate_principal_policy` to check what a user is allowed to do before making changes.
 
+Permission to write or attach IAM policies amounts to administrator access, so grant it with the same care.
+
+## Single sign-on
+
+With Enterprise, each tenant can let its IAM users sign in through one OpenID Connect provider. The server operator first sets up [the deployment](/wiki/configuration/#oauth2-and-oidc-sign-in).
+
+1. Register Yorishiro with your identity provider, using your tenant's redirect URI: the server's callback URL followed by your tenant ID (`.../auth/oauth/callback/<tenant-id>`). The `tenant_id` is in the sign-in response and in `get_caller_identity`.
+2. [Add users](#add-users) whose user names equal the value the provider sends for them. SSO never creates tenants or users.
+3. Save the provider with `update_identity_provider` or:
+
+```sh
+curl --fail-with-body -X PUT http://localhost:5150/api/tenants/current/identity-provider \
+  -H 'Authorization: Bearer <access-key>' \
+  -H 'Content-Type: application/json' \
+  -d '{"issuer_url":"<issuer-url>","client_id":"<client-id>","client_secret":"<client-secret>","username_claim":"email"}'
+```
+
+`issuer_url` must match the `issuer` in the provider's discovery document exactly, including any trailing slash. `username_claim` names the ID token claim compared with the IAM user name, ignoring case; it defaults to `email`, which the provider must also mark with `email_verified: true`. If you choose another claim, use one that people cannot edit themselves. User names allow only up to 64 ASCII letters, digits, and `+ = , . @ _ -`. The provider must support the authorization code flow with PKCE, accept the client secret in the token request body, and sign ID tokens with RS256.
+
+Read the settings, without the secret, with `get_identity_provider` (`GET` on the same path), and remove them with `delete_identity_provider` (`DELETE`). Removing them stops new sign-ins; keys already issued keep working. These operations need `iam:GetIdentityProvider`, `iam:UpdateIdentityProvider`, or `iam:DeleteIdentityProvider`.
+
+To sign in, open `/auth/oauth/authorize?tenant_id=<tenant-id>` in a browser. The callback redirects to `/#access_key=...` with a temporary key that lasts as long as a [tenant user's sign-in](/wiki/guides/api-keys/#lifetime); the web client reads it from the fragment, removes it from the URL, and sends it as a Bearer token. If the provider reports an error, the redirect goes to `/#/login?error=oauth_failed`. The root user cannot use SSO.
+
 ## Limit a policy to one workspace
 
 In a custom policy’s `Resource`, use the workspace’s UUID-based YRN or `yrn:workspace:<tenant-id>:name/<workspace-name>`.
 Use the fixed `name` returned by `get_workspace`. It is unique within the tenant regardless of case and stays the same if you change the `Name` display tag.
 Saving the policy version replaces the named YRN with the workspace’s UUID-based YRN. If you delete the workspace and create another with the same name, the policy version still points to the original UUID. To grant access to the replacement, save a new policy version.
+
+## Workspace resource policies
+
+A workspace can carry its own policy, which allows or denies users access to that workspace in addition to their IAM policies. Set it with `put_workspace_policy`, read it with `get_workspace_policy`, and remove it with `delete_workspace_policy`, or use REST:
+
+```sh
+curl --fail-with-body -X PUT http://localhost:5150/api/workspaces/<workspace-id>/policy \
+  -H 'Authorization: Bearer <access-key>' \
+  -H 'Content-Type: application/json' \
+  -d '{"document":{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":"yrn:iam:<tenant-id>:user/<user-name>","Action":["workspace:GetWorkspace","entity:ListEntities","entity:SearchEntities"],"Resource":"*"}]}}'
+```
+
+- `Principal` is required. Use `*` for everyone who signs in to this tenant, or a user's `yrn:iam:<tenant-id>:user/<user-name>`. An IAM role is matched only by `*`.
+- `Resource` is `*` or this workspace's UUID-based YRN. Actions must be ones that apply to a workspace, and `Condition` is not supported.
+- An explicit deny wins over any allow, including `AdministratorAccess`. It never applies to the root user.
+- The stored document names users by ID (`yrn:iam:<tenant-id>:user-id/<user-id>`), so a new user who takes a deleted user's name does not get its access.
+- Listing workspaces still needs `workspace:ListWorkspaces` from an IAM policy.
+
+Reading the policy needs `workspace:GetWorkspacePolicy`; changing it needs `workspace:PutWorkspacePolicy` or `workspace:DeleteWorkspacePolicy`. In `simulate_principal_policy`, it appears as `workspace resource policy`.
 
 <span id="use-an-iam-role-for-an-integration"></span>
 
@@ -45,3 +108,7 @@ A role holds the permissions meant for an integration that authenticates through
 - Server-wide administration and permanent tenant deletion are for the server operator. See [Tenant retirement](/wiki/operations/tenant-retirement/).
 - To see which operations are available through MCP, check the [tool list from your connected server](/wiki/reference/mcp-tools/).
 - For REST operations, see the API documentation served by your installation (`/docs`), enabled with `YORISHIRO_DOCS_ENABLED` in [Configuration](/wiki/configuration/#request-handling).
+
+## Audit trail
+
+REST and MCP calls, background jobs, and operator tasks are recorded. Read your tenant's trail with `list_api_events` or `GET /api/api-events`, newest first; pass the last `api_event_id` as `before` to get the next page. A call with no signed-in caller that cannot be tied to a tenant goes to the server log only. Records are kept for [`YORISHIRO_AUDIT_RETENTION_DAYS`](/wiki/configuration/#request-handling). The server operator can read any tenant's trail with the `read_audit_events` task.

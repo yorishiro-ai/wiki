@@ -9,19 +9,21 @@ An access key is what an MCP client or REST request signs in with. It acts as th
 
 ## Key types
 
-| You want to                                    | Use                                                   |
-| ---------------------------------------------- | ----------------------------------------------------- |
-| Keep an MCP client or an integration connected | A [long-term key](#issue-a-long-term-key)             |
-| Run a short task or set up the first user      | [Temporary credentials](#sign-in-for-a-temporary-key) |
+| You want to                                    | Use                                                |
+| ---------------------------------------------- | -------------------------------------------------- |
+| Keep an MCP client or an integration connected | A [long-term key](#issue-a-long-term-key)          |
+| Set up a tenant and create the first IAM user  | [A password sign-in](#sign-in-for-a-temporary-key) |
 
-| Part              | Long-term key                                   | Temporary credentials |
-| ----------------- | ----------------------------------------------- | --------------------- |
-| Access key ID     | Starts with `YKIA`                              | Starts with `YSIA`    |
-| Secret access key | Yes                                             | Token exchange only   |
-| Session token     | No                                              | Token exchange only   |
-| Expiry            | [Depends on the issuer](#issue-a-long-term-key) | Always                |
+| Part              | Long-term key      | Temporary credentials |
+| ----------------- | ------------------ | --------------------- |
+| Access key ID     | Starts with `YKIA` | Starts with `YSIA`    |
+| Secret access key | Yes                | Token exchange only   |
+| Session token     | No                 | Token exchange only   |
+| Expiry            | None               | Always                |
 
 A sign-in returns temporary credentials as a Bearer token only. A token exchange also returns the access key ID, secret, and session token.
+
+For daily work, sign in as an IAM user and [issue a long-term key](#issue-a-long-term-key). Temporary credentials are for signing in and setup.
 
 A legacy key starts with `ysr_`, is sent as a Bearer token, and keeps the expiry it was issued with.
 
@@ -37,7 +39,7 @@ curl --fail-with-body -X POST http://localhost:5150/auth/tenant/login \
 
 The root user uses `POST /auth/root/login` with `email` and `password`. The response holds `access_key`, a Bearer token shown only once, and `expires_in` in seconds. `POST /auth/logout` with that token ends it.
 
-On a server reached over HTTPS, `yorishiro login https://<server>` signs you in through the browser instead. It asks you to paste a one-time code and prints a Bearer token that lasts up to 15 minutes. Sign in as an IAM user (tenant ID, user name, and password); the tenant root cannot approve.
+On a server reached over HTTPS, `yorishiro login https://<server>` signs you in through the browser instead. It asks you to paste a one-time code and prints a Bearer token that lasts up to 15 minutes. Sign in as an IAM user (tenant ID, user name, and password) or as the root user (email and password).
 
 ### Lifetime
 
@@ -66,7 +68,7 @@ The response holds these fields:
 | `access_key_id`, `secret_access_key`, `session_token` | [Signed requests](/wiki/guides/authentication/#sigv4) |
 | `expires_in`, `token_type`                            | Actual lifetime in seconds, and `Bearer`              |
 
-The credentials never outlive the long-term key. The exchange fails if less than 900 seconds of it remain.
+The credentials never outlive the long-term key. For a key that has an expiry, the exchange fails if less than 900 seconds of it remain.
 
 ## Issue a long-term key
 
@@ -89,18 +91,9 @@ The response holds these fields:
 
 Keep the secret out of chats and logs.
 
-The tenant root cannot issue a long-term key, and neither can a session obtained through [OAuth](/wiki/guides/authentication/#oauth). An IAM user holds at most two keys that are not revoked, counting disabled and expired ones.
+The tenant root cannot issue a long-term key. An IAM user holds at most two keys that are not revoked, counting disabled and expired ones.
 
-The new key's expiry comes from what you issue it with:
-
-| Issued with                                 | Expiry of the new key                     |
-| ------------------------------------------- | ----------------------------------------- |
-| A password sign-in                          | None                                      |
-| A sign-in through `yorishiro login`         | Same as that sign-in (15 minutes at most) |
-| A long-term key                             | Same as that key                          |
-| Temporary credentials from a token exchange | Same as those credentials                 |
-
-The expiry cannot be changed afterward.
+A new long-term key has no expiry, whatever you sign in with to issue it. Revoke it when you no longer need it. Keys issued by earlier releases keep the expiry they have.
 
 <span id="inspect-grants-and-history"></span>
 
@@ -112,8 +105,8 @@ The expiry cannot be changed afterward.
 | Rename, disable, enable | `update_access_key` | `PATCH /api/access-keys/{access_key_id}`  | `iam:UpdateAccessKey` |
 | Revoke                  | `delete_access_key` | `DELETE /api/access-keys/{access_key_id}` | `iam:DeleteAccessKey` |
 
-The list covers the tenant's long-term keys, including revoked ones, without their secrets. Temporary credentials are not listed. `update_access_key` takes `enabled` and `resource_tags`; a tag set to `null` is removed. Disabling or revoking a key also ends the temporary credentials issued from it.
+The list covers the tenant's long-term keys, including revoked ones, without their secrets. Temporary credentials are not listed. `update_access_key` takes `enabled` and `resource_tags`; a tag set to `null` is removed. A disabled or revoked key can no longer be used to get new credentials, but temporary credentials already issued from it keep working until they expire.
 
 To replace a key, issue the new one, check that it connects, then revoke the old one. If both slots are full, revoke the one you are not using first. If a secret may have leaked, revoke that key at once.
 
-Changing a user's password with `update_login_profile` revokes all of that user's keys, including long-term keys. Issue new ones afterward.
+Changing a user's password with `update_login_profile` does not revoke that user's keys or sessions. If the password or a key may have leaked, revoke the keys too.

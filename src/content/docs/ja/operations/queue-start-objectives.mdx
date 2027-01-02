@@ -22,7 +22,7 @@ sidebar:
 
 ## 認証や権限のエラー
 
-RESTの`401`は、認証情報がないか拒否されたことを示します。MCPの`missing or malformed Authorization header`は、ヘッダーがないか、対応する[形式](/wiki/ja/guides/authentication/)ではないことを示します。`authentication failed`は認証情報が拒否されたことを示すため、期限と失効を確認してください。RESTの`403`やMCPのツールエラー`access_denied`では、対象と操作がIAMで許可されているか管理者に確認してください。
+RESTの`401`は、認証情報がないか拒否されたことを示します。MCPでは最初の接続を含むすべてのリクエストで、`Authorization`ヘッダーがない、対応する[形式](/wiki/ja/guides/authentication/)ではない、または認証情報が拒否された場合に`401`になります。期限と失効を確認してください。RESTの`403`やMCPのツールエラー`access_denied`では、対象と操作がIAMで許可されているか管理者に確認してください。
 
 キーの問題は、環境を作り直さず、新しいキーを受け取ってMCPクライアントの設定を更新して直します。
 
@@ -97,3 +97,9 @@ sudo systemctl start yorishiro-worker
 ## サインインできない
 
 アカウントの種類に応じて[サインイン先](/wiki/ja/guides/access-management/#サインインする)を確認してください。テナントユーザーはリクエスト本文の`tenant_id`も確認します。
+
+[シングルサインオン](/wiki/ja/guides/access-management/#シングルサインオン)が失敗する場合は、次を確認してください。
+
+- `404`: テナントに認証プロバイダーが設定されていない、サーバーに`YORISHIRO_CREDENTIAL_SECRET_KEY`がない、またはライセンスが有効でありません。
+- `401`: クレームに一致するIAMユーザーがテナントにいない、`email`クレームが未確認、`issuer_url`がプロバイダーの`issuer`と異なる、トークン交換が拒否された、サインインに時間がかかりすぎた、または別のブラウザーで完了した、のいずれかです。`/auth/oauth/authorize?tenant_id=<tenant-id>`からやり直し、サーバーのログを確認してください。
+- プロバイダーがプライベートネットワークにある場合は、そのネットワークを`YORISHIRO_PROVIDER_ALLOWED_NETWORKS`に指定してください。

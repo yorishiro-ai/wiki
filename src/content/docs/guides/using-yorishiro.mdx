@@ -51,7 +51,7 @@ Create another note, then ask:
 
 > Connect these two notes with the references relation. Then show the information related to the first note.
 
-The `general-notes` template includes `references`. The assistant can use `create_relation` and `recall_entity_context`. Other templates have different relation names; ask for the schema before creating a relation.
+The `general-notes` template includes `references`. The assistant can use `create_relation` and `recall_entity_context`. Other templates have different relation names; ask for the schema before creating a relation. A new relation must also be defined in the active schema, even if the items are on an earlier version.
 
 ## Record what a note is based on
 
@@ -105,7 +105,7 @@ A workspace keeps entity history only after versioning is turned on. Ask:
 
 > Turn on entity versioning for this workspace.
 
-`put_workspace_versioning` sets the workspace to `enabled`. Enabling is one-way: from then on the state can only become `suspended`, which stops recording new versions while keeping the history already written. `get_workspace_versioning` reports the current state. While enabled, every write keeps the state it replaces, so `update_entity` adds a version. While suspended, writes overwrite the newest version instead of adding one.
+`put_workspace_versioning` sets the workspace to `enabled`. Enabling is one-way: from then on the state can only become `suspended`, which stops recording new versions while keeping the history already written. `get_workspace_versioning` reports the current state. While enabled, every write keeps the state it replaces, so `update_entity` adds a version. While suspended, versions stored while enabled are kept. Each item has at most one state written while suspended: the next write or delete while suspended replaces it, even if versioning was enabled again in between.
 
 > List the versions of the note with ID [the saved ID].
 
@@ -115,7 +115,7 @@ A workspace keeps entity history only after versioning is turned on. Ask:
 
 `restore_entity_version` validates the stored state against the schema version it was saved with and writes it back as the newest state, on that schema version, so the item can be behind the active schema afterwards. Restoring a deleted entity does not restore its relations. The restore itself can be undone while versioning is enabled. Ask before restoring or deleting a version, because both change stored information. `delete_entity_version` removes one archived version; the current state of a live entity cannot be deleted this way.
 
-With versioning enabled, deleting an entity leaves a delete marker: `get_entity`, `list_entities`, and search hide it, but its versions stay readable. Removing the last version of a delete marker removes the entity itself. Export and import copy current content only, not the version history.
+Deleting an entity that has stored versions to keep leaves a delete marker: `get_entity`, `list_entities`, and search hide it, but its versions stay readable. While suspended, an entity with no version from an enabled period is removed permanently. To find deleted entities you can restore, call `list_entities` or `list_entity_page` with `deleted=true`. Removing the last version of a delete marker removes the entity itself. Export and import copy current content only, not the version history.
 
 ## Delete and export
 

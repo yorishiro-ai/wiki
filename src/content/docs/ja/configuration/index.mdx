@@ -307,7 +307,7 @@ PostgreSQLでは埋め込みが2,000件に達すると、スケジューラー�
 
 スケジューラーは`reindex_scheduler`（実行時期になった再インデックスの開始）、`recover_worker_dispatches`（中断したディスパッチの回復）、`purge_audit_events`、`purge_expired_sessions`（10分ごと）、`purge_query_embeddings`、`purge_oauth_clients`、`purge_queue_lifecycles`も実行します。各スケジュールは[productionの設定](/wiki/ja/configuration/#製品の設定ファイル)を参照してください。
 
-また、`delete_due_tenants`を1時間ごとに実行し、削除予約から7日を過ぎたテナントを完全に削除します。
+また、`delete_due_tenants`を1時間ごとに実行し、削除予定日を過ぎたテナントを完全に削除します。削除を予約するのは以前のリリースだけです。
 
 `recover_worker_dispatches`は索引のメンテナンスを実行しません。このタスクを名前で指定したスケジュールには、`embedding_index_maintenance`のジョブが別に必要です。
 
@@ -371,22 +371,21 @@ productionでは`YORISHIRO_LICENSE_KEY`を指定するか、設定ファイル�
 
 ### OAuth2とOIDCのログイン
 
-認証プロバイダーにYorishiroを登録し、次を設定します。
+認証プロバイダーはテナントごとに設定します。[シングルサインオン](/wiki/ja/guides/access-management/#シングルサインオン)を参照してください。全テナントに共通する次の項目は、サーバー運用者が設定します。
 
-| productionの環境変数            | 設定ファイルの項目                 |
-| ------------------------------- | ---------------------------------- |
-| `YORISHIRO_OAUTH_ISSUER_URL`    | `initializers.oauth.issuer_url`    |
-| `YORISHIRO_OAUTH_CLIENT_ID`     | `initializers.oauth.client_id`     |
-| `YORISHIRO_OAUTH_CLIENT_SECRET` | `initializers.oauth.client_secret` |
-| `YORISHIRO_OAUTH_REDIRECT_URI`  | `initializers.oauth.redirect_uri`  |
+| productionの環境変数                  | 設定ファイルの項目                   | 用途                                                                                            |
+| ------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| `YORISHIRO_OAUTH_REDIRECT_URI`        | `initializers.oauth.redirect_uri`    | `/auth/oauth/callback`で終わる公開コールバックURL。各テナントは`/<tenant-id>`を付けて使います   |
+| `YORISHIRO_CREDENTIAL_SECRET_KEY`     | `settings.credentials.secret_key`    | 各テナントのクライアントシークレットを暗号化します。[リクエストの処理](#リクエストの処理)を参照 |
+| `YORISHIRO_PROVIDER_ALLOWED_NETWORKS` | `settings.provider_allowed_networks` | 認証プロバイダーがプライベートやループバックのアドレスにある場合だけ必要                        |
 
-公開するリダイレクトURIを`/auth/oauth/callback`で終わる値として明示し、プロバイダーにも同じURIを登録してください。ローカルのループバックで試す場合を除きHTTPSを使います。既定のリダイレクト先はローカルの試用向けで、待受設定に従います。`HOST`では設定できません。
+ローカルのループバックで試す場合を除き、リダイレクトURIにはHTTPSを使います。既定値はローカルの試用向けで、待受設定に従います。`HOST`では設定できません。認証プロバイダーへのリクエストは、環境変数で指定したHTTPプロキシを経由しません。
 
-Webクライアントは`GET /auth/oauth/status`で`enabled: true`を確認し、ブラウザーで`/auth/oauth/authorize`を開きます。成功時、コールバックは`/#access_key=...`へリダイレクトします。クライアントは一時キーをフラグメントから読み取り、URLから取り除いてBearerトークンとして使います。プロバイダーが失敗を返した場合は`/#/login?error=oauth_failed`へ遷移します。ログインできない場合は[サインインできない](/wiki/ja/operations/queue-start-objectives/#サインインできない)を参照してください。
+以前のリリースでは、`YORISHIRO_OAUTH_ISSUER_URL`、`YORISHIRO_OAUTH_CLIENT_ID`、`YORISHIRO_OAUTH_CLIENT_SECRET`でサーバー全体に1つのプロバイダーを設定していました。これらと対応する`initializers.oauth`の項目、`GET /auth/oauth/status`は廃止されました。独自の設定ファイルを使っている場合は、項目を削除してください。残っているとサインインが失敗します。SSOでしかサインインできなかったrootアカウントにはパスワードが必要です。[パスワードを再設定](/wiki/ja/guides/access-management/#rootのパスワードを変更する)してください。
 
 ### ワークスペースごとの埋め込みプロバイダー
 
-`PUT /api/workspace/embedding-provider`でワークスペース専用のサービスを指定できます。`base_url`、`model`、`api_key`、モデルの`dimensions`を設定し、`send_dimensions_param`はプロバイダーが必要とする場合だけ使います。設定を読み取ってもAPIキーは返りません。`get_workspace`は、ワークスペースが最初の埋め込みを保存する前も含め、実際に使うモデルと次元数を返します。ワークスペースのプロバイダーの`base_url`が到達できるのはパブリックアドレスだけです。プライベートネットワーク上のモデルサーバーを使うには、そのネットワークを`YORISHIRO_PROVIDER_ALLOWED_NETWORKS`に指定してください（[設定](/wiki/ja/configuration/#リクエストの処理)を参照）。
+`PUT /api/workspace/embedding-provider`でワークスペース専用のサービスを指定できます。`base_url`、`model`、`api_key`、モデルの`dimensions`を設定し、`send_dimensions_param`はプロバイダーが必要とする場合だけ使います。設定を読み取ってもAPIキーは返りません。`get_workspace`は、ワークスペースが最初の埋め込みを保存する前も含め、実際に使うモデルと次元数を返します。ワークスペースのプロバイダーの`base_url`が到達できるのはパブリックアドレスだけです。プライベートネットワーク上のモデルサーバーを使うには、そのネットワークを`YORISHIRO_PROVIDER_ALLOWED_NETWORKS`に指定してください（[設定](/wiki/ja/configuration/#リクエストの処理)を参照）。これらのリクエストは、環境変数で指定したHTTPプロキシを経由しません。
 
 モデルを変えると検索データの作り直しが必要です。[埋め込み](/wiki/ja/configuration/#埋め込みモデルを変更する)に従い、埋め込みワーカーを起動しておいてください。
 
@@ -422,7 +421,9 @@ Stripeと連携する場合は`YORISHIRO_STRIPE_WEBHOOK_SECRET`、`YORISHIRO_STR
 
 ## テナント
 
-CommunityとライセンスのないEnterpriseは1テナントです。有効なEnterpriseライセンスがあれば、`YORISHIRO_MAX_TENANTS`で上限を増やせます。`0`は無制限で、初回セットアップが無効になります。負の値は使えません。SQLiteは常に1テナントだけです。
+CommunityとライセンスのないEnterpriseは1テナントです。`YORISHIRO_MAX_TENANTS`で上限を増やせるのは、有効なライセンスを適用したEnterpriseでPostgreSQLを使う場合だけです。SQLiteは常に1テナントです。`0`は無制限で、初回セットアップが無効になります。負の値は使えません。
+
+上限を増やすと登録が公開されます。サーバーに接続できる人は誰でも`POST /auth/signup`でテナントを作成できます。それを望まない場合は、先にアクセスを制限してください。上限はテナントの作成時にだけ適用されるため、下げても既存のテナントは削除されません。
 
 ## ログインの制限
 
@@ -448,14 +449,14 @@ CommunityとライセンスのないEnterpriseは1テナントです。有効な
 | `YORISHIRO_DOCS_ENABLED`              | `false`   | APIドキュメントのページを配信                                                                  |
 | `YORISHIRO_MCP_SSE_KEEP_ALIVE`        | `15`      | MCPのイベントストリームでkeep-aliveを送る間隔（秒）                                            |
 | `YORISHIRO_MCP_SESSION_IDLE`          | `300`     | アイドル状態のMCPセッションが終了するまでの秒数                                                |
-| `YORISHIRO_PROVIDER_ALLOWED_NETWORKS` | `[]`      | ワークスペースのプロバイダーURLが到達できる追加のネットワーク（JSON配列）                      |
+| `YORISHIRO_PROVIDER_ALLOWED_NETWORKS` | `[]`      | ワークスペースや認証のプロバイダーURLが到達できる追加のネットワーク（JSON配列）                |
 | `YORISHIRO_HTTP_ALLOWED_NETWORKS`     | `[]`      | REST、MCP、APIドキュメントに到達できるクライアントのネットワーク(JSON配列)。空なら制限しません |
-| `YORISHIRO_AUDIT_RETENTION_DAYS`      | `365`     | 監査記録をスケジューラーが削除するまでの保持日数                                               |
+| `YORISHIRO_AUDIT_RETENTION_DAYS`      | `365`     | 監査記録をスケジューラーが削除するまでの保持日数（`1`以上）                                    |
 | `YORISHIRO_DB_LOAD_GUARD_THRESHOLD`   | `0`       | 持続するとread-onlyのメンテナンスを有効にするPostgreSQLの接続数。`0`で無効                     |
 
 サーバーはレスポンスにセキュリティヘッダー（`Strict-Transport-Security`、`X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy`）を付けます。
 
-[署名付きリクエスト](/wiki/ja/guides/authentication/#sigv4)にはBase64にした32バイトの鍵`YORISHIRO_CREDENTIAL_SECRET_KEY`が必要です。既定は空です。すべてのサービスで同じ値を使い、データベースのバックアップと合わせて安全に保管してください。
+[署名付きリクエスト](/wiki/ja/guides/authentication/#sigv4)にはBase64にした32バイトの鍵`YORISHIRO_CREDENTIAL_SECRET_KEY`が必要です。[シングルサインオン](/wiki/ja/guides/access-management/#シングルサインオン)にも必要です。既定は空です。すべてのサービスで同じ値を使い、データベースのバックアップと合わせて安全に保管してください。
 
 ## データベース接続の待ち時間
 

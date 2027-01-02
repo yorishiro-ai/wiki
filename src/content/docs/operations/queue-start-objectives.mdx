@@ -22,7 +22,7 @@ If an established MCP session returns `Session not found (HTTP 404)` and the cli
 
 ## Authentication or permission errors
 
-REST `401` means the credential is missing or rejected. Over MCP, `missing or malformed Authorization header` means the header is absent or not in a supported [format](/wiki/guides/authentication/), and `authentication failed` means the credential was rejected: check its expiry and revocation. For REST `403` or an MCP `access_denied` tool error, ask the administrator to check IAM for the requested action and target.
+REST `401` means the credential is missing or rejected. Over MCP, every request, including the first connection, gets `401` if the `Authorization` header is absent, is not in a supported [format](/wiki/guides/authentication/), or holds a rejected credential: check its expiry and revocation. For REST `403` or an MCP `access_denied` tool error, ask the administrator to check IAM for the requested action and target.
 
 Fix a client key by replacing it and updating the MCP client, not by recreating the installation.
 
@@ -97,3 +97,9 @@ Include the release tag, edition, installation method, database and queue types,
 ## Sign-in problems
 
 Check the [sign-in endpoint](/wiki/guides/access-management/#sign-in) for your account type. If you are a tenant user, check `tenant_id` in the request body as well.
+
+If [single sign-on](/wiki/guides/access-management/#single-sign-on) fails:
+
+- `404`: the tenant has no identity provider, the server has no `YORISHIRO_CREDENTIAL_SECRET_KEY`, or the licence is not active.
+- `401`: no IAM user of the tenant matches the claim, the `email` claim is not verified, `issuer_url` differs from the provider's `issuer`, the token exchange was rejected, or the sign-in took too long or finished in another browser. Start again at `/auth/oauth/authorize?tenant_id=<tenant-id>` and check the server log.
+- The provider is on a private network: list that network in `YORISHIRO_PROVIDER_ALLOWED_NETWORKS`.

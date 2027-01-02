@@ -35,13 +35,13 @@ curl -X POST http://localhost:5150/setup \
   -d '{"email":"you@example.com","password":"choose-a-password","resource_tags":{"Name":"You"}}'
 ```
 
-Save the returned `access_key` and `tenant_id`. The key is shown only once. Setup creates a tenant and its root user. Use this temporary root key for the administrative steps below.
+Save the returned `access_key` and `tenant_id`. The key is shown only once. Setup creates a tenant and its root user. This is a temporary root key for initial setup only, not for daily use: create an IAM user and give your assistant that user's long-term key, as below.
 
 If setup is unavailable because a tenant already exists, ask its administrator for access. On a licensed PostgreSQL installation that still has room under `YORISHIRO_MAX_TENANTS` (`0` means unlimited), send the same account fields to `POST /auth/signup`, then send your email and password to `POST /auth/root/login` to obtain a temporary root key.
 
 ## 3. Create a workspace
 
-Use the saved key to create a place to store your information. Change the name as needed.
+Use the saved key to create a place to store your information. Change the name as needed: it is a fixed name of letters, digits, and `+=,.@_-`. For a free-form display name, add `"resource_tags":{"Name":"My notes"}`.
 
 ```sh
 curl --fail-with-body -X POST http://localhost:5150/api/workspaces \

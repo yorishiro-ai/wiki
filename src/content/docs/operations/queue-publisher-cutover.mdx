@@ -17,6 +17,8 @@ Record the image or package version alongside the backup. Model files can be dow
 
 Startup fails if the active configuration directory contains `production.local.yaml`. Back up the file, move its settings into `production.yaml` or environment variables shared by all four services, and remove it from the directory before starting them.
 
+If your scripts send the old `name`, `display_name`, or `replace_max_*` request fields, change them first. Use `resource_tags.Name` for display names and send `max_workspaces` or `max_entities` alone. A workspace `name` must now be a valid fixed name.
+
 ## Update Docker Compose
 
 1. Stop clients from submitting new work and let pending jobs finish where possible.

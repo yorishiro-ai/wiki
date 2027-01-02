@@ -17,6 +17,8 @@ sidebar:
 
 使用中の設定ディレクトリに`production.local.yaml`があると起動に失敗します。このファイルをバックアップして設定を`production.yaml`か4つのサービス共通の環境変数に移し、サービスを起動する前にディレクトリから取り除いてください。
 
+スクリプトで以前の`name`、`display_name`、`replace_max_*`を送っている場合は、先に修正してください。表示名は`resource_tags.Name`で指定し、上限は`max_workspaces`や`max_entities`だけを送ります。ワークスペースの`name`には、固定名として有効な値が必要になりました。
+
 ## Docker Composeを更新する
 
 1. クライアントから新しい処理が入らないようにし、可能なら待機中のジョブが終わるまで待ちます。
