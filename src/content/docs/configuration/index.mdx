@@ -373,11 +373,11 @@ In the production configuration, set `YORISHIRO_LICENSE_KEY`, or edit `initializ
 
 Each tenant configures its own identity provider; see [Single sign-on](/wiki/guides/access-management/#single-sign-on). The server operator sets these for all tenants:
 
-| Production variable                   | Configuration field                  | Use                                                                             |
-| ------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------- |
-| `YORISHIRO_OAUTH_REDIRECT_URI`        | `initializers.oauth.redirect_uri`    | The public callback URL, ending in `/auth/oauth/callback`                       |
-| `YORISHIRO_CREDENTIAL_SECRET_KEY`     | `settings.credentials.secret_key`    | Encrypts each tenant's client secret; see [Request handling](#request-handling) |
-| `YORISHIRO_PROVIDER_ALLOWED_NETWORKS` | `settings.provider_allowed_networks` | Needed only for an identity provider on a private or loopback address           |
+| Production variable                   | Configuration field                  | Use                                                                                        |
+| ------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `YORISHIRO_OAUTH_REDIRECT_URI`        | `initializers.oauth.redirect_uri`    | The public callback URL, ending in `/auth/oauth/callback`; each tenant adds `/<tenant-id>` |
+| `YORISHIRO_CREDENTIAL_SECRET_KEY`     | `settings.credentials.secret_key`    | Encrypts each tenant's client secret; see [Request handling](#request-handling)            |
+| `YORISHIRO_PROVIDER_ALLOWED_NETWORKS` | `settings.provider_allowed_networks` | Needed only for an identity provider on a private or loopback address                      |
 
 Use HTTPS for the redirect URI except for local loopback testing. The default is only for local testing and follows the configured listener; `HOST` does not configure it. Requests to identity providers do not go through an HTTP proxy set in the environment.
 

@@ -375,7 +375,7 @@ productionでは`YORISHIRO_LICENSE_KEY`を指定するか、設定ファイル�
 
 | productionの環境変数                  | 設定ファイルの項目                   | 用途                                                                                            |
 | ------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| `YORISHIRO_OAUTH_REDIRECT_URI`        | `initializers.oauth.redirect_uri`    | `/auth/oauth/callback`で終わる公開コールバックURL                                               |
+| `YORISHIRO_OAUTH_REDIRECT_URI`        | `initializers.oauth.redirect_uri`    | `/auth/oauth/callback`で終わる公開コールバックURL。各テナントは`/<tenant-id>`を付けて使います   |
 | `YORISHIRO_CREDENTIAL_SECRET_KEY`     | `settings.credentials.secret_key`    | 各テナントのクライアントシークレットを暗号化します。[リクエストの処理](#リクエストの処理)を参照 |
 | `YORISHIRO_PROVIDER_ALLOWED_NETWORKS` | `settings.provider_allowed_networks` | 認証プロバイダーがプライベートやループバックのアドレスにある場合だけ必要                        |
 

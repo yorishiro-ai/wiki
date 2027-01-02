@@ -52,7 +52,7 @@ IAMポリシーの作成や付与を許可することは、管理者権限を�
 
 Enterpriseでは、テナントごとに1つのOpenID Connectプロバイダーを設定し、IAMユーザーがそれを使ってサインインできます。先にサーバー運用者が[サーバー側の設定](/wiki/ja/configuration/#oauth2とoidcのログイン)を済ませます。
 
-1. 認証プロバイダーにYorishiroを登録し、サーバーのリダイレクトURI（`/auth/oauth/callback`で終わる値）を指定します。
+1. 認証プロバイダーにYorishiroを登録し、テナントごとのリダイレクトURIを指定します。サーバーのコールバックURLの後ろにテナントIDを付けた値（`.../auth/oauth/callback/<tenant-id>`）です。`tenant_id`はサインインの応答と`get_caller_identity`で確認できます。
 2. プロバイダーが送る値と同じユーザー名の[ユーザーを追加](#ユーザーを追加する)します。SSOはテナントもユーザーも作成しません。
 3. `update_identity_provider`か次のリクエストでプロバイダーを保存します。
 
