@@ -32,7 +32,7 @@ curl --fail-with-body -X PUT http://localhost:5150/api/users/<user-id>/login-pro
   -d '{"current_password":"<current-password>","password":"<new-password>"}'
 ```
 
-外部サインインで作られたrootのように、まだパスワードがない場合は`current_password`を省略します。パスワードを忘れた場合は、サーバー運用者に`reset_root_password`タスクの[実行](/wiki/ja/configuration/#タスクを実行する)を依頼し、`user_id`と`confirmed_user_id`の両方に自分のユーザーIDを指定してもらいます。新しいパスワードはパイプした標準入力から読み取ります。Composeではパイプを受け取れるように`-T`を付けます: `docker compose exec -T app yorishiro task reset_root_password user_id:<user-id> confirmed_user_id:<user-id>`
+まだパスワードがないrootユーザーは`current_password`を省略します。パスワードを忘れた場合や、以前のリリースでSSOにより作成されたrootにパスワードがなくサインインできない場合は、サーバー運用者に`reset_root_password`タスクの[実行](/wiki/ja/configuration/#タスクを実行する)を依頼し、`user_id`と`confirmed_user_id`の両方に自分のユーザーIDを指定してもらいます。新しいパスワードはパイプした標準入力から読み取ります。Composeではパイプを受け取れるように`-T`を付けます: `docker compose exec -T app yorishiro task reset_root_password user_id:<user-id> confirmed_user_id:<user-id>`
 
 ## ユーザーを追加する
 
@@ -41,6 +41,27 @@ curl --fail-with-body -X PUT http://localhost:5150/api/users/<user-id>/login-pro
 管理ポリシーには、すべての操作を許可する`AdministratorAccess`、IAMとテナント管理以外を許可する`PowerUserAccess`、一覧と読み取りを許可する`ReadOnlyAccess`があります。操作と対象に一致する明示的な拒否は許可より優先します。変更前に`simulate_principal_policy`で対象ユーザーの許可を確認できます。
 
 IAMポリシーの作成や付与を許可することは、管理者権限を与えるのと同じです。同じ注意を払って許可してください。
+
+## シングルサインオン
+
+Enterpriseでは、テナントごとに1つのOpenID Connectプロバイダーを設定し、IAMユーザーがそれを使ってサインインできます。先にサーバー運用者が[サーバー側の設定](/wiki/ja/configuration/#oauth2とoidcのログイン)を済ませます。
+
+1. 認証プロバイダーにYorishiroを登録し、サーバーのリダイレクトURI（`/auth/oauth/callback`で終わる値）を指定します。
+2. プロバイダーが送る値と同じユーザー名の[ユーザーを追加](#ユーザーを追加する)します。SSOはテナントもユーザーも作成しません。
+3. `update_identity_provider`か次のリクエストでプロバイダーを保存します。
+
+```sh
+curl --fail-with-body -X PUT http://localhost:5150/api/tenants/current/identity-provider \
+  -H 'Authorization: Bearer <access-key>' \
+  -H 'Content-Type: application/json' \
+  -d '{"issuer_url":"<issuer-url>","client_id":"<client-id>","client_secret":"<client-secret>","username_claim":"email"}'
+```
+
+`issuer_url`は、プロバイダーのdiscoveryドキュメントの`issuer`と末尾のスラッシュまで完全に一致させます。`username_claim`は、IAMユーザー名と大文字小文字を区別せずに照合するIDトークンのクレーム名です。既定は`email`で、この場合はプロバイダーが`email_verified: true`を返す必要があります。ほかのクレームを使う場合は、利用者が自分で変更できないものを選んでください。ユーザー名に使えるのは、ASCIIの英数字と`+ = , . @ _ -`で64文字までです。プロバイダーには、PKCEを使う認可コードフロー、トークンリクエストの本文でのクライアントシークレットの受け取り、RS256で署名したIDトークンが必要です。
+
+設定の確認は`get_identity_provider`（同じパスへの`GET`）で、シークレットは返りません。削除は`delete_identity_provider`（`DELETE`）です。削除すると新しいサインインはできなくなりますが、発行済みのキーは引き続き使えます。各操作には`iam:GetIdentityProvider`、`iam:UpdateIdentityProvider`、`iam:DeleteIdentityProvider`が必要です。
+
+サインインするには、ブラウザーで`/auth/oauth/authorize?tenant_id=<tenant-id>`を開きます。コールバックは一時キーを付けて`/#access_key=...`へリダイレクトします。キーの有効期間は[テナントユーザーのサインイン](/wiki/ja/guides/api-keys/#有効期間)と同じです。Webクライアントはキーをフラグメントから読み取り、URLから取り除いてBearerトークンとして送ります。プロバイダーがエラーを返した場合は`/#/login?error=oauth_failed`へ移動します。rootユーザーはSSOを使えません。
 
 ## ポリシーの対象を1つのワークスペースに絞る
 
